@@ -1,3 +1,4 @@
+import { escenaTorneo } from "@/lib/torneo"
 import { useEffect, useState } from "react"
 import { useParams, useNavigate } from "react-router-dom"
 import { useSelector } from "react-redux"
@@ -72,10 +73,10 @@ function TorneoAdminPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-950 to-slate-900 flex items-center justify-center">
+      <div className="min-h-screen bg-gradient-to-br from-noche-950 to-noche-900 flex items-center justify-center">
         <div className="text-center">
-          <Loader2 className="h-12 w-12 animate-spin text-purple-500 mx-auto mb-4" />
-          <p className="text-slate-300">Cargando información del torneo...</p>
+          <Loader2 className="h-12 w-12 animate-spin text-aji-500 mx-auto mb-4" />
+          <p className="text-noche-300">Cargando información del torneo...</p>
         </div>
       </div>
     )
@@ -83,7 +84,7 @@ function TorneoAdminPage() {
 
   if (!tournament) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-950 to-slate-900 flex items-center justify-center">
+      <div className="min-h-screen bg-gradient-to-br from-noche-950 to-noche-900 flex items-center justify-center">
         <div className="text-center">
           <h1 className="text-2xl font-bold text-white mb-4">Torneo no encontrado</h1>
           <Button onClick={() => navigate("/admin")} variant="outline">
@@ -109,12 +110,12 @@ function TorneoAdminPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 to-slate-900">
+    <div className="min-h-screen bg-gradient-to-br from-noche-950 to-noche-900">
       {/* Header with Tournament Image */}
       <div className="relative h-64 overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-slate-900/50 to-slate-900 z-10" />
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-noche-900/50 to-noche-900 z-10" />
         <img
-          src={tournament.image || "/placeholder.svg"}
+          src={tournament.image || escenaTorneo(tournament)}
           alt={tournament.name}
           className="w-full h-full object-cover"
         />
@@ -124,7 +125,7 @@ function TorneoAdminPage() {
           <Button
             onClick={() => navigate("/admin")}
             variant="outline"
-            className="bg-slate-900/80 border-slate-700 text-white hover:bg-slate-800 backdrop-blur-sm"
+            className="bg-noche-900/80 border-noche-700 text-white hover:bg-noche-800 backdrop-blur-sm"
           >
             <ArrowLeft className="h-4 w-4 mr-2" /> Volver al Panel
           </Button>
@@ -134,7 +135,7 @@ function TorneoAdminPage() {
           <Button
             variant="outline"
             size="icon"
-            className="bg-slate-900/80 border-slate-700 text-white hover:bg-slate-800 backdrop-blur-sm"
+            className="bg-noche-900/80 border-noche-700 text-white hover:bg-noche-800 backdrop-blur-sm"
           >
             <Camera className="h-4 w-4" />
           </Button>
@@ -143,8 +144,8 @@ function TorneoAdminPage() {
             variant={isEditing ? "default" : "outline"}
             className={
               isEditing
-                ? "bg-purple-700 hover:bg-purple-600"
-                : "bg-slate-900/80 border-slate-700 text-white hover:bg-slate-800 backdrop-blur-sm"
+                ? "bg-noche-700 hover:bg-aji-600"
+                : "bg-noche-900/80 border-noche-700 text-white hover:bg-noche-800 backdrop-blur-sm"
             }
           >
             <Edit3 className="h-4 w-4 mr-2" />
@@ -170,13 +171,13 @@ function TorneoAdminPage() {
                 </>
               )}
             </Badge>
-            <Badge variant="outline" className="border-slate-600 text-slate-300 bg-slate-900/50 backdrop-blur-sm">
+            <Badge variant="outline" className="border-noche-600 text-noche-300 bg-noche-900/50 backdrop-blur-sm">
               <Users className="h-3 w-3 mr-1" />
               {tournament.teams?.length || 0} equipos
             </Badge>
           </div>
           <h1 className="text-4xl font-bold text-white mb-2 drop-shadow-lg">{tournament.name}</h1>
-          <p className="text-slate-300 text-lg drop-shadow-md">
+          <p className="text-noche-300 text-lg drop-shadow-md">
             <Calendar className="h-4 w-4 inline mr-2" />
             {new Date(tournament.dateStart).toLocaleDateString("es", {
               weekday: "long",
@@ -191,7 +192,7 @@ function TorneoAdminPage() {
       {/* Main Content */}
       <div className="container mx-auto px-6 py-8 space-y-8">
         {/* Status Control Section */}
-        <Card className="bg-slate-800/50 border-slate-700 backdrop-blur-sm">
+        <Card className="bg-noche-800/50 border-noche-700 backdrop-blur-sm">
           <CardHeader>
             <CardTitle className="text-white flex items-center gap-2">
               {tournament.status ? (
@@ -201,15 +202,15 @@ function TorneoAdminPage() {
               )}
               Estado del Torneo
             </CardTitle>
-            <CardDescription className="text-slate-400">
+            <CardDescription className="text-noche-300">
               Controla la visibilidad y disponibilidad del torneo para los usuarios
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="flex items-center justify-between p-4 bg-slate-900/50 rounded-lg">
+            <div className="flex items-center justify-between p-4 bg-noche-900/50 rounded-lg">
               <div>
-                <Label className="text-slate-300 font-medium">Torneo {tournament.status ? "Activo" : "Inactivo"}</Label>
-                <p className="text-sm text-slate-400 mt-1">
+                <Label className="text-noche-300 font-medium">Torneo {tournament.status ? "Activo" : "Inactivo"}</Label>
+                <p className="text-sm text-noche-300 mt-1">
                   {tournament.status
                     ? "El torneo está visible y los usuarios pueden registrarse"
                     : "El torneo está oculto y no acepta registros"}
@@ -218,7 +219,7 @@ function TorneoAdminPage() {
               <Switch
                 checked={tournament.status}
                 onCheckedChange={handleStatusToggle}
-                className="data-[state=checked]:bg-purple-600"
+                className="data-[state=checked]:bg-aji-600"
               />
             </div>
           </CardContent>
@@ -247,18 +248,18 @@ function TorneoAdminPage() {
           {({ values, handleChange, handleBlur, errors, touched, isSubmitting }) => (
             <Form className="space-y-8">
               {/* Basic Information Section */}
-              <Card className="bg-slate-800/50 border-slate-700 backdrop-blur-sm">
+              <Card className="bg-noche-800/50 border-noche-700 backdrop-blur-sm">
                 <CardHeader>
                   <CardTitle className="text-white flex items-center gap-2">
-                    <Trophy className="h-5 w-5 text-purple-400" />
+                    <Trophy className="h-5 w-5 text-aji-400" />
                     Información Básica
                   </CardTitle>
-                  <CardDescription className="text-slate-400">Datos principales del torneo</CardDescription>
+                  <CardDescription className="text-noche-300">Datos principales del torneo</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
                   <div className="grid md:grid-cols-2 gap-6">
                     <div>
-                      <Label htmlFor="name" className="text-slate-300 font-medium">
+                      <Label htmlFor="name" className="text-noche-300 font-medium">
                         Nombre del Torneo
                       </Label>
                       <Input
@@ -268,14 +269,14 @@ function TorneoAdminPage() {
                         onChange={handleChange}
                         onBlur={handleBlur}
                         disabled={!isEditing}
-                        className="bg-slate-900/50 border-slate-700 text-white mt-2"
+                        className="bg-noche-900/50 border-noche-700 text-white mt-2"
                         placeholder="Ingresa el nombre del torneo"
                       />
                       {errors.name && touched.name && <p className="text-red-400 text-sm mt-1">{errors.name}</p>}
                     </div>
 
                     <div>
-                      <Label htmlFor="dateStart" className="text-slate-300 font-medium">
+                      <Label htmlFor="dateStart" className="text-noche-300 font-medium">
                         Fecha y Hora de Inicio
                       </Label>
                       <Input
@@ -286,7 +287,7 @@ function TorneoAdminPage() {
                         onChange={handleChange}
                         onBlur={handleBlur}
                         disabled={!isEditing}
-                        className="bg-slate-900/50 border-slate-700 text-white mt-2"
+                        className="bg-noche-900/50 border-noche-700 text-white mt-2"
                       />
                       {errors.dateStart && touched.dateStart && (
                         <p className="text-red-400 text-sm mt-1">{errors.dateStart}</p>
@@ -295,7 +296,7 @@ function TorneoAdminPage() {
                   </div>
 
                   <div>
-                    <Label htmlFor="description" className="text-slate-300 font-medium">
+                    <Label htmlFor="description" className="text-noche-300 font-medium">
                       Descripción
                     </Label>
                     <Textarea
@@ -306,7 +307,7 @@ function TorneoAdminPage() {
                       onBlur={handleBlur}
                       disabled={!isEditing}
                       rows={4}
-                      className="bg-slate-900/50 border-slate-700 text-white mt-2"
+                      className="bg-noche-900/50 border-noche-700 text-white mt-2"
                       placeholder="Describe el torneo, reglas y detalles importantes"
                     />
                     {errors.description && touched.description && (
@@ -316,7 +317,7 @@ function TorneoAdminPage() {
 
                   {isEditing && (
                     <div className="flex justify-end">
-                      <Button type="submit" disabled={isSubmitting} className="bg-purple-700 hover:bg-purple-600">
+                      <Button type="submit" disabled={isSubmitting} className="bg-noche-700 hover:bg-aji-600">
                         {isSubmitting ? (
                           <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                         ) : (
@@ -330,21 +331,21 @@ function TorneoAdminPage() {
               </Card>
 
               {/* Game and Prize Section */}
-              <Card className="bg-slate-800/50 border-slate-700 backdrop-blur-sm">
+              <Card className="bg-noche-800/50 border-noche-700 backdrop-blur-sm">
                 <CardHeader>
                   <CardTitle className="text-white flex items-center gap-2">
-                    <Gamepad2 className="h-5 w-5 text-purple-400" />
+                    <Gamepad2 className="h-5 w-5 text-aji-400" />
                     Juego y Premios
                   </CardTitle>
-                  <CardDescription className="text-slate-400">
+                  <CardDescription className="text-noche-300">
                     Configuración del juego y sistema de premios
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
                   <div className="grid md:grid-cols-2 gap-6">
                     <div>
-                      <Label className="text-slate-300 font-medium">Juego Seleccionado</Label>
-                      <div className="flex items-center gap-4 mt-2 p-4 bg-slate-900/50 rounded-lg">
+                      <Label className="text-noche-300 font-medium">Juego Seleccionado</Label>
+                      <div className="flex items-center gap-4 mt-2 p-4 bg-noche-900/50 rounded-lg">
                         {game && (
                           <img
                             src={game.image || "/placeholder.svg"}
@@ -360,18 +361,18 @@ function TorneoAdminPage() {
                             onChange={handleChange}
                             onBlur={handleBlur}
                             disabled={!isEditing}
-                            className="bg-slate-800 border-slate-600 text-white"
+                            className="bg-noche-800 border-noche-600 text-white"
                           />
                         </div>
                       </div>
                     </div>
 
                     <div>
-                      <Label htmlFor="prize" className="text-slate-300 font-medium">
+                      <Label htmlFor="prize" className="text-noche-300 font-medium">
                         Premio Principal
                       </Label>
                       <div className="relative mt-2">
-                        <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-slate-400" />
+                        <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-noche-300" />
                         <Input
                           id="prize"
                           name="prize"
@@ -380,7 +381,7 @@ function TorneoAdminPage() {
                           onBlur={handleBlur}
                           disabled={!isEditing}
                           placeholder="Ej: 1000 Bs"
-                          className="bg-slate-900/50 border-slate-700 text-white pl-10"
+                          className="bg-noche-900/50 border-noche-700 text-white pl-10"
                         />
                       </div>
                     </div>
@@ -388,17 +389,17 @@ function TorneoAdminPage() {
 
                   {tournament.award && tournament.award.length > 0 && (
                     <div>
-                      <Label className="text-slate-300 font-medium">Estructura de Premios</Label>
+                      <Label className="text-noche-300 font-medium">Estructura de Premios</Label>
                       <div className="grid gap-3 mt-2">
                         {tournament.award.map((award, index) => (
-                          <div key={index} className="flex items-center gap-3 p-3 bg-slate-900/50 rounded-lg">
-                            <div className="flex items-center justify-center w-8 h-8 bg-gradient-to-r from-yellow-500 to-orange-500 rounded-full">
+                          <div key={index} className="flex items-center gap-3 p-3 bg-noche-900/50 rounded-lg">
+                            <div className="flex items-center justify-center w-8 h-8 bg-gradient-to-r from-maiz-500 to-aji-500 rounded-full">
                               <Award className="h-4 w-4 text-white" />
                             </div>
                             <span className="text-white font-medium">
                               {index === 0 ? "1er Lugar" : index === 1 ? "2do Lugar" : `${index + 1}° Lugar`}
                             </span>
-                            <span className="text-slate-300 ml-auto">{award}</span>
+                            <span className="text-noche-300 ml-auto">{award}</span>
                           </div>
                         ))}
                       </div>
@@ -411,82 +412,82 @@ function TorneoAdminPage() {
         </Formik>
 
         {/* Team Configuration Section */}
-        <Card className="bg-slate-800/50 border-slate-700 backdrop-blur-sm">
+        <Card className="bg-noche-800/50 border-noche-700 backdrop-blur-sm">
           <CardHeader>
             <CardTitle className="text-white flex items-center gap-2">
-              <Users className="h-5 w-5 text-purple-400" />
+              <Users className="h-5 w-5 text-aji-400" />
               Configuración de Equipos
             </CardTitle>
-            <CardDescription className="text-slate-400">
+            <CardDescription className="text-noche-300">
               Parámetros y límites para la participación de equipos
             </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid md:grid-cols-3 gap-6">
-              <div className="p-4 bg-slate-900/50 rounded-lg">
-                <Label className="text-slate-300 font-medium">Jugadores por Equipo</Label>
+              <div className="p-4 bg-noche-900/50 rounded-lg">
+                <Label className="text-noche-300 font-medium">Jugadores por Equipo</Label>
                 <p className="text-2xl font-bold text-white mt-2">
                   {tournament.config?.minPlayers || 1} - {tournament.config?.maxPlayers || 5}
                 </p>
-                <p className="text-sm text-slate-400 mt-1">Rango permitido</p>
+                <p className="text-sm text-noche-300 mt-1">Rango permitido</p>
               </div>
 
-              <div className="p-4 bg-slate-900/50 rounded-lg">
-                <Label className="text-slate-300 font-medium">Máximo de Equipos</Label>
+              <div className="p-4 bg-noche-900/50 rounded-lg">
+                <Label className="text-noche-300 font-medium">Máximo de Equipos</Label>
                 <p className="text-2xl font-bold text-white mt-2">{tournament.config?.maxTeams || 16}</p>
-                <p className="text-sm text-slate-400 mt-1">Límite de participantes</p>
+                <p className="text-sm text-noche-300 mt-1">Límite de participantes</p>
               </div>
 
-              <div className="p-4 bg-slate-900/50 rounded-lg">
-                <Label className="text-slate-300 font-medium">Tipo de Torneo</Label>
+              <div className="p-4 bg-noche-900/50 rounded-lg">
+                <Label className="text-noche-300 font-medium">Tipo de Torneo</Label>
                 <div className="mt-2">
-                  <Badge className={tournament.config?.isFree ? "bg-green-600" : "bg-blue-600"}>
+                  <Badge className={tournament.config?.isFree ? "bg-green-600" : "bg-noche-600"}>
                     {tournament.config?.isFree ? "Gratuito" : "De Pago"}
                   </Badge>
                 </div>
-                <p className="text-sm text-slate-400 mt-1">Modalidad de inscripción</p>
+                <p className="text-sm text-noche-300 mt-1">Modalidad de inscripción</p>
               </div>
             </div>
           </CardContent>
         </Card>
 
         {/* Statistics Section */}
-        <Card className="bg-slate-800/50 border-slate-700 backdrop-blur-sm">
+        <Card className="bg-noche-800/50 border-noche-700 backdrop-blur-sm">
           <CardHeader>
             <CardTitle className="text-white flex items-center gap-2">
-              <BarChart3 className="h-5 w-5 text-purple-400" />
+              <BarChart3 className="h-5 w-5 text-aji-400" />
               Estadísticas del Torneo
             </CardTitle>
-            <CardDescription className="text-slate-400">Información actual sobre la participación</CardDescription>
+            <CardDescription className="text-noche-300">Información actual sobre la participación</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid md:grid-cols-4 gap-4">
-              <div className="text-center p-4 bg-slate-900/50 rounded-lg">
-                <Users className="h-8 w-8 text-purple-400 mx-auto mb-2" />
+              <div className="text-center p-4 bg-noche-900/50 rounded-lg">
+                <Users className="h-8 w-8 text-aji-400 mx-auto mb-2" />
                 <p className="text-2xl font-bold text-white">{tournament.teams?.length || 0}</p>
-                <p className="text-sm text-slate-400">Equipos Registrados</p>
+                <p className="text-sm text-noche-300">Equipos Registrados</p>
               </div>
 
-              <div className="text-center p-4 bg-slate-900/50 rounded-lg">
+              <div className="text-center p-4 bg-noche-900/50 rounded-lg">
                 <Trophy className="h-8 w-8 text-yellow-400 mx-auto mb-2" />
                 <p className="text-2xl font-bold text-white">
                   {Math.round(((tournament.teams?.length || 0) / (tournament.config?.maxTeams || 16)) * 100)}%
                 </p>
-                <p className="text-sm text-slate-400">Capacidad Ocupada</p>
+                <p className="text-sm text-noche-300">Capacidad Ocupada</p>
               </div>
 
-              <div className="text-center p-4 bg-slate-900/50 rounded-lg">
-                <Calendar className="h-8 w-8 text-blue-400 mx-auto mb-2" />
+              <div className="text-center p-4 bg-noche-900/50 rounded-lg">
+                <Calendar className="h-8 w-8 text-maiz-500 mx-auto mb-2" />
                 <p className="text-2xl font-bold text-white">
                   {Math.ceil((new Date(tournament.dateStart).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24))}
                 </p>
-                <p className="text-sm text-slate-400">Días Restantes</p>
+                <p className="text-sm text-noche-300">Días Restantes</p>
               </div>
 
-              <div className="text-center p-4 bg-slate-900/50 rounded-lg">
+              <div className="text-center p-4 bg-noche-900/50 rounded-lg">
                 <Settings className="h-8 w-8 text-green-400 mx-auto mb-2" />
                 <p className="text-2xl font-bold text-white">{tournament.status ? "Activo" : "Inactivo"}</p>
-                <p className="text-sm text-slate-400">Estado Actual</p>
+                <p className="text-sm text-noche-300">Estado Actual</p>
               </div>
             </div>
           </CardContent>
@@ -524,17 +525,17 @@ function TorneoAdminPage() {
                         Eliminar Torneo Permanentemente
                       </Button>
                     </AlertDialogTrigger>
-                    <AlertDialogContent className="bg-slate-900 border-slate-700">
+                    <AlertDialogContent className="bg-noche-900 border-noche-700">
                       <AlertDialogHeader>
                         <AlertDialogTitle className="text-white">¿Estás completamente seguro?</AlertDialogTitle>
-                        <AlertDialogDescription className="text-slate-300">
+                        <AlertDialogDescription className="text-noche-300">
                           Esta acción eliminará permanentemente el torneo "{tournament.name}" y todos sus datos
                           asociados. Todos los equipos registrados perderán su inscripción y no podrás recuperar esta
                           información. Esta acción es irreversible.
                         </AlertDialogDescription>
                       </AlertDialogHeader>
                       <AlertDialogFooter>
-                        <AlertDialogCancel className="bg-slate-800 border-slate-700 text-white hover:bg-slate-700">
+                        <AlertDialogCancel className="bg-noche-800 border-noche-700 text-white hover:bg-noche-700">
                           Cancelar
                         </AlertDialogCancel>
                         <AlertDialogAction onClick={handleDelete} className="bg-red-700 hover:bg-red-600 text-white">

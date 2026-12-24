@@ -58,15 +58,15 @@ function CardBracket({ position, teamOne, teamTwo, id, date }: Props) {
               <motion.div
                 className={`flex items-center justify-between p-2 rounded border transition-all duration-200 ${teamOne.winner
                   ? "bg-green-900/30 border-green-500/50"
-                  : "bg-slate-800/30 border-slate-700/50 hover:border-purple-500/50"
+                  : "bg-noche-800/30 border-noche-700/50 hover:border-aji-500/50"
                   }`}
                 whileHover={{ x: 2 }}
               >
                 <div className="flex items-center gap-2 flex-1 min-w-0">
                   <div className="relative">
-                    <Avatar className="h-6 w-6 border border-purple-500/50">
+                    <Avatar className="h-6 w-6 border border-aji-500/50">
                       <AvatarImage src={teamOne.image || "/placeholder.svg"} alt={teamOne.name} />
-                      <AvatarFallback className="bg-gradient-to-br from-purple-700 to-pink-700 text-white text-xs">
+                      <AvatarFallback className="bg-aji-700 text-white text-xs">
                         {teamOne.name ? getTeamInitials(teamOne.name) : <Users className="h-3 w-3" />}
                       </AvatarFallback>
                     </Avatar>
@@ -86,7 +86,7 @@ function CardBracket({ position, teamOne, teamTwo, id, date }: Props) {
                   size="icon"
                   className={`h-6 w-6 rounded-full border transition-all duration-200 ${teamOne.winner
                     ? "bg-green-500 border-green-400 text-white hover:bg-green-600"
-                    : "border-purple-500/50 text-purple-300 hover:bg-purple-900/50 hover:border-purple-400"
+                    : "border-aji-500/50 text-noche-300 hover:bg-noche-900/50 hover:border-aji-400"
                     }`}
                 >
                   {teamOne.winner ? (
@@ -97,10 +97,10 @@ function CardBracket({ position, teamOne, teamTwo, id, date }: Props) {
                 </Button>
               </motion.div>
             </TooltipTrigger>
-            <TooltipContent side="left" className="bg-slate-900 border-purple-700">
+            <TooltipContent side="left" className="bg-noche-900 border-noche-700">
               <div className="text-sm">
                 <p className="font-medium text-white">{teamOne.name || "Equipo por definir"}</p>
-                <p className="text-purple-300">Equipo 1</p>
+                <p className="text-noche-300">Equipo 1</p>
                 {teamOne.winner && (
                   <p className="text-green-400 flex items-center gap-1 mt-1">
                     <Crown className="h-3 w-3" /> Ganador
@@ -115,15 +115,15 @@ function CardBracket({ position, teamOne, teamTwo, id, date }: Props) {
               <motion.div
                 className={`flex items-center justify-between p-2 rounded border transition-all duration-200 ${teamTwo.winner
                   ? "bg-green-900/30 border-green-500/50"
-                  : "bg-slate-800/30 border-slate-700/50 hover:border-purple-500/50"
+                  : "bg-noche-800/30 border-noche-700/50 hover:border-aji-500/50"
                   }`}
                 whileHover={{ x: 2 }}
               >
                 <div className="flex items-center gap-2 flex-1 min-w-0">
                   <div className="relative">
-                    <Avatar className="h-6 w-6 border border-purple-500/50">
+                    <Avatar className="h-6 w-6 border border-aji-500/50">
                       <AvatarImage src={teamTwo.image || "/placeholder.svg"} alt={teamTwo.name} />
-                      <AvatarFallback className="bg-gradient-to-br from-purple-700 to-pink-700 text-white text-xs">
+                      <AvatarFallback className="bg-aji-700 text-white text-xs">
                         {teamTwo.name ? getTeamInitials(teamTwo.name) : <Users className="h-3 w-3" />}
                       </AvatarFallback>
                     </Avatar>
@@ -142,7 +142,7 @@ function CardBracket({ position, teamOne, teamTwo, id, date }: Props) {
                   size="icon"
                   className={`h-6 w-6 rounded-full border transition-all duration-200 ${teamTwo.winner
                     ? "bg-green-500 border-green-400 text-white hover:bg-green-600"
-                    : "border-purple-500/50 text-purple-300 hover:bg-purple-900/50 hover:border-purple-400"
+                    : "border-aji-500/50 text-noche-300 hover:bg-noche-900/50 hover:border-aji-400"
                     }`}
                 >
                   {teamTwo.winner ? (
@@ -153,10 +153,10 @@ function CardBracket({ position, teamOne, teamTwo, id, date }: Props) {
                 </Button>
               </motion.div>
             </TooltipTrigger>
-            <TooltipContent side="left" className="bg-slate-900 border-purple-700">
+            <TooltipContent side="left" className="bg-noche-900 border-noche-700">
               <div className="text-sm">
                 <p className="font-medium text-white">{teamTwo.name || "Equipo por definir"}</p>
-                <p className="text-purple-300">Equipo 2</p>
+                <p className="text-noche-300">Equipo 2</p>
                 {teamTwo.winner && (
                   <p className="text-green-400 flex items-center gap-1 mt-1">
                     <Crown className="h-3 w-3" /> Ganador
@@ -169,8 +169,8 @@ function CardBracket({ position, teamOne, teamTwo, id, date }: Props) {
           {dateInfo && (
             <Tooltip>
               <TooltipTrigger asChild>
-                <div className="bg-slate-800/50 px-3 py-1 border-t border-slate-700/50">
-                  <div className="flex items-center justify-center gap-1 text-purple-300">
+                <div className="bg-noche-800/50 px-3 py-1 border-t border-noche-700/50">
+                  <div className="flex items-center justify-center gap-1 text-noche-300">
                     <LandPlot className="h-3 w-3" />
                     <span className="text-xs font-medium">{position + 1}º</span>
                     <div className="w-10" >
@@ -183,15 +183,15 @@ function CardBracket({ position, teamOne, teamTwo, id, date }: Props) {
                   </div>
                 </div>
               </TooltipTrigger>
-              <TooltipContent className="bg-slate-900 border-purple-700">
+              <TooltipContent className="bg-noche-900 border-noche-700">
                 <div>
                   <div>
-                    <h3 className="bg-slate-900 p-2 text-2xl text-center font-semibold">
+                    <h3 className="bg-noche-900 p-2 text-2xl text-center font-semibold">
                       Nº {position + 1}
                     </h3>
                   </div>
                   <p className="font-medium text-xl text-white">Fecha del enfrentamiento</p>
-                  <p className="text-purple-300 text-lg">{new Date(date || "").toLocaleTimeString("es", {
+                  <p className="text-noche-300 text-lg">{new Date(date || "").toLocaleTimeString("es", {
                     hour: "2-digit",
                     minute: "2-digit",
                     month: "long",

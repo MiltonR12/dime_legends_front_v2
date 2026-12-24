@@ -20,7 +20,7 @@ function ArrayInput({
   minPlayers = 1,
   maxPlayers = 10,
   label,
-  icon = <Users className="h-4 w-4 text-purple-400" />
+  icon = <Users className="h-4 w-4 text-aji-400" />
 }: ArrayInputProps) {
 
   return (
@@ -44,9 +44,9 @@ function ArrayInput({
                     className={cn(
                       "flex-1 bg-transparent outline-none py-2 px-4",
                       variant === "outline" &&
-                      "bg-purple-900/20 border-purple-700 text-white placeholder:text-purple-400 focus:border-purple-500",
+                      "bg-noche-900/20 border-noche-700 text-white placeholder:text-aji-400 focus:border-aji-500",
                       variant === "dark" &&
-                      "bg-slate-800 border-slate-700 text-white placeholder:text-slate-400 focus:border-purple-500"
+                      "bg-noche-800 border-noche-700 text-white placeholder:text-noche-400 focus:border-aji-500"
                     )}
                   />
                   {values.length > minPlayers && (
@@ -70,8 +70,8 @@ function ArrayInput({
                   onClick={() => push("")}
                   className={cn(
                     "w-full mt-2",
-                    variant === "outline" && "border-purple-700 text-purple-300 hover:bg-purple-900/30 hover:text-white",
-                    variant === "dark" && "border-slate-600 text-slate-300 hover:bg-slate-800 hover:text-white"
+                    variant === "outline" && "border-noche-700 text-noche-300 hover:bg-noche-900/30 hover:text-white",
+                    variant === "dark" && "border-noche-600 text-noche-300 hover:bg-noche-800 hover:text-white"
                   )}
                 >
                   <Plus className="mr-2 h-4 w-4" /> Añadir jugador

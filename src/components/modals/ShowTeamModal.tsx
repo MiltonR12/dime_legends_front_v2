@@ -51,21 +51,21 @@ function ShowTeamModal({ team, trigger }: Props) {
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8 text-purple-400 hover:text-white hover:bg-purple-900/50"
+            className="h-8 w-8 text-aji-400 hover:text-white hover:bg-noche-900/50"
           >
             <Eye className="h-4 w-4" />
           </Button>
         )}
       </DialogTrigger>
 
-      <DialogContent className="bg-slate-900 border border-slate-700 p-0 max-w-2xl">
+      <DialogContent className="bg-noche-900 border border-noche-700 p-0 max-w-2xl">
         <div className="relative">
-          <div className="bg-gradient-to-r from-purple-900 to-slate-800 p-6 pb-24 relative">
+          <div className="bg-gradient-to-r from-noche-900 to-noche-800 p-6 pb-24 relative">
             <Button
               variant="ghost"
               size="icon"
               onClick={() => setIsOpen(false)}
-              className="absolute right-2 top-2 h-8 w-8 rounded-full text-slate-300 hover:text-white hover:bg-slate-700/50"
+              className="absolute right-2 top-2 h-8 w-8 rounded-full text-noche-300 hover:text-white hover:bg-noche-700/50"
             >
               <X className="h-4 w-4" />
             </Button>
@@ -77,9 +77,9 @@ function ShowTeamModal({ team, trigger }: Props) {
           </div>
 
           <div className="absolute left-1/2 transform -translate-x-1/2 -translate-y-1/2 top-24 z-10">
-            <Avatar className="h-24 w-24 border-4 border-slate-900 shadow-xl">
+            <Avatar className="h-24 w-24 border-4 border-noche-900 shadow-xl">
               <AvatarImage src={displayTeam.image || undefined} alt={displayTeam.name} />
-              <AvatarFallback className="text-2xl bg-gradient-to-br from-purple-700 to-pink-700 text-white">
+              <AvatarFallback className="text-2xl bg-aji-700 text-white">
                 {getInitials(displayTeam.name)}
               </AvatarFallback>
             </Avatar>
@@ -91,17 +91,17 @@ function ShowTeamModal({ team, trigger }: Props) {
             </div>
 
             <div className="space-y-4">
-              <div className="bg-slate-800/50 rounded-lg p-3">
+              <div className="bg-noche-800/50 rounded-lg p-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Shield className="h-5 w-5 text-purple-400" />
-                    <span className="text-sm font-medium text-slate-300">Capitán</span>
+                    <Shield className="h-5 w-5 text-aji-400" />
+                    <span className="text-sm font-medium text-noche-300">Capitán</span>
                   </div>
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={() => copyToClipboard(displayTeam.captain, "captain")}
-                    className="h-8 text-slate-300 hover:text-white hover:bg-slate-700"
+                    className="h-8 text-noche-300 hover:text-white hover:bg-noche-700"
                   >
                     {copiedField === "captain" ? (
                       <Check className="h-4 w-4 mr-1 text-green-400" />
@@ -114,18 +114,18 @@ function ShowTeamModal({ team, trigger }: Props) {
                 <p className="text-white font-medium mt-1 pl-7">{displayTeam.captain || "No asignado"}</p>
               </div>
 
-              <div className="bg-slate-800/50 rounded-lg p-3">
+              <div className="bg-noche-800/50 rounded-lg p-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Phone className="h-5 w-5 text-purple-400" />
-                    <span className="text-sm font-medium text-slate-300">Teléfono</span>
+                    <Phone className="h-5 w-5 text-aji-400" />
+                    <span className="text-sm font-medium text-noche-300">Teléfono</span>
                   </div>
                   {displayTeam.phone && (
                     <Button
                       variant="ghost"
                       size="sm"
                       onClick={() => copyToClipboard(displayTeam.phone, "phone")}
-                      className="h-8 text-slate-300 hover:text-white hover:bg-slate-700"
+                      className="h-8 text-noche-300 hover:text-white hover:bg-noche-700"
                     >
                       {copiedField === "phone" ? (
                         <Check className="h-4 w-4 mr-1 text-green-400" />
@@ -139,10 +139,10 @@ function ShowTeamModal({ team, trigger }: Props) {
                 <p className="text-white font-medium mt-1 pl-7">{displayTeam.phone || "No proporcionado"}</p>
               </div>
 
-              <div className="bg-slate-800/50 rounded-lg p-3">
+              <div className="bg-noche-800/50 rounded-lg p-3">
                 <div className="flex items-center gap-2 mb-2">
-                  <Users className="h-5 w-5 text-purple-400" />
-                  <span className="text-sm font-medium text-slate-300">Jugadores</span>
+                  <Users className="h-5 w-5 text-aji-400" />
+                  <span className="text-sm font-medium text-noche-300">Jugadores</span>
                 </div>
 
                 {displayTeam.players && displayTeam.players.length > 0 ? (
@@ -150,17 +150,17 @@ function ShowTeamModal({ team, trigger }: Props) {
                     {displayTeam.players.map((player, index) => (
                       <div
                         key={index}
-                        className="flex items-center justify-between p-2 rounded-md hover:bg-slate-700/30 transition-colors"
+                        className="flex items-center justify-between p-2 rounded-md hover:bg-noche-700/30 transition-colors"
                       >
                         <div className="flex items-center gap-2">
-                          <User className="h-4 w-4 text-purple-300" />
+                          <User className="h-4 w-4 text-noche-300" />
                           <span className="text-white">{player}</span>
                         </div>
                         <Button
                           variant="ghost"
                           size="icon"
                           onClick={() => copyToClipboard(player, `player-${index}`)}
-                          className="h-7 w-7 text-slate-300 hover:text-white hover:bg-slate-700"
+                          className="h-7 w-7 text-noche-300 hover:text-white hover:bg-noche-700"
                         >
                           {copiedField === `player-${index}` ? (
                             <Check className="h-3 w-3 text-green-400" />
@@ -172,7 +172,7 @@ function ShowTeamModal({ team, trigger }: Props) {
                     ))}
                   </div>
                 ) : (
-                  <div className="flex items-center justify-center py-4 text-slate-400">
+                  <div className="flex items-center justify-center py-4 text-noche-300">
                     <p>No hay jugadores asignados</p>
                   </div>
                 )}

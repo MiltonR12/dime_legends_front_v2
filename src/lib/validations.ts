@@ -8,13 +8,13 @@ export const loginValidation = Yup.object().shape({
 });
 
 export const registerValidation = Yup.object().shape({
-  firstName: Yup.string().required("Nombre requerido"),
-  lastName: Yup.string().required("Apellido requerido"),
+  firstName: Yup.string().min(2, "Mínimo 2 letras").required("Nombre requerido"),
+  lastName: Yup.string().min(2, "Mínimo 2 letras").required("Apellido requerido"),
   email: Yup.string().email("Correo invalido").required("Email requerido"),
   password: Yup.string()
-    .min(6, "Debe de ser mas de 6 caracteres")
+    .min(8, "Usa al menos 8 caracteres")
     .required("Contraseña requerida"),
-  contact: Yup.number().required("Contacto requerido"),
+  contact: Yup.number().typeError("Contacto requerido").required("Contacto requerido"),
 });
 
 export const createPageValidation = Yup.object().shape({

@@ -3,9 +3,16 @@
 @tailwind utilities;
 @plugin "@tailwindcss/typography";
 
+html {
+  scrollbar-color: #24515A #07181D;
+}
+
 body {
-  @apply bg-[#000217];
-  @apply text-[#f5f5f5];
+  @apply bg-noche-950 text-sal font-sans antialiased;
+}
+
+::selection {
+  @apply bg-aji-500 text-noche-950;
 }
 
 @layer base {
@@ -38,16 +45,8 @@ body {
   background-position: bottom;
   background-repeat: no-repeat;
 }
-.fondo_participa {
-  background: linear-gradient(270deg, oklch(29.1% 0.149 302.717), rgba(59, 7, 100, .5)),
-    url(./assets/imgs/personajes/personajes.png);
-  background-size: 50%;
-  background-position: left;
-  background-repeat: no-repeat;
-}
-
 .fondo_blue {
-  background: linear-gradient(rgba(0, 0, 0, 0) 10%, rgb(0, 2, 23)) 40%,
+  background: linear-gradient(rgba(0, 0, 0, 0) 10%, rgb(7, 24, 29)) 40%,
     url(./assets/imgs/blue-form.jpg);
   background-size: cover;
   background-position: bottom;
@@ -55,7 +54,7 @@ body {
 }
 
 .fondo_support {
-  background: linear-gradient(rgba(0, 0, 0, 0) 10%, rgb(0, 2, 23)) 40%,
+  background: linear-gradient(rgba(0, 0, 0, 0) 10%, rgb(7, 24, 29)) 40%,
     url(./assets/imgs/support.jpg);
   background-size: cover;
   background-position: bottom;
@@ -67,20 +66,19 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #888;
-  border-radius: 10px;
+  background: #24515A;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #555;
+  background: #FF5127;
 }
 
 .fondo-gradient {
-  background-image: linear-gradient(180deg, #aa1ef1, #6c0e9b30, #aa1ef100);
+  background-image: linear-gradient(180deg, #FF5127, #D93A1230, #FF512700);
 }
 
 .border-gradient {
-  background-image: linear-gradient(180deg, #ffffff, #ff00c8, #0cfaf5f0);
+  background-image: linear-gradient(180deg, #F6F1E7, #FF5127, #FFBE2E);
 }
 
 .capa_fondo {
@@ -88,7 +86,7 @@ body {
 }
 
 .text-gradient {
-  background-image: linear-gradient(90deg, #ff00c8, #42d1f5);
+  background-image: linear-gradient(90deg, #FF5127, #FFBE2E);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -100,14 +98,14 @@ body {
 }
 
 .btn-gradient {
-  background-image: linear-gradient(90deg, #FF00C8, #42D1F5);
+  background-image: linear-gradient(90deg, #D93A12, #FF5127);
 }
 
 .section_funtiona {
   background: linear-gradient(
-      rgba(29, 2, 62, 1) 5%,
-      rgba(29, 2, 62, 0) 50%,
-      rgba(29, 2, 62, 1) 95%
+      rgba(7, 24, 29, 1) 5%,
+      rgba(7, 24, 29, 0) 50%,
+      rgba(7, 24, 29, 1) 95%
     ),
     url(./assets/imgs/fondo/gradient.jpg);
   background-size: cover;
@@ -135,4 +133,107 @@ body {
   prose-blockquote:my-10 prose-blockquote:text-base prose-blockquote:bg-gray-100 prose-blockquote:rounded prose-blockquote:dark:bg-gray-800 prose-blockquote:dark:text-white prose-blockquote:min-h-10 prose-blockquote:flex prose-blockquote:items-center
   /* BASE */
   text-white
+}
+
+/* ------------------------------------------------------------------
+   Lenguaje visual Dime Legends
+   La esquina escalonada sale de la chakana y tambien se lee como pixel.
+   --p es el tamano de cada escalon.
+------------------------------------------------------------------- */
+@layer components {
+  .escalon {
+    --p: 6px;
+    clip-path: polygon(
+      0 calc(var(--p) * 2), var(--p) calc(var(--p) * 2), var(--p) var(--p), calc(var(--p) * 2) var(--p), calc(var(--p) * 2) 0,
+      calc(100% - var(--p) * 2) 0, calc(100% - var(--p) * 2) var(--p), calc(100% - var(--p)) var(--p), calc(100% - var(--p)) calc(var(--p) * 2), 100% calc(var(--p) * 2),
+      100% calc(100% - var(--p) * 2), calc(100% - var(--p)) calc(100% - var(--p) * 2), calc(100% - var(--p)) calc(100% - var(--p)), calc(100% - var(--p) * 2) calc(100% - var(--p)), calc(100% - var(--p) * 2) 100%,
+      calc(var(--p) * 2) 100%, calc(var(--p) * 2) calc(100% - var(--p)), var(--p) calc(100% - var(--p)), var(--p) calc(100% - var(--p) * 2), 0 calc(100% - var(--p) * 2)
+    );
+  }
+
+  .escalon-sm { --p: 3px; }
+  .escalon-lg { --p: 10px; }
+
+  /* Botones: el relleno avanza a saltos, no de forma continua */
+  .btn {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 px-6 py-3 text-center font-display text-xl font-extrabold uppercase leading-none tracking-wide;
+    --p: 4px;
+    background-repeat: no-repeat;
+    background-size: 0% 100%;
+    transition: background-size 0.32s steps(8), color 0.16s steps(2), transform 0.12s steps(2);
+  }
+
+  .btn:hover { background-size: 100% 100%; }
+  .btn:active { transform: translateY(3px); }
+
+  /* La silueta recorta el contorno exterior, por eso el foco va hacia dentro */
+  .btn:focus-visible,
+  .foco:focus-visible {
+    outline: 3px solid #F6F1E7;
+    outline-offset: -6px;
+  }
+
+  .btn-aji {
+    @apply bg-aji-500 text-noche-950;
+    background-image: linear-gradient(#FFBE2E, #FFBE2E);
+  }
+
+  .btn-aji:focus-visible { outline-color: #07181D; }
+
+  .btn-borde {
+    @apply bg-noche-700 text-sal;
+    background-image: linear-gradient(#F6F1E7, #F6F1E7);
+  }
+
+  .btn-borde:hover { @apply text-noche-950; }
+
+  .btn-noche {
+    @apply bg-noche-950 text-sal;
+    background-image: linear-gradient(#F6F1E7, #F6F1E7);
+  }
+
+  .btn-noche:hover { @apply text-noche-950; }
+
+  .btn[aria-disabled="true"],
+  .btn:disabled {
+    @apply cursor-not-allowed bg-noche-800 text-noche-300;
+    background-image: none;
+    transform: none;
+  }
+
+  .titular {
+    @apply font-display font-black uppercase;
+    line-height: 0.86;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+
+  /* Borde de piramides escalonadas para unir dos franjas de color */
+  .greca {
+    height: 24px;
+    background-color: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='24' shape-rendering='crispEdges'%3E%3Cpath d='M0 24V20H8V12H16V4H24V0H32V4H40V12H48V20H56V24Z'/%3E%3C/svg%3E") repeat-x center bottom / 56px 24px;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='24' shape-rendering='crispEdges'%3E%3Cpath d='M0 24V20H8V12H16V4H24V0H32V4H40V12H48V20H56V24Z'/%3E%3C/svg%3E") repeat-x center bottom / 56px 24px;
+  }
+
+  .greca-abajo { transform: scaleY(-1); }
+
+  .sin-barra { scrollbar-width: none; }
+  .sin-barra::-webkit-scrollbar { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-cinta,
+  .animate-flotar,
+  .animate-cargando { animation: none; }
+  .btn { transition: none; }
+}
+
+@layer components {
+  .chakana {
+    clip-path: polygon(
+      33.33% 0, 66.67% 0, 66.67% 16.67%, 83.33% 16.67%, 83.33% 33.33%, 100% 33.33%, 100% 66.67%, 83.33% 66.67%, 83.33% 83.33%, 66.67% 83.33%,
+      66.67% 100%, 33.33% 100%, 33.33% 83.33%, 16.67% 83.33%, 16.67% 66.67%, 0 66.67%, 0 33.33%, 16.67% 33.33%, 16.67% 16.67%, 33.33% 16.67%
+    );
+  }
 }

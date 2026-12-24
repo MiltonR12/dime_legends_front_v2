@@ -103,14 +103,15 @@ export const authRegisterApi = async (data: PRegister) => {
     const res = await axios.post("/register", data);
     const body = res.data;
 
-    if (res.status === 200) {
+    // El back responde 201 con el usuario; la version anterior, 200 sin datos
+    if (res.status === 200 || res.status === 201) {
       return {
         futuresyo: {
           success: true,
           code: body.code,
           message: body.message,
           status: body.status,
-          data: body.data.user,
+          data: body.data,
         },
       };
     } else {

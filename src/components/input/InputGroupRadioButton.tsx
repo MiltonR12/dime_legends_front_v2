@@ -41,10 +41,10 @@ function InputGroupRadioButton({ options, name, label, disabled, icon }: Props) 
               htmlFor={`${name}-${option.value}`}
               className={cn(
                 "flex items-center justify-center px-4 py-2 rounded-md border text-center cursor-pointer transition-all",
-                "hover:bg-slate-800 hover:border-purple-500",
+                "hover:bg-noche-800 hover:border-aji-500",
                 value === option.value
-                  ? "bg-purple-700 border-purple-500 text-white"
-                  : "bg-slate-900 border-slate-700 text-slate-300",
+                  ? "bg-noche-700 border-aji-500 text-white"
+                  : "bg-noche-900 border-noche-700 text-noche-300",
               )}
             >
               {option.label}

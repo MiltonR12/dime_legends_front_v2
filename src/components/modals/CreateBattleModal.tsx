@@ -40,18 +40,18 @@ function CreateBattleModal({ round = 0, group = "A" }: Props) {
       <AlertDialogTrigger asChild>
         <Button
           onClick={() => setIsOpen(true)}
-          className="bg-gradient-to-r from-[#CB3CFF] to-[#7F25FB] hover:opacity-90 text-white"
+          className="bg-aji-600 hover:opacity-90 text-white"
         >
           <Swords className="h-4 w-4 mr-2" /> Crear Versus
         </Button>
       </AlertDialogTrigger>
 
-      <AlertDialogContent className="bg-slate-900 border border-slate-700 p-0 max-w-2xl">
-        <AlertDialogHeader className="bg-slate-800 px-6 py-4">
+      <AlertDialogContent className="bg-noche-900 border border-noche-700 p-0 max-w-2xl">
+        <AlertDialogHeader className="bg-noche-800 px-6 py-4">
           <AlertDialogTitle className="text-xl text-white flex items-center gap-2">
-            <Swords className="h-5 w-5 text-purple-400" /> Crear Nuevo Versus
+            <Swords className="h-5 w-5 text-aji-400" /> Crear Nuevo Versus
           </AlertDialogTitle>
-          <AlertDialogDescription className="text-slate-300">
+          <AlertDialogDescription className="text-noche-300">
             Configura un enfrentamiento entre dos equipos para el torneo
           </AlertDialogDescription>
         </AlertDialogHeader>
@@ -83,9 +83,9 @@ function CreateBattleModal({ round = 0, group = "A" }: Props) {
           {({ handleSubmit, isSubmitting }) => (
             <Form onSubmit={handleSubmit} className="p-6">
               <div className="space-y-6">
-                <div className="bg-slate-800 border border-slate-700 rounded-lg p-6">
+                <div className="bg-noche-800 border border-noche-700 rounded-lg p-6">
                   <div className="flex items-center gap-2 mb-4">
-                    <Users className="h-5 w-5 text-purple-400" />
+                    <Users className="h-5 w-5 text-aji-400" />
                     <h3 className="text-lg font-medium text-white">Equipos Participantes</h3>
                   </div>
 
@@ -107,9 +107,9 @@ function CreateBattleModal({ round = 0, group = "A" }: Props) {
                 </div>
 
                 {/* Date and Round */}
-                <div className="bg-slate-800 border border-slate-700 rounded-lg p-6">
+                <div className="bg-noche-800 border border-noche-700 rounded-lg p-6">
                   <div className="flex items-center gap-2 mb-4">
-                    <Calendar className="h-5 w-5 text-purple-400" />
+                    <Calendar className="h-5 w-5 text-aji-400" />
                     <h3 className="text-lg font-medium text-white">Detalles del Enfrentamiento</h3>
                   </div>
 
@@ -117,7 +117,7 @@ function CreateBattleModal({ round = 0, group = "A" }: Props) {
                     <InputDatePicker
                       name="date"
                       label="Fecha y hora del encuentro"
-                    // icon={<Calendar className="h-4 w-4 text-purple-400" />}
+                    // icon={<Calendar className="h-4 w-4 text-aji-400" />}
                     />
 
                     <div className="grid grid-cols-[auto_1fr] gap-6">
@@ -126,7 +126,7 @@ function CreateBattleModal({ round = 0, group = "A" }: Props) {
                         name="round"
                         max={10}
                         disabled={isSubmitting}
-                        icon={<Hash className="h-4 w-4 text-purple-400" />}
+                        icon={<Hash className="h-4 w-4 text-aji-400" />}
                       />
 
                       <InputGroupRadioButton
@@ -137,26 +137,26 @@ function CreateBattleModal({ round = 0, group = "A" }: Props) {
                           { value: "B", label: "Loser Bracket" },
                         ]}
                         disabled={isSubmitting}
-                      // icon={<Users className="h-4 w-4 text-purple-400" />}
+                      // icon={<Users className="h-4 w-4 text-aji-400" />}
                       />
                     </div>
                   </div>
                 </div>
               </div>
 
-              <div className="flex justify-end gap-3 pt-4 border-t border-slate-700">
+              <div className="flex justify-end gap-3 pt-4 border-t border-noche-700">
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => setIsOpen(false)}
-                  className="border-slate-600 text-slate-300 hover:bg-slate-800 hover:text-white"
+                  className="border-noche-600 text-noche-300 hover:bg-noche-800 hover:text-white"
                 >
                   Cancelar
                 </Button>
                 <Button
                   type="submit"
                   disabled={isSubmitting}
-                  className="bg-gradient-to-r from-[#CB3CFF] to-[#7F25FB] hover:opacity-90 text-white"
+                  className="bg-aji-600 hover:opacity-90 text-white"
                 >
                   {isSubmitting ? (
                     <span className="flex items-center gap-2">

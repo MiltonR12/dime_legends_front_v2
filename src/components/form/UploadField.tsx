@@ -28,7 +28,7 @@ function UploadField({ name, className }: Props) {
     <div
       {...getRootProps()}
       className={cn(
-        "bg-transparent border relative overflow-hidden border-[#AA1EF1] rounded-2xl flex items-center justify-center",
+        "bg-transparent border relative overflow-hidden border-[#FF5127] rounded-2xl flex items-center justify-center",
         className
       )}
     >

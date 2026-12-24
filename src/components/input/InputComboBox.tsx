@@ -43,7 +43,7 @@ function InputComboBox({ label, name, required, list }: Props) {
           <Button
             role="combobox"
             aria-expanded={open}
-            className="w-full bg-blue-950/50 justify-between text-left font-normal"
+            className="w-full bg-noche-800/50 justify-between text-left font-normal"
           >
             {value
               ? list.find((item) => item.value === value)?.label
@@ -52,7 +52,7 @@ function InputComboBox({ label, name, required, list }: Props) {
           </Button>
         </PopoverTrigger>
         <PopoverContent className="p-0 w-96" >
-          <Command className="w-full bg-slate-950 text-white" >
+          <Command className="w-full bg-noche-950 text-white" >
             <CommandInput placeholder="Search framework..." />
             <CommandList>
               <CommandEmpty>No framework found.</CommandEmpty>

@@ -48,13 +48,13 @@ function SelectStatusTeam({ _id, defaultValue }: SelectStatusTeamProps) {
       case "pending":
         return "text-yellow-400"
       default:
-        return "text-slate-400"
+        return "text-noche-300"
     }
   }
 
   return (
     <Select value={currentStatus} onValueChange={handleStatusChange} disabled={isLoading}>
-      <SelectTrigger className="w-32 h-8 bg-slate-800 border-slate-600 text-xs">
+      <SelectTrigger className="w-32 h-8 bg-noche-800 border-noche-600 text-xs">
         <SelectValue>
           <div className={`flex items-center gap-1 ${getStatusColor(currentStatus)}`}>
             {isLoading ? <Loader2 className="h-3 w-3 animate-spin" /> : getStatusIcon(currentStatus)}
@@ -66,20 +66,20 @@ function SelectStatusTeam({ _id, defaultValue }: SelectStatusTeamProps) {
           </div>
         </SelectValue>
       </SelectTrigger>
-      <SelectContent className="bg-slate-800 border-slate-700">
-        <SelectItem value="active" className="text-slate-300 hover:text-white">
+      <SelectContent className="bg-noche-800 border-noche-700">
+        <SelectItem value="active" className="text-noche-300 hover:text-white">
           <div className="flex items-center gap-2 text-green-400">
             <UserCheck className="h-3 w-3" />
             Activo
           </div>
         </SelectItem>
-        <SelectItem value="inactive" className="text-slate-300 hover:text-white">
+        <SelectItem value="inactive" className="text-noche-300 hover:text-white">
           <div className="flex items-center gap-2 text-red-400">
             <UserX className="h-3 w-3" />
             Inactivo
           </div>
         </SelectItem>
-        <SelectItem value="pending" className="text-slate-300 hover:text-white">
+        <SelectItem value="pending" className="text-noche-300 hover:text-white">
           <div className="flex items-center gap-2 text-yellow-400">
             <Clock className="h-3 w-3" />
             Pendiente

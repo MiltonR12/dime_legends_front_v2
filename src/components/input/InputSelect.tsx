@@ -25,10 +25,10 @@ function InputSelect({ label, name, disabled, list, placeholder, icon }: Props) 
       </div>
 
       <Select disabled={disabled} value={value} onValueChange={(value) => setValue(value)}>
-        <SelectTrigger className="bg-slate-900 border-slate-700 text-white focus:ring-purple-500 focus:border-purple-500">
+        <SelectTrigger className="bg-noche-900 border-noche-700 text-white focus:ring-aji-500 focus:border-aji-500">
           <SelectValue placeholder={placeholder || "Selecciona una opción"} />
         </SelectTrigger>
-        <SelectContent className="bg-slate-900 border-slate-700 text-white">
+        <SelectContent className="bg-noche-900 border-noche-700 text-white">
           <SelectItem value="default">Seleccionar...</SelectItem>
           {list.map((item) => (
             <SelectItem key={item.value} value={item.value}>

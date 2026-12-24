@@ -155,7 +155,7 @@ function AdminTeamPage() {
       id: "name",
       header: () => (
         <div className="flex items-center gap-2">
-          <Users className="h-4 w-4 text-purple-400" />
+          <Users className="h-4 w-4 text-aji-400" />
           <span className="text-sm font-semibold text-white">Equipo</span>
         </div>
       ),
@@ -165,7 +165,7 @@ function AdminTeamPage() {
             variant="ghost"
             size="sm"
             onClick={() => handleShowPlayers(info.row.original._id)}
-            className="h-8 w-8 p-0 text-slate-400 hover:text-white hover:bg-slate-700"
+            className="h-8 w-8 p-0 text-noche-300 hover:text-white hover:bg-noche-700"
           >
             {showPlayers === info.row.original._id ? (
               <ChevronDown className="h-4 w-4" />
@@ -178,15 +178,15 @@ function AdminTeamPage() {
               <img
                 src={info.row.original.image || "/placeholder.svg?height=40&width=40"}
                 alt={info.row.original.name}
-                className="w-10 h-10 rounded-lg object-cover border border-slate-600"
+                className="w-10 h-10 rounded-lg object-cover border border-noche-600"
               />
-              <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-slate-800 rounded-full flex items-center justify-center">
-                <Award className="h-2.5 w-2.5 text-purple-400" />
+              <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-noche-800 rounded-full flex items-center justify-center">
+                <Award className="h-2.5 w-2.5 text-aji-400" />
               </div>
             </div>
             <div>
               <p className="text-sm font-semibold text-white">{info.getValue()}</p>
-              <p className="text-xs text-slate-400">{info.row.original.players?.length || 0} jugadores</p>
+              <p className="text-xs text-noche-300">{info.row.original.players?.length || 0} jugadores</p>
             </div>
           </div>
         </div>
@@ -202,13 +202,13 @@ function AdminTeamPage() {
       id: "captain",
       header: () => (
         <div className="flex items-center gap-2">
-          <Shield className="h-4 w-4 text-purple-400" />
+          <Shield className="h-4 w-4 text-aji-400" />
           <span className="text-sm font-semibold text-white">Capitán</span>
         </div>
       ),
       cell: (info) => (
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 bg-gradient-to-br from-purple-500 to-pink-500 rounded-full flex items-center justify-center text-white text-xs font-bold">
+          <div className="w-8 h-8 bg-aji-500 rounded-full flex items-center justify-center text-white text-xs font-bold">
             {info.getValue().charAt(0).toUpperCase()}
           </div>
           <span className="text-sm text-white font-medium">{info.getValue()}</span>
@@ -220,7 +220,7 @@ function AdminTeamPage() {
       id: "phone",
       header: () => (
         <div className="flex items-center gap-2">
-          <Phone className="h-4 w-4 text-purple-400" />
+          <Phone className="h-4 w-4 text-aji-400" />
           <span className="text-sm font-semibold text-white">Contacto</span>
         </div>
       ),
@@ -229,7 +229,7 @@ function AdminTeamPage() {
           variant="ghost"
           size="sm"
           onClick={() => copyPhone(info.getValue())}
-          className="text-slate-300 hover:text-white hover:bg-slate-700 font-mono text-sm"
+          className="text-noche-300 hover:text-white hover:bg-noche-700 font-mono text-sm"
         >
           <Copy className="h-3 w-3 mr-2" />
           {info.getValue()}
@@ -241,7 +241,7 @@ function AdminTeamPage() {
       id: "status",
       header: () => (
         <div className="flex items-center gap-2">
-          <TrendingUp className="h-4 w-4 text-purple-400" />
+          <TrendingUp className="h-4 w-4 text-aji-400" />
           <span className="text-sm font-semibold text-white">Estado</span>
         </div>
       ),
@@ -253,12 +253,12 @@ function AdminTeamPage() {
       id: "createdAt",
       header: () => (
         <div className="flex items-center gap-2">
-          <Calendar className="h-4 w-4 text-purple-400" />
+          <Calendar className="h-4 w-4 text-aji-400" />
           <span className="text-sm font-semibold text-white">Registro</span>
         </div>
       ),
       cell: (info) => (
-        <div className="text-sm text-slate-300">
+        <div className="text-sm text-noche-300">
           {new Date(info.getValue()).toLocaleDateString("es", {
             day: "2-digit",
             month: "short",
@@ -278,17 +278,17 @@ function AdminTeamPage() {
           {info.row.original.voucher && (
             <Dialog>
               <DialogTrigger asChild>
-                <Button variant="ghost" size="sm" className="text-slate-400 hover:text-white">
+                <Button variant="ghost" size="sm" className="text-noche-300 hover:text-white">
                   <Receipt className="h-4 w-4" />
                 </Button>
               </DialogTrigger>
-              <DialogContent className="bg-slate-900 border-slate-700 max-w-md">
+              <DialogContent className="bg-noche-900 border-noche-700 max-w-md">
                 <DialogHeader>
                   <DialogTitle className="text-white flex items-center gap-2">
-                    <Receipt className="h-5 w-5 text-purple-400" />
+                    <Receipt className="h-5 w-5 text-aji-400" />
                     Comprobante de Pago
                   </DialogTitle>
-                  <DialogDescription className="text-slate-400">
+                  <DialogDescription className="text-noche-300">
                     Comprobante del equipo {info.row.original.name}
                   </DialogDescription>
                 </DialogHeader>
@@ -296,7 +296,7 @@ function AdminTeamPage() {
                   <img
                     src={info.row.original.voucher || "/placeholder.svg"}
                     alt="Comprobante"
-                    className="w-full rounded-lg border border-slate-600"
+                    className="w-full rounded-lg border border-noche-600"
                   />
                 </div>
               </DialogContent>
@@ -305,19 +305,19 @@ function AdminTeamPage() {
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm" className="text-slate-400 hover:text-white">
+              <Button variant="ghost" size="sm" className="text-noche-300 hover:text-white">
                 <MoreHorizontal className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent className="bg-slate-800 border-slate-700" align="end">
-              <DropdownMenuLabel className="text-slate-300">Acciones</DropdownMenuLabel>
-              <DropdownMenuSeparator className="bg-slate-700" />
+            <DropdownMenuContent className="bg-noche-800 border-noche-700" align="end">
+              <DropdownMenuLabel className="text-noche-300">Acciones</DropdownMenuLabel>
+              <DropdownMenuSeparator className="bg-noche-700" />
               <DropdownMenuItem
                 onClick={() => {
                   setTeam(info.row.original)
                   setIsOpenEdit(true)
                 }}
-                className="text-slate-300 hover:text-white hover:bg-slate-700 cursor-pointer"
+                className="text-noche-300 hover:text-white hover:bg-noche-700 cursor-pointer"
               >
                 <Edit className="h-4 w-4 mr-2" />
                 Editar
@@ -360,7 +360,7 @@ function AdminTeamPage() {
   const totalPlayers = teams.reduce((acc, team) => acc + (team.players?.length || 0), 0)
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 to-slate-900 p-6">
+    <div className="min-h-screen bg-gradient-to-br from-noche-950 to-noche-900 p-6">
       <div className=" mx-auto space-y-6">
         {/* Modales */}
         {team && <ModalEditTeam data={team} isOpen={isOpenEdit} setIsOpen={setIsOpenEdit} />}
@@ -376,7 +376,7 @@ function AdminTeamPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold text-white mb-2">Gestión de Equipos</h1>
-            <p className="text-slate-400">Administra los equipos registrados en el torneo</p>
+            <p className="text-noche-300">Administra los equipos registrados en el torneo</p>
           </div>
           <ModalCreateTeam id={id} />
         </div>
@@ -385,7 +385,7 @@ function AdminTeamPage() {
           <TagInformation 
             total={totalTeams}
             subtitle="Total Equipos"
-            icon={<Users className="h-5 w-5 text-blue-400" />}
+            icon={<Users className="h-5 w-5 text-maiz-500" />}
           />
 
           <TagInformation 
@@ -403,44 +403,44 @@ function AdminTeamPage() {
           <TagInformation 
             total={totalPlayers}
             subtitle="Total Jugadores"
-            icon={<Award className="h-5 w-5 text-purple-400" />}
+            icon={<Award className="h-5 w-5 text-aji-400" />}
           />
 
         </div>
 
         {/* Controles */}
-        <Card className="bg-slate-800/50 border-slate-700">
+        <Card className="bg-noche-800/50 border-noche-700">
           <CardContent className="p-6">
             <div className="flex flex-col sm:flex-row gap-4 sm:items-center justify-between">
               <div className="flex flex-col sm:flex-row gap-4 sm:items-center flex-1">
                 <div className="relative flex-1 max-w-md">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-slate-400" />
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-noche-300" />
                   <Input
                     type="search"
                     placeholder="Buscar equipos..."
                     value={searchValue}
                     onChange={(e) => handleSearch(e.target.value)}
-                    className="pl-10 bg-slate-900 border-slate-700 text-white placeholder:text-slate-400 focus:border-purple-500"
+                    className="pl-10 bg-noche-900 border-noche-700 text-white placeholder:text-noche-400 focus:border-aji-500"
                   />
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <Filter className="h-4 w-4 text-slate-400" />
+                  <Filter className="h-4 w-4 text-noche-300" />
                   <Select onValueChange={handleFilterStatus}>
-                    <SelectTrigger className="w-40 bg-slate-900 border-slate-700 text-white">
+                    <SelectTrigger className="w-40 bg-noche-900 border-noche-700 text-white">
                       <SelectValue placeholder="Estado" />
                     </SelectTrigger>
-                    <SelectContent className="bg-slate-800 border-slate-700">
-                      <SelectItem value="all" className="text-slate-300 hover:text-white">
+                    <SelectContent className="bg-noche-800 border-noche-700">
+                      <SelectItem value="all" className="text-noche-300 hover:text-white">
                         Todos
                       </SelectItem>
-                      <SelectItem value="active" className="text-slate-300 hover:text-white">
+                      <SelectItem value="active" className="text-noche-300 hover:text-white">
                         Habilitados
                       </SelectItem>
-                      <SelectItem value="inactive" className="text-slate-300 hover:text-white">
+                      <SelectItem value="inactive" className="text-noche-300 hover:text-white">
                         Deshabilitados
                       </SelectItem>
-                      <SelectItem value="pending" className="text-slate-300 hover:text-white">
+                      <SelectItem value="pending" className="text-noche-300 hover:text-white">
                         Pendientes
                       </SelectItem>
                     </SelectContent>
@@ -452,15 +452,15 @@ function AdminTeamPage() {
         </Card>
 
         {/* Tabla */}
-        <Card className="bg-slate-800/50 border-slate-700">
+        <Card className="bg-noche-800/50 border-noche-700">
           <CardContent className="p-0">
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
                   {table.getHeaderGroups().map((headerGroup) => (
-                    <TableRow key={headerGroup.id} className="border-slate-700 hover:bg-slate-800/50">
+                    <TableRow key={headerGroup.id} className="border-noche-700 hover:bg-noche-800/50">
                       {headerGroup.headers.map((header) => (
-                        <TableHead key={header.id} className="text-slate-300 font-semibold">
+                        <TableHead key={header.id} className="text-noche-300 font-semibold">
                           {header.isPlaceholder
                             ? null
                             : flexRender(header.column.columnDef.header, header.getContext())}
@@ -473,7 +473,7 @@ function AdminTeamPage() {
                   {table.getRowModel().rows.length ? (
                     table.getRowModel().rows.map((row) => (
                       <Fragment key={row.id}>
-                        <TableRow className="border-slate-700 hover:bg-slate-800/30 transition-colors">
+                        <TableRow className="border-noche-700 hover:bg-noche-800/30 transition-colors">
                           {row.getVisibleCells().map((cell) => (
                             <TableCell key={cell.id} className="py-4">
                               {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -481,29 +481,29 @@ function AdminTeamPage() {
                           ))}
                         </TableRow>
 
-                        <TableRow className="border-slate-700">
+                        <TableRow className="border-noche-700">
                           <TableCell className="py-0 border-none" colSpan={columns.length}>
                             <Accordion type="single" collapsible value={showPlayers}>
                               <AccordionItem className="border-none" value={row.original._id}>
                                 <AccordionContent className="px-4 pb-4">
-                                  <div className="bg-slate-900/50 rounded-lg p-4 border border-slate-700">
+                                  <div className="bg-noche-900/50 rounded-lg p-4 border border-noche-700">
                                     <h4 className="text-white font-semibold mb-3 flex items-center gap-2">
-                                      <Users className="h-4 w-4 text-purple-400" />
+                                      <Users className="h-4 w-4 text-aji-400" />
                                       Jugadores del equipo ({row.original.players?.length || 0})
                                     </h4>
                                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                                       {row.original.players?.map((player, index) => (
                                         <div
                                           key={index}
-                                          className="flex items-center gap-2 p-2 bg-slate-800 rounded-md border border-slate-600"
+                                          className="flex items-center gap-2 p-2 bg-noche-800 rounded-md border border-noche-600"
                                         >
-                                          <div className="w-6 h-6 bg-gradient-to-br from-purple-500 to-pink-500 rounded-full flex items-center justify-center text-white text-xs font-bold">
+                                          <div className="w-6 h-6 bg-aji-500 rounded-full flex items-center justify-center text-white text-xs font-bold">
                                             {index + 1}
                                           </div>
-                                          <span className="text-slate-300 text-sm">{player}</span>
+                                          <span className="text-noche-300 text-sm">{player}</span>
                                         </div>
                                       )) || (
-                                        <p className="text-slate-400 text-sm col-span-full">
+                                        <p className="text-noche-300 text-sm col-span-full">
                                           No hay jugadores registrados
                                         </p>
                                       )}
@@ -520,10 +520,10 @@ function AdminTeamPage() {
                     <TableRow>
                       <TableCell colSpan={columns.length} className="text-center py-12">
                         <div className="flex flex-col items-center gap-3">
-                          <Users className="h-12 w-12 text-slate-600" />
+                          <Users className="h-12 w-12 text-noche-600" />
                           <div>
-                            <h3 className="text-xl font-semibold text-slate-400 mb-1">No hay equipos registrados</h3>
-                            <p className="text-slate-500">Los equipos aparecerán aquí cuando se registren al torneo</p>
+                            <h3 className="text-xl font-semibold text-noche-300 mb-1">No hay equipos registrados</h3>
+                            <p className="text-noche-400">Los equipos aparecerán aquí cuando se registren al torneo</p>
                           </div>
                         </div>
                       </TableCell>

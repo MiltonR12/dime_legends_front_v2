@@ -181,7 +181,7 @@ const Sidebar = React.forwardRef<
     if (collapsible === "none") {
       return (
         <div
-          className={cn("flex h-full w-[--sidebar-width] bg-slate-950 flex-col text-sidebar-foreground", className)}
+          className={cn("flex h-full w-[--sidebar-width] bg-noche-950 flex-col text-sidebar-foreground", className)}
           ref={ref}
           {...props}
         >
@@ -196,7 +196,7 @@ const Sidebar = React.forwardRef<
           <SheetContent
             data-sidebar="sidebar"
             data-mobile="true"
-            className="w-[--sidebar-width] bg-slate-950 p-0 text-sidebar-foreground [&>button]:hidden"
+            className="w-[--sidebar-width] bg-noche-950 p-0 text-sidebar-foreground [&>button]:hidden"
             style={
               {
                 "--sidebar-width": SIDEBAR_WIDTH_MOBILE,

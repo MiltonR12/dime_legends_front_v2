@@ -27,7 +27,7 @@ function CustomSelect({ list, name, label, setFieldValue, defaultValue }: Props)
         onValueChange={e => {
           setFieldValue(name, e)
         }} >
-        <SelectTrigger className="bg-blue-950/70 text-white" >
+        <SelectTrigger className="bg-noche-800/70 text-white" >
           <SelectValue placeholder={defaultValue} />
         </SelectTrigger>
         <SelectContent>
@@ -36,7 +36,7 @@ function CustomSelect({ list, name, label, setFieldValue, defaultValue }: Props)
             {
               list.map((item, index) => (
                 <SelectItem
-                  className="bg-blue-950/70 text-white hover:bg-blue-950/80"
+                  className="bg-noche-800/70 text-white hover:bg-noche-800/80"
                   key={index}
                   value={item} >
                   <div className="flex items-center gap-3" >

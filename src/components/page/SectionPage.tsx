@@ -46,9 +46,9 @@ function SectionPage() {
       className="space-y-6"
     >
       {/* Page Information */}
-      <Card className="bg-purple-950/30 border-purple-800/50 backdrop-blur-sm overflow-hidden">
-        <div className="h-24 bg-gradient-to-r from-purple-800/50 to-pink-800/50 relative">
-          <Badge className="absolute top-4 right-4 bg-purple-700 hover:bg-purple-600 text-white">
+      <Card className="bg-noche-950/30 border-noche-800/50 backdrop-blur-sm overflow-hidden">
+        <div className="h-24 bg-gradient-to-r from-noche-800/50 to-aji-800/50 relative">
+          <Badge className="absolute top-4 right-4 bg-noche-700 hover:bg-aji-600 text-white">
             Página de Organizador
           </Badge>
         </div>
@@ -58,27 +58,27 @@ function SectionPage() {
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8 rounded-full text-purple-400 hover:text-white hover:bg-purple-800/50"
+              className="h-8 w-8 rounded-full text-aji-400 hover:text-white hover:bg-noche-800/50"
             >
               <Edit className="h-4 w-4" />
             </Button>
           </div>
-          <CardDescription className="text-purple-300">{page.description}</CardDescription>
+          <CardDescription className="text-noche-300">{page.description}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center gap-2">
-            <Globe className="h-5 w-5 text-purple-400" />
-            <span className="text-purple-200">Página pública de organizador</span>
+            <Globe className="h-5 w-5 text-aji-400" />
+            <span className="text-noche-200">Página pública de organizador</span>
           </div>
           <div className="flex items-center gap-2">
-            <FileText className="h-5 w-5 text-purple-400" />
-            <span className="text-purple-200">{page.description.length} caracteres en la descripción</span>
+            <FileText className="h-5 w-5 text-aji-400" />
+            <span className="text-noche-200">{page.description.length} caracteres en la descripción</span>
           </div>
         </CardContent>
         <CardFooter>
           <Button
             asChild
-            className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white"
+            className="w-full bg-aji-600 hover:bg-aji-700 text-white"
           >
             <Link to="/admin" className="flex items-center justify-center gap-2">
               <LayoutDashboard className="h-4 w-4" /> Administrar Torneos
@@ -88,13 +88,13 @@ function SectionPage() {
       </Card>
 
       {/* Social Networks */}
-      <Card className="bg-purple-950/30 border-purple-800/50 backdrop-blur-sm">
+      <Card className="bg-noche-950/30 border-noche-800/50 backdrop-blur-sm">
         <CardHeader>
           <div className="flex justify-between items-center">
             <CardTitle className="text-xl text-white">Redes Sociales</CardTitle>
             <ModalAddNetwork />
           </div>
-          <CardDescription className="text-purple-300">
+          <CardDescription className="text-noche-300">
             Gestiona y comparte tus redes sociales con la comunidad
           </CardDescription>
         </CardHeader>
@@ -108,7 +108,7 @@ function SectionPage() {
               isCopied={copiedUrl === page.urlPage}
             />
 
-            <Separator className="bg-purple-800/30" />
+            <Separator className="bg-noche-800/30" />
 
             <SocialNetworkItem
               icon={<Twitter className="h-5 w-5 text-[#1DA1F2]" />}
@@ -140,11 +140,11 @@ function SocialNetworkItem({ icon, name, url, onCopy, isCopied }: SocialNetworkI
         <span className="font-medium text-white">{name}</span>
       </div>
       <div className="flex items-center gap-2">
-        <Input value={url} readOnly className="bg-purple-900/20 border-purple-700 text-white focus:border-purple-500" />
+        <Input value={url} readOnly className="bg-noche-900/20 border-noche-700 text-white focus:border-aji-500" />
         <Button
           variant="outline"
           size="icon"
-          className="border-purple-700 text-purple-300 hover:bg-purple-900/30 hover:text-white"
+          className="border-noche-700 text-noche-300 hover:bg-noche-900/30 hover:text-white"
           onClick={onCopy}
         >
           {isCopied ? <Check className="h-4 w-4 text-green-400" /> : <Copy className="h-4 w-4" />}
@@ -152,7 +152,7 @@ function SocialNetworkItem({ icon, name, url, onCopy, isCopied }: SocialNetworkI
         <Button
           variant="outline"
           size="icon"
-          className="border-purple-700 text-purple-300 hover:bg-purple-900/30 hover:text-white"
+          className="border-noche-700 text-noche-300 hover:bg-noche-900/30 hover:text-white"
           asChild
         >
           <a href={url} target="_blank" rel="noopener noreferrer">

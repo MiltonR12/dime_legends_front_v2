@@ -21,12 +21,12 @@ function ModalAddNetwork() {
         <Button
           variant="outline"
           size="sm"
-          className="border-purple-700 text-purple-300 hover:bg-purple-900/30 hover:text-white"
+          className="border-noche-700 text-noche-300 hover:bg-noche-900/30 hover:text-white"
         >
           <Plus className="h-4 w-4 mr-2" /> Añadir Red
         </Button>
       </AlertDialogTrigger>
-      <AlertDialogContent className="bg-slate-950" >
+      <AlertDialogContent className="bg-noche-950" >
         <AlertDialogHeader>
           <AlertDialogTitle>
             Agregar Red Social

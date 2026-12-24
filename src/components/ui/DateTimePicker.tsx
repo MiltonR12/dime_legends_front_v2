@@ -763,7 +763,7 @@ const DateTimePicker = React.forwardRef<Partial<DateTimePickerRef>, DateTimePick
         <PopoverTrigger asChild disabled={disabled}>
           <Button
             className={cn(
-              'justify-start text-left w-full py-6 bg-blue-950/50 text-xl font-normal',
+              'justify-start text-left w-full py-6 bg-noche-800/50 text-xl font-normal',
               !displayDate && 'text-muted-foreground',
               className,
             )}
@@ -788,7 +788,7 @@ const DateTimePicker = React.forwardRef<Partial<DateTimePickerRef>, DateTimePick
             mode="single"
             selected={displayDate}
             month={month}
-            className='bg-slate-900 text-white'
+            className='bg-noche-900 text-white'
             onSelect={(newDate) => {
               if (newDate) {
                 newDate.setHours(
@@ -805,7 +805,7 @@ const DateTimePicker = React.forwardRef<Partial<DateTimePickerRef>, DateTimePick
             {...props}
           />
           {granularity !== 'day' && (
-            <div className=" p-3 bg-slate-900 text-white">
+            <div className=" p-3 bg-noche-900 text-white">
               <TimePicker
                 onChange={(value) => {
                   onChange?.(value);

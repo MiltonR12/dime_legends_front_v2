@@ -66,7 +66,7 @@ function ModalShowVersus({ battle }: BattlePreviewProps) {
           </DialogDescription>
         </DialogHeader>
 
-        <div ref={contentRef} className="bg-gradient-to-br from-fondo to-gray-900 p-6 rounded-lg">
+        <div ref={contentRef} className="bg-gradient-to-br from-fondo to-noche-900 p-6 rounded-lg">
           <div className="text-center mb-6">
             <h2 className="text-2xl font-bold text-yellow-400 uppercase tracking-wide">Versus</h2>
           </div>
@@ -77,7 +77,7 @@ function ModalShowVersus({ battle }: BattlePreviewProps) {
             <TeamPreview team={battle.teamTwo} />
           </div>
 
-          <div className="flex justify-center items-center gap-4 text-gray-300">
+          <div className="flex justify-center items-center gap-4 text-noche-300">
             <div className="flex items-center capitalize">
               <span>{new Date(battle.date).toLocaleDateString('es', {
                 month: 'long',
@@ -103,10 +103,10 @@ function TeamPreview({ team }: { team: Team | null }) {
   if (!team) {
     return (
       <div className="flex flex-col items-center gap-2">
-        <div className="w-24 h-24 rounded-full bg-gray-700 flex items-center justify-center">
-          <span className="text-gray-400 text-sm">No team</span>
+        <div className="w-24 h-24 rounded-full bg-noche-700 flex items-center justify-center">
+          <span className="text-noche-300 text-sm">No team</span>
         </div>
-        <span className="text-lg font-semibold text-gray-400">TBD</span>
+        <span className="text-lg font-semibold text-noche-300">TBD</span>
       </div>
     );
   }

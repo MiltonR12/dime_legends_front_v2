@@ -59,7 +59,7 @@ function InputNumber({ label, name, placeholder, required, disabled, min = 1, ma
           size="icon"
           disabled={disabled || value <= min}
           onClick={handleDecrement}
-          className="rounded-r-none border-slate-700 text-slate-300 hover:bg-slate-800 hover:text-white"
+          className="rounded-r-none border-noche-700 text-noche-300 hover:bg-noche-800 hover:text-white"
         >
           <Minus className="h-4 w-4" />
         </Button>
@@ -71,7 +71,7 @@ function InputNumber({ label, name, placeholder, required, disabled, min = 1, ma
           value={value}
           onChange={handleChange}
           disabled={disabled}
-          className="rounded-none border-x-0 border-slate-700 bg-slate-900 text-white text-center w-16"
+          className="rounded-none border-x-0 border-noche-700 bg-noche-900 text-white text-center w-16"
           {...args}
         />
 
@@ -81,7 +81,7 @@ function InputNumber({ label, name, placeholder, required, disabled, min = 1, ma
           size="icon"
           disabled={disabled || value >= max}
           onClick={handleIncrement}
-          className="rounded-l-none border-slate-700 text-slate-300 hover:bg-slate-800 hover:text-white"
+          className="rounded-l-none border-noche-700 text-noche-300 hover:bg-noche-800 hover:text-white"
         >
           <Plus className="h-4 w-4" />
         </Button>

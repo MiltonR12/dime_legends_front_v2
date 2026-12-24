@@ -143,7 +143,7 @@ function EditorQuill({
       />
       {tools.image || tools.video || tools.listOrder || tools.listUnorder ? (<div>
 
-        <h3 className="text-sm pb-2 text-gray-600" >
+        <h3 className="text-sm pb-2 text-noche-600" >
           Barra de herramientas
         </h3>
 
@@ -154,15 +154,15 @@ function EditorQuill({
           </Button>}
           {tools.video && <Button onClick={addVideo} size="icon"
             className="p-1 w-7 h-7 md:w-8 md:h-8" >
-            <BsYoutube className="text-gray-600 md:text-lg" />
+            <BsYoutube className="text-noche-600 md:text-lg" />
           </Button>}
           {tools.listOrder && <Button onClick={addListOrder} size="icon"
             className="p-1 w-7 h-7 md:w-8 md:h-8" >
-            <FaListOl className="text-gray-600 md:text-lg" />
+            <FaListOl className="text-noche-600 md:text-lg" />
           </Button>}
           {tools.listUnorder && <Button onClick={addListUnorder} size="icon"
             className="p-1 w-7 h-7 md:w-8 md:h-8" >
-            <FaListUl className='text-gray-600 md:text-lg' />
+            <FaListUl className='text-noche-600 md:text-lg' />
           </Button>}
         </div>
       </div>) : null}

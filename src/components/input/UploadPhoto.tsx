@@ -42,9 +42,9 @@ function UploadPhoto({ name }: Props) {
 
   const getDropzoneStyles = () => {
     if (isDragReject) return "border-red-500/50 bg-red-950/20"
-    if (isDragAccept || isDragActive) return "border-purple-400 bg-purple-950/30 scale-[1.02]"
-    if (value) return "border-purple-600/50 bg-purple-950/20"
-    return "border-purple-700/50 bg-purple-950/10 hover:border-purple-500/70 hover:bg-purple-950/20"
+    if (isDragAccept || isDragActive) return "border-aji-400 bg-noche-950/30 scale-[1.02]"
+    if (value) return "border-aji-600/50 bg-noche-950/20"
+    return "border-noche-700/50 bg-noche-950/10 hover:border-aji-500/70 hover:bg-noche-950/20"
   }
 
   return (
@@ -62,7 +62,7 @@ function UploadPhoto({ name }: Props) {
         {value ? (
           // Image Preview State
           <div className="relative group">
-            <div className="relative w-full h-48 rounded-lg overflow-hidden bg-purple-900/30">
+            <div className="relative w-full h-48 rounded-lg overflow-hidden bg-noche-900/30">
               <img
                 className="w-full h-full object-cover"
                 src={URL.createObjectURL(value) || "/placeholder.svg"}
@@ -70,7 +70,7 @@ function UploadPhoto({ name }: Props) {
               />
 
               {/* Overlay on hover */}
-              <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center">
+              <div className="absolute inset-0 bg-noche-950/50 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center">
                 <div className="text-white text-center">
                   <Upload className="h-8 w-8 mx-auto mb-2" />
                   <p className="text-sm font-medium">Cambiar imagen</p>
@@ -90,14 +90,14 @@ function UploadPhoto({ name }: Props) {
             </Button>
 
             {/* File info */}
-            <div className="mt-4 p-3 bg-purple-900/30 rounded-lg border border-purple-800/30">
+            <div className="mt-4 p-3 bg-noche-900/30 rounded-lg border border-noche-800/30">
               <div className="flex items-center gap-2">
                 <div className="w-6 h-6 bg-green-600/20 rounded-full flex items-center justify-center">
                   <Check className="h-3 w-3 text-green-400" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-white font-medium text-sm truncate">{value.name}</p>
-                  <p className="text-purple-300 text-xs">{(value.size / 1024 / 1024).toFixed(2)} MB</p>
+                  <p className="text-noche-300 text-xs">{(value.size / 1024 / 1024).toFixed(2)} MB</p>
                 </div>
               </div>
             </div>
@@ -106,14 +106,14 @@ function UploadPhoto({ name }: Props) {
           // Upload State
           <div className="text-center py-8">
             <div className="relative mb-4">
-              <div className="w-20 h-20 mx-auto bg-gradient-to-br from-purple-600/20 to-pink-600/20 rounded-full flex items-center justify-center backdrop-blur-sm">
-                <ImageIcon className="h-10 w-10 text-purple-400" />
+              <div className="w-20 h-20 mx-auto bg-aji-600/20 rounded-full flex items-center justify-center backdrop-blur-sm">
+                <ImageIcon className="h-10 w-10 text-aji-400" />
               </div>
 
               {/* Animated upload icon when dragging */}
               {(isDragActive || isDragAccept) && (
-                <div className="absolute inset-0 w-20 h-20 mx-auto bg-gradient-to-br from-purple-500/30 to-pink-500/30 rounded-full flex items-center justify-center animate-pulse">
-                  <Upload className="h-8 w-8 text-purple-300" />
+                <div className="absolute inset-0 w-20 h-20 mx-auto bg-aji-500/30 rounded-full flex items-center justify-center animate-pulse">
+                  <Upload className="h-8 w-8 text-noche-300" />
                 </div>
               )}
             </div>
@@ -123,23 +123,23 @@ function UploadPhoto({ name }: Props) {
                 {isDragActive ? "¡Suelta la imagen aquí!" : "Sube una imagen"}
               </h3>
 
-              <p className="text-purple-300 text-sm">
+              <p className="text-noche-300 text-sm">
                 {isDragActive
                   ? "Suelta el archivo para subirlo"
                   : "Arrastra y suelta una imagen o haz clic para seleccionar"}
               </p>
 
               <div className="flex flex-wrap justify-center gap-2 mt-3">
-                <span className="px-2 py-1 bg-purple-900/40 text-purple-300 text-xs rounded-md border border-purple-700/30">
+                <span className="px-2 py-1 bg-noche-900/40 text-noche-300 text-xs rounded-md border border-noche-700/30">
                   PNG
                 </span>
-                <span className="px-2 py-1 bg-purple-900/40 text-purple-300 text-xs rounded-md border border-purple-700/30">
+                <span className="px-2 py-1 bg-noche-900/40 text-noche-300 text-xs rounded-md border border-noche-700/30">
                   JPG
                 </span>
-                <span className="px-2 py-1 bg-purple-900/40 text-purple-300 text-xs rounded-md border border-purple-700/30">
+                <span className="px-2 py-1 bg-noche-900/40 text-noche-300 text-xs rounded-md border border-noche-700/30">
                   WEBP
                 </span>
-                <span className="px-2 py-1 bg-purple-900/40 text-purple-300 text-xs rounded-md border border-purple-700/30">
+                <span className="px-2 py-1 bg-noche-900/40 text-noche-300 text-xs rounded-md border border-noche-700/30">
                   Max 5MB
                 </span>
               </div>

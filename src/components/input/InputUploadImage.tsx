@@ -27,7 +27,7 @@ function InputUploadImage({ name }: Props) {
     <div
       {...getRootProps()}
       className={`
-        bg-blue-950/70 flex items-center justify-center mb-5 mx-auto rounded-full h-60 w-60 relative
+        bg-noche-800/70 flex items-center justify-center mb-5 mx-auto rounded-full h-60 w-60 relative
         ${error ? "border-2 border-red-500" : ""}
       `}
     >

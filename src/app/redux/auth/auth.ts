@@ -2,6 +2,8 @@ export interface initialStateAuth {
   user: User | null;
   isLoading: boolean;
   isAuthenticated: boolean;
+  /** Hay un token guardado y aun no se sabe si sigue siendo valido */
+  verificando: boolean;
 }
 
 export interface User {

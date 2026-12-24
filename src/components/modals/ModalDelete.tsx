@@ -20,7 +20,7 @@ type Props = {
 function ModalDelete({ onSuccess, isOpen, onClose, title, description }: Props) {
   return (
     <AlertDialog open={isOpen} >
-      <AlertDialogContent className="bg-slate-950 max-w-md md:rounded-3xl border-none" >
+      <AlertDialogContent className="bg-noche-950 max-w-md md:rounded-3xl border-none" >
         <AlertDialogHeader>
           <AlertDialogTitle className="text-center text-xl" >
             {title || "Estas seguro de eliminar?"}
@@ -30,7 +30,7 @@ function ModalDelete({ onSuccess, isOpen, onClose, title, description }: Props) 
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter className="grid grid-cols-2 gap-5" >
-          <AlertDialogCancel className="bg-slate-900 text-white" onClick={onClose} >
+          <AlertDialogCancel className="bg-noche-900 text-white" onClick={onClose} >
             Cancelar
           </AlertDialogCancel>
           <AlertDialogAction className="text-white bg-red-600" onClick={onSuccess} >

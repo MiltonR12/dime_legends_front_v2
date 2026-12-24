@@ -73,15 +73,15 @@ function CreateTorneoForm() {
       {/* Header */}
       <div className="text-center space-y-4">
         <div className="flex items-center justify-center">
-          <div className="w-16 h-16 bg-gradient-to-r from-purple-600 to-pink-600 rounded-full flex items-center justify-center shadow-lg">
+          <div className="w-16 h-16 bg-aji-600 rounded-full flex items-center justify-center shadow-lg">
             <Trophy className="h-8 w-8 text-white" />
           </div>
         </div>
         <div>
-          <h1 className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-purple-400 to-pink-400">
+          <h1 className="text-3xl font-bold bg-clip-text text-transparent bg-aji-400">
             Crear Torneo
           </h1>
-          <p className="text-purple-300 mt-2">Organiza tu próximo evento gaming</p>
+          <p className="text-noche-300 mt-2">Organiza tu próximo evento gaming</p>
         </div>
       </div>
 
@@ -98,15 +98,15 @@ function CreateTorneoForm() {
                   className={`flex items-center justify-center w-10 h-10 rounded-full border-2 transition-all duration-200 ${isCompleted
                     ? "bg-green-600 border-green-600 text-white"
                     : isActive
-                      ? "bg-purple-600 border-purple-600 text-white"
-                      : "border-purple-700 text-purple-400 bg-purple-950/50"
+                      ? "bg-aji-600 border-aji-600 text-white"
+                      : "border-noche-700 text-aji-400 bg-noche-950/50"
                     }`}
                 >
                   {isCompleted ? <Check className="h-5 w-5" /> : <StepIcon className="h-5 w-5" />}
                 </div>
                 {index < steps.length - 1 && (
                   <div
-                    className={`w-16 h-0.5 mx-2 transition-colors duration-200 ${isCompleted ? "bg-green-600" : "bg-purple-800"
+                    className={`w-16 h-0.5 mx-2 transition-colors duration-200 ${isCompleted ? "bg-green-600" : "bg-noche-800"
                       }`}
                   />
                 )}
@@ -117,22 +117,22 @@ function CreateTorneoForm() {
 
         <div className="text-center">
           <h2 className="text-xl font-semibold text-white">{steps.find((s) => s.id === nextForm)?.title}</h2>
-          <p className="text-purple-300 text-sm">{steps.find((s) => s.id === nextForm)?.description}</p>
+          <p className="text-noche-300 text-sm">{steps.find((s) => s.id === nextForm)?.description}</p>
         </div>
 
-        <Progress value={progress} className="h-2 bg-purple-900/30" />
+        <Progress value={progress} className="h-2 bg-noche-900/30" />
       </div>
 
       {/* Form */}
-      <Card className="bg-gradient-to-br from-purple-950 to-black border-purple-800 backdrop-blur-sm">
+      <Card className="bg-noche-950 border-noche-800 backdrop-blur-sm">
         <CardHeader className="text-center">
-          <div className="w-12 h-12 bg-gradient-to-r from-purple-600/20 to-pink-600/20 rounded-lg flex items-center justify-center mx-auto mb-2">
-            <CurrentIcon className="h-6 w-6 text-purple-400" />
+          <div className="w-12 h-12 bg-aji-600/20 rounded-lg flex items-center justify-center mx-auto mb-2">
+            <CurrentIcon className="h-6 w-6 text-aji-400" />
           </div>
           <CardTitle className="text-white">
             Paso {currentStepIndex + 1} de {steps.length}
           </CardTitle>
-          <CardDescription className="text-purple-300">
+          <CardDescription className="text-noche-300">
             {steps.find((s) => s.id === nextForm)?.description}
           </CardDescription>
         </CardHeader>
@@ -223,14 +223,14 @@ function CreateTorneoForm() {
 
                     <div className="space-y-2">
                       <label className="font-semibold text-white flex items-center gap-2">
-                        <FileText className="h-4 w-4 text-purple-400" />
+                        <FileText className="h-4 w-4 text-aji-400" />
                         Descripción
                       </label>
-                      <div className="bg-purple-900/20 rounded-lg border border-purple-800/30 p-4">
+                      <div className="bg-noche-900/20 rounded-lg border border-noche-800/30 p-4">
                         <EditorQuill
                           value={values.description}
                           onChange={(value) => setFieldValue("description", value)}
-                          className="bg-purple-950/50 rounded-lg border-purple-500"
+                          className="bg-noche-950/50 rounded-lg border-aji-500"
                           tools={{ image: false, video: false, listOrder: false, listUnorder: false }}
                         />
                       </div>
@@ -282,9 +282,9 @@ function CreateTorneoForm() {
 
                 {nextForm === "config" && (
                   <div className="space-y-6">
-                    <div className="bg-purple-900/20 p-6 rounded-lg border border-purple-800/30">
+                    <div className="bg-noche-900/20 p-6 rounded-lg border border-noche-800/30">
                       <div className="flex items-center gap-3 mb-4">
-                        <Users className="h-5 w-5 text-purple-400" />
+                        <Users className="h-5 w-5 text-aji-400" />
                         <h3 className="text-white font-semibold">Configuración de participantes</h3>
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -296,13 +296,13 @@ function CreateTorneoForm() {
                       </div>
                     </div>
 
-                    <div className="bg-purple-900/20 p-6 rounded-lg border border-purple-800/30">
+                    <div className="bg-noche-900/20 p-6 rounded-lg border border-noche-800/30">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                          <DollarSign className="h-5 w-5 text-purple-400" />
+                          <DollarSign className="h-5 w-5 text-aji-400" />
                           <div>
                             <h3 className="text-white font-semibold">¿El torneo es gratuito?</h3>
-                            <p className="text-purple-300 text-sm">Configura si requiere pago de inscripción</p>
+                            <p className="text-noche-300 text-sm">Configura si requiere pago de inscripción</p>
                           </div>
                         </div>
                         <div className="flex items-center gap-3">
@@ -325,9 +325,9 @@ function CreateTorneoForm() {
                     </div>
 
                     {values.isFree && (
-                      <div className="bg-purple-900/20 p-6 rounded-lg border border-purple-800/30 space-y-4">
+                      <div className="bg-noche-900/20 p-6 rounded-lg border border-noche-800/30 space-y-4">
                         <div className="flex items-center gap-3 mb-4">
-                          <DollarSign className="h-5 w-5 text-purple-400" />
+                          <DollarSign className="h-5 w-5 text-aji-400" />
                           <h3 className="text-white font-semibold">Métodos de pago</h3>
                         </div>
 
@@ -346,7 +346,7 @@ function CreateTorneoForm() {
                 )}
 
                 {/* Navigation Buttons */}
-                <div className="flex justify-between pt-6 border-t border-purple-800/30">
+                <div className="flex justify-between pt-6 border-t border-noche-800/30">
                   <Button
                     type="button"
                     variant="outline"
@@ -355,7 +355,7 @@ function CreateTorneoForm() {
                       if (nextForm === "config") setNextForm("modality")
                     }}
                     disabled={nextForm === "basic"}
-                    className="border-purple-600/50 text-purple-300 hover:bg-purple-900/30 hover:text-white disabled:opacity-50"
+                    className="border-aji-600/50 text-noche-300 hover:bg-noche-900/30 hover:text-white disabled:opacity-50"
                   >
                     <ArrowLeft className="h-4 w-4 mr-2" />
                     Anterior
@@ -368,7 +368,7 @@ function CreateTorneoForm() {
                         if (nextForm === "basic") setNextForm("modality")
                         if (nextForm === "modality") setNextForm("config")
                       }}
-                      className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white"
+                      className="bg-aji-600 hover:bg-aji-700 text-white"
                     >
                       Siguiente
                       <ArrowRight className="h-4 w-4 ml-2" />
@@ -377,7 +377,7 @@ function CreateTorneoForm() {
                     <Button
                       type="submit"
                       disabled={isSubmitting}
-                      className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white"
+                      className="bg-green-600 hover:bg-green-700 text-white"
                     >
                       {isSubmitting ? (
                         <div className="flex items-center gap-2">

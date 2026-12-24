@@ -13,6 +13,7 @@ const initialState: initialStateAuth = {
   user: null,
   isLoading: false,
   isAuthenticated: false,
+  verificando: Boolean(localStorage.getItem("token")),
 };
 
 export const authLoginThunk = createAsyncThunk(
@@ -116,6 +117,10 @@ const authSlice = createSlice({
       .addCase(validateTokenThunk.fulfilled, (state, action) => {
         state.user = action.payload;
         state.isAuthenticated = true;
+        state.verificando = false;
+      })
+      .addCase(validateTokenThunk.rejected, (state) => {
+        state.verificando = false;
       });
   },
 });

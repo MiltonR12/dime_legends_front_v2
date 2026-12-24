@@ -6,12 +6,10 @@ import CustomInput from "@/components/form/CustomInput"
 import InputTextArea from "@/components/input/InputTextArea"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
-import Footer from "@/components/ui/Footer"
 import { Mail, MapPin, Send, MessageCircle, Facebook, Users, Loader2, Clock, CheckCircle } from "lucide-react"
 import { FaDiscord, FaWhatsapp } from "react-icons/fa"
-import fondo from "@/assets/imgs/fondo/fondo_contacto.jpg"
+import Portada from "@/components/torneo/Portada"
 
 const validateSchema = Yup.object().shape({
   firstName: Yup.string().required("Este campo es requerido"),
@@ -23,24 +21,8 @@ const validateSchema = Yup.object().shape({
 
 function ContactPage() {
   return (
-    <main className="min-h-screen bg-gradient-to-b from-purple-950 to-black">
-      {/* Hero Section */}
-      <section className="relative h-[40vh] sm:h-[50vh] md:h-[70vh] w-full overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-b from-purple-900/60 via-purple-950/80 to-black z-10" />
-        <img src={fondo || "/placeholder.svg"} alt="Contacto" className="w-full h-full object-cover object-center" />
-
-        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center text-center px-4">
-          <Badge className="mb-4 bg-purple-600/80 hover:bg-purple-600 text-white px-4 py-1.5 backdrop-blur-sm">
-            PONTE EN CONTACTO
-          </Badge>
-          <h1 className="text-4xl md:text-6xl lg:text-7xl font-bold text-white mb-4">
-            <span className="bg-clip-text text-transparent bg-gradient-to-r from-purple-400 to-pink-500">CONTACTO</span>
-          </h1>
-          <p className="text-xl md:text-2xl text-purple-200 max-w-2xl">
-            ¿Tienes preguntas sobre nuestros torneos? Estamos aquí para ayudarte
-          </p>
-        </div>
-      </section>
+    <main className="min-h-screen bg-noche-950">
+      <Portada lineas={["Contacto"]} texto="¿Tienes preguntas sobre nuestros torneos? Estamos aquí para ayudarte" />
 
       {/* Contact Section */}
       <section className="container mx-auto px-4 py-16 lg:py-24">
@@ -48,53 +30,53 @@ function ContactPage() {
           {/* Contact Information */}
           <div className="space-y-6">
             <div className="text-center lg:text-left mb-8">
-              <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">
-                Información de <span className="text-pink-500">Contacto</span>
+              <h2 className="titular text-5xl lg:text-6xl mb-4">
+                Información de <span className="text-aji-500">Contacto</span>
               </h2>
-              <p className="text-purple-300 text-lg">
+              <p className="text-noche-300 text-lg">
                 Múltiples formas de conectar con nosotros. Elige la que más te convenga.
               </p>
             </div>
 
             {/* Contact Cards */}
             <div className="space-y-4">
-              <Card className="bg-purple-900/30 border-purple-800/50 backdrop-blur-sm hover:bg-purple-900/40 transition-all duration-300">
+              <Card className="bg-noche-900/30 border-noche-800/50 backdrop-blur-sm hover:bg-noche-900/40 transition-all duration-300">
                 <CardContent className="p-6">
                   <div className="flex items-center gap-4">
-                    <div className="p-3 rounded-full bg-gradient-to-r from-purple-600 to-pink-600">
+                    <div className="p-3 rounded-full bg-aji-600">
                       <MapPin className="h-6 w-6 text-white" />
                     </div>
                     <div>
                       <h3 className="text-white font-semibold text-lg">Ubicación</h3>
-                      <p className="text-purple-300">Bolivia, La Paz - El Alto</p>
+                      <p className="text-noche-300">Bolivia, La Paz - El Alto</p>
                     </div>
                   </div>
                 </CardContent>
               </Card>
 
-              <Card className="bg-purple-900/30 border-purple-800/50 backdrop-blur-sm hover:bg-purple-900/40 transition-all duration-300">
+              <Card className="bg-noche-900/30 border-noche-800/50 backdrop-blur-sm hover:bg-noche-900/40 transition-all duration-300">
                 <CardContent className="p-6">
                   <div className="flex items-center gap-4">
-                    <div className="p-3 rounded-full bg-gradient-to-r from-purple-600 to-pink-600">
+                    <div className="p-3 rounded-full bg-aji-600">
                       <Mail className="h-6 w-6 text-white" />
                     </div>
                     <div>
                       <h3 className="text-white font-semibold text-lg">Email</h3>
-                      <p className="text-purple-300">miltonaguilar142018@gmail.com</p>
+                      <p className="text-noche-300">miltonaguilar142018@gmail.com</p>
                     </div>
                   </div>
                 </CardContent>
               </Card>
 
-              <Card className="bg-purple-900/30 border-purple-800/50 backdrop-blur-sm hover:bg-purple-900/40 transition-all duration-300">
+              <Card className="bg-noche-900/30 border-noche-800/50 backdrop-blur-sm hover:bg-noche-900/40 transition-all duration-300">
                 <CardContent className="p-6">
                   <div className="flex items-center gap-4">
-                    <div className="p-3 rounded-full bg-gradient-to-r from-purple-600 to-pink-600">
+                    <div className="p-3 rounded-full bg-aji-600">
                       <Clock className="h-6 w-6 text-white" />
                     </div>
                     <div>
                       <h3 className="text-white font-semibold text-lg">Horario de Atención</h3>
-                      <p className="text-purple-300">Lunes a Viernes: 9:00 AM - 6:00 PM</p>
+                      <p className="text-noche-300">Lunes a Viernes: 9:00 AM - 6:00 PM</p>
                     </div>
                   </div>
                 </CardContent>
@@ -102,10 +84,10 @@ function ContactPage() {
             </div>
 
             {/* Social Media */}
-            <Card className="bg-purple-900/30 border-purple-800/50 backdrop-blur-sm">
+            <Card className="bg-noche-900/30 border-noche-800/50 backdrop-blur-sm">
               <CardHeader>
                 <CardTitle className="text-white flex items-center gap-2">
-                  <Users className="h-5 w-5 text-purple-400" />
+                  <Users className="h-5 w-5 text-aji-400" />
                   Síguenos en Redes Sociales
                 </CardTitle>
               </CardHeader>
@@ -115,28 +97,28 @@ function ContactPage() {
                     href="https://www.facebook.com/DimeLegendsBolivia"
                     target="_blank"
                     rel="noreferrer"
-                    className="group p-3 rounded-xl border border-purple-700/50 hover:border-purple-500 bg-purple-900/30 hover:bg-purple-800/50 transition-all duration-300 flex items-center justify-center"
+                    className="group p-3 rounded-xl border border-noche-700/50 hover:border-aji-500 bg-noche-900/30 hover:bg-noche-800/50 transition-all duration-300 flex items-center justify-center"
                   >
-                    <Facebook className="h-6 w-6 text-purple-300 group-hover:text-white transition-colors" />
+                    <Facebook className="h-6 w-6 text-noche-300 group-hover:text-white transition-colors" />
                   </a>
                   <a
                     href="https://chat.whatsapp.com/LgwUb7ngTC5DYfjO5bOSyM"
                     target="_blank"
                     rel="noreferrer"
-                    className="group p-3 rounded-xl border border-purple-700/50 hover:border-purple-500 bg-purple-900/30 hover:bg-purple-800/50 transition-all duration-300 flex items-center justify-center"
+                    className="group p-3 rounded-xl border border-noche-700/50 hover:border-aji-500 bg-noche-900/30 hover:bg-noche-800/50 transition-all duration-300 flex items-center justify-center"
                   >
-                    <FaWhatsapp className="h-6 w-6 text-purple-300 group-hover:text-white transition-colors" />
+                    <FaWhatsapp className="h-6 w-6 text-noche-300 group-hover:text-white transition-colors" />
                   </a>
                   <a
                     href="https://discord.gg/hKjwBn7m"
                     target="_blank"
                     rel="noreferrer"
-                    className="group p-3 rounded-xl border border-purple-700/50 hover:border-purple-500 bg-purple-900/30 hover:bg-purple-800/50 transition-all duration-300 flex items-center justify-center"
+                    className="group p-3 rounded-xl border border-noche-700/50 hover:border-aji-500 bg-noche-900/30 hover:bg-noche-800/50 transition-all duration-300 flex items-center justify-center"
                   >
-                    <FaDiscord className="h-6 w-6 text-purple-300 group-hover:text-white transition-colors" />
+                    <FaDiscord className="h-6 w-6 text-noche-300 group-hover:text-white transition-colors" />
                   </a>
                 </div>
-                <p className="text-purple-400 text-sm mt-4">
+                <p className="text-aji-400 text-sm mt-4">
                   Únete a nuestra comunidad y mantente al día con las últimas noticias de torneos
                 </p>
               </CardContent>
@@ -145,13 +127,13 @@ function ContactPage() {
 
           {/* Contact Form */}
           <div>
-            <Card className="bg-purple-900/30 border-purple-800/50 backdrop-blur-sm">
+            <Card className="bg-noche-900/30 border-noche-800/50 backdrop-blur-sm">
               <CardHeader>
                 <CardTitle className="text-white flex items-center gap-2 text-2xl">
-                  <MessageCircle className="h-6 w-6 text-purple-400" />
+                  <MessageCircle className="h-6 w-6 text-aji-400" />
                   Enviar un Mensaje
                 </CardTitle>
-                <p className="text-purple-300">
+                <p className="text-noche-300">
                   Completa el formulario y nos pondremos en contacto contigo lo antes posible
                 </p>
               </CardHeader>
@@ -225,12 +207,12 @@ function ContactPage() {
                         disabled={isSubmitting}
                       />
 
-                      <Separator className="bg-purple-800/30" />
+                      <Separator className="bg-noche-800/30" />
 
                       <Button
                         type="submit"
                         disabled={isSubmitting}
-                        className="w-full py-6 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white text-lg font-medium rounded-xl transition-all duration-300 hover:shadow-[0_0_15px_rgba(168,85,247,0.5)]"
+                        className="w-full py-6 bg-aji-600 hover:bg-aji-700 text-white text-lg font-medium rounded-xl transition-all duration-300 hover:shadow-[0_0_15px_rgba(255,81,39,0.5)]"
                       >
                         {isSubmitting ? (
                           <span className="flex items-center gap-2">
@@ -251,13 +233,13 @@ function ContactPage() {
             </Card>
 
             {/* Additional Info */}
-            <Card className="bg-purple-900/30 border-purple-800/50 backdrop-blur-sm mt-6">
+            <Card className="bg-noche-900/30 border-noche-800/50 backdrop-blur-sm mt-6">
               <CardContent className="p-6">
                 <div className="flex items-start gap-3">
                   <CheckCircle className="h-5 w-5 text-green-400 mt-0.5 flex-shrink-0" />
                   <div>
                     <h4 className="text-white font-medium mb-1">Respuesta Rápida</h4>
-                    <p className="text-purple-300 text-sm">
+                    <p className="text-noche-300 text-sm">
                       Normalmente respondemos en menos de 24 horas durante días laborables
                     </p>
                   </div>
@@ -270,37 +252,37 @@ function ContactPage() {
         {/* FAQ Section */}
         <div className="mt-16 lg:mt-24">
           <div className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">
-              Preguntas <span className="text-pink-500">Frecuentes</span>
+            <h2 className="titular text-5xl lg:text-6xl mb-4">
+              Preguntas <span className="text-aji-500">Frecuentes</span>
             </h2>
-            <p className="text-purple-300 text-lg max-w-2xl mx-auto">
+            <p className="text-noche-300 text-lg max-w-2xl mx-auto">
               Encuentra respuestas rápidas a las preguntas más comunes sobre nuestros torneos
             </p>
           </div>
 
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
-            <Card className="bg-purple-900/30 border-purple-800/50 backdrop-blur-sm hover:bg-purple-900/40 transition-all duration-300">
+            <Card className="bg-noche-900/30 border-noche-800/50 backdrop-blur-sm hover:bg-noche-900/40 transition-all duration-300">
               <CardContent className="p-6">
                 <h3 className="text-white font-semibold mb-2">¿Cómo me inscribo?</h3>
-                <p className="text-purple-300 text-sm">
+                <p className="text-noche-300 text-sm">
                   Ve a la sección de torneos, selecciona el que te interese y sigue el proceso de inscripción.
                 </p>
               </CardContent>
             </Card>
 
-            <Card className="bg-purple-900/30 border-purple-800/50 backdrop-blur-sm hover:bg-purple-900/40 transition-all duration-300">
+            <Card className="bg-noche-900/30 border-noche-800/50 backdrop-blur-sm hover:bg-noche-900/40 transition-all duration-300">
               <CardContent className="p-6">
                 <h3 className="text-white font-semibold mb-2">¿Hay torneos gratuitos?</h3>
-                <p className="text-purple-300 text-sm">
+                <p className="text-noche-300 text-sm">
                   Sí, organizamos tanto torneos gratuitos como de pago. Revisa la información de cada torneo.
                 </p>
               </CardContent>
             </Card>
 
-            <Card className="bg-purple-900/30 border-purple-800/50 backdrop-blur-sm hover:bg-purple-900/40 transition-all duration-300">
+            <Card className="bg-noche-900/30 border-noche-800/50 backdrop-blur-sm hover:bg-noche-900/40 transition-all duration-300">
               <CardContent className="p-6">
                 <h3 className="text-white font-semibold mb-2">¿Qué juegos incluyen?</h3>
-                <p className="text-purple-300 text-sm">
+                <p className="text-noche-300 text-sm">
                   Principalmente Mobile Legends, pero también organizamos torneos de otros juegos populares.
                 </p>
               </CardContent>
@@ -309,7 +291,6 @@ function ContactPage() {
         </div>
       </section>
 
-      <Footer />
     </main>
   )
 }

@@ -23,7 +23,7 @@ function MenuTable({ onEdit, onDelete, options }: Props) {
         <MenubarTrigger className="data-[state=open]:bg-three-700 text-white data-[state=open]:text-white cursor-pointer" >
           <FaEllipsisV />
         </MenubarTrigger>
-        <MenubarContent className="bg-slate-900 text-white" >
+        <MenubarContent className="bg-noche-900 text-white" >
           {options?.map((option, index) => (
             <MenubarItem key={index} onClick={option.onClick} >
               {option.text}

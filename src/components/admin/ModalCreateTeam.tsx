@@ -40,29 +40,29 @@ function ModalCreateTeam({ id }: Props) {
     <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
       <AlertDialogTrigger asChild>
         <Button
-          className="bg-gradient-to-r from-[#CB3CFF] to-[#7F25FB] rounded-xl text-white"
+          className="bg-aji-600 rounded-xl text-white"
           onClick={() => setIsOpen(true)}
         >
           <PlusCircle className="h-4 w-4 mr-2" /> Crear Equipo
         </Button>
       </AlertDialogTrigger>
 
-      <AlertDialogContent className="bg-slate-900 border border-slate-700 p-0 max-w-2xl">
-        <AlertDialogHeader className="bg-slate-800 px-6 py-4">
+      <AlertDialogContent className="bg-noche-900 border border-noche-700 p-0 max-w-2xl">
+        <AlertDialogHeader className="bg-noche-800 px-6 py-4">
           <div className="flex items-center justify-between">
             <AlertDialogTitle className="text-xl text-white flex items-center gap-2">
-              <Users className="h-5 w-5 text-purple-400" /> Crear Nuevo Equipo
+              <Users className="h-5 w-5 text-aji-400" /> Crear Nuevo Equipo
             </AlertDialogTitle>
             <Button
               variant="ghost"
               size="icon"
               onClick={() => setIsOpen(false)}
-              className="h-8 w-8 rounded-full text-slate-400 hover:text-white hover:bg-slate-700"
+              className="h-8 w-8 rounded-full text-noche-300 hover:text-white hover:bg-noche-700"
             >
               <X className="h-4 w-4" />
             </Button>
           </div>
-          <AlertDialogDescription className="text-slate-300">
+          <AlertDialogDescription className="text-noche-300">
             Completa la información para registrar un nuevo equipo en el torneo.
           </AlertDialogDescription>
         </AlertDialogHeader>
@@ -87,10 +87,10 @@ function ModalCreateTeam({ id }: Props) {
               <div className="space-y-6">
                 <div className="md:col-span-2">
                   <div className="flex items-center gap-2 mb-2">
-                    <ImageIcon className="h-4 w-4 text-purple-400" />
+                    <ImageIcon className="h-4 w-4 text-aji-400" />
                     <label className="text-white font-medium">Logo del equipo</label>
                   </div>
-                  <div className="bg-slate-800 border border-slate-700 rounded-lg p-6">
+                  <div className="bg-noche-800 border border-noche-700 rounded-lg p-6">
                     <InputUploadImage name="image" />
                   </div>
                 </div>
@@ -98,7 +98,7 @@ function ModalCreateTeam({ id }: Props) {
                 <div className="grid md:grid-cols-2 gap-6">
                   <CustomInput
                     label="Nombre del equipo"
-                    icon={<User className="h-4 w-4 text-purple-400" />}
+                    icon={<User className="h-4 w-4 text-aji-400" />}
                     name="name"
                     disabled={isSubmitting}
                     variant="dark"
@@ -107,7 +107,7 @@ function ModalCreateTeam({ id }: Props) {
 
                   <CustomInput
                     label="Nombre del capitán"
-                    icon={<User className="h-4 w-4 text-purple-400" />}
+                    icon={<User className="h-4 w-4 text-aji-400" />}
                     name="captain"
                     disabled={isSubmitting}
                     variant="dark"
@@ -117,7 +117,7 @@ function ModalCreateTeam({ id }: Props) {
 
                 <CustomInput
                   label="Teléfono de contacto"
-                  icon={<Phone className="h-4 w-4 text-purple-400" />}
+                  icon={<Phone className="h-4 w-4 text-aji-400" />}
                   name="phone"
                   disabled={isSubmitting}
                   variant="dark"
@@ -126,25 +126,25 @@ function ModalCreateTeam({ id }: Props) {
 
                 <ArrayInput
                   label="Jugadores"
-                  icon={<Users className="h-4 w-4 text-purple-400" />}
+                  icon={<Users className="h-4 w-4 text-aji-400" />}
                   name="players"
                   values={values.players}
                   variant="dark"
                 />
 
-                <div className="flex justify-end gap-3 pt-4 border-t border-slate-700">
+                <div className="flex justify-end gap-3 pt-4 border-t border-noche-700">
                   <Button
                     type="button"
                     variant="outline"
                     onClick={() => setIsOpen(false)}
-                    className="border-slate-600 text-slate-300 hover:bg-slate-800 hover:text-white"
+                    className="border-noche-600 text-noche-300 hover:bg-noche-800 hover:text-white"
                   >
                     Cancelar
                   </Button>
                   <Button
                     type="submit"
                     disabled={isSubmitting}
-                    className="bg-gradient-to-r from-[#CB3CFF] to-[#7F25FB] hover:opacity-90 text-white"
+                    className="bg-aji-600 hover:opacity-90 text-white"
                   >
                     {isSubmitting ? (
                       <span className="flex items-center gap-2">

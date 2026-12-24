@@ -20,7 +20,7 @@ function InputPhone({
   placeholder,
   className,
   required,
-  icon = <Users className="h-4 w-4 text-purple-400" />,
+  icon = <Users className="h-4 w-4 text-aji-400" />,
   variant = "default",
 }: Props) {
 
@@ -29,18 +29,18 @@ function InputPhone({
   const { setValue } = helpers
 
   const variantClasses = {
-    default: "bg-blue-950/50 rounded-lg border-blue-500 focus:ring-blue-500",
+    default: "bg-noche-800/50 rounded-lg border-noche-600 focus:ring-aji-500",
     error: "bg-red-50 border-red-500 focus:ring-red-500",
     success: "bg-green-50 border-green-500 focus:ring-green-500",
     warning: "bg-yellow-50 border-yellow-500 focus:ring-yellow-500",
-    outline: "bg-purple-900/20 border-purple-700 text-white placeholder:text-purple-400 focus:border-purple-500"
+    outline: "text-sal"
   }
 
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
         {icon}
-        <label className="text-white font-medium">
+        <label htmlFor={name} className="text-white font-medium">
           {label}
           {required && <span className="text-red-500">*</span>}
         </label>
@@ -50,11 +50,12 @@ function InputPhone({
           id={name}
           name={name}
           placeholder={placeholder}
-          value={value}
+          defaultCountry="BO"
+          value={value ? String(value) : ""}
           onChange={setValue}
           required={required}
           className={cn(
-            "py-2 text-xl w-full outline-none transition-all",
+            "text-xl w-full outline-none",
             variantClasses[variant],
             className
           )}

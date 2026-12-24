@@ -1,12 +1,10 @@
-
-import { useState, useEffect } from "react"
+import { useEffect, useState } from "react"
 import { Link, useLocation } from "react-router-dom"
-import { motion } from "framer-motion"
+import { motion, useMotionValueEvent, useScroll, useSpring } from "framer-motion"
 import { useSelector } from "react-redux"
 import { useAppDispatch, type RootState } from "@/app/store"
 import { cn } from "@/lib/utils"
-import { Button } from "./button"
-import { Gamepad2, Trophy, Users, Calendar, Menu, ChevronDown, LogOut, User, Settings, Crown } from "lucide-react"
+import { ChevronDown, LogOut, Menu, Trophy, User } from "lucide-react"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,329 +12,188 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "./dropdown-menu"
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetClose } from "./sheet"
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "./sheet"
 import { Avatar, AvatarFallback, AvatarImage } from "./avatar"
-import logo from '@/assets/imgs/logomandar.png'
+import logo from "@/assets/imgs/logomandar.png"
 import { authLogout } from "@/app/redux/auth/authSlice"
 
-interface NavLinkProps {
-  to: string
-  label: string
-  icon: React.ReactNode
-  isActive: boolean
-  onClick?: () => void
-}
+const ENLACES = [
+  { to: "/torneos", label: "Torneos", rutas: ["/torneos", "/torneo"] },
+  { to: "/sobre-nosotros", label: "Nosotros", rutas: ["/sobre-nosotros"] },
+  { to: "/contacto", label: "Contacto", rutas: ["/contacto"] },
+]
 
-function Header() {
-  const location = useLocation()
-  const [isScrolled, setIsScrolled] = useState(false)
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
+const ENLACE_ADMIN = { to: "/admin", label: "Mis torneos", rutas: ["/admin"] }
+
+function NavBar() {
+  const { pathname } = useLocation()
   const { user, isAuthenticated } = useSelector((state: RootState) => state.auth)
   const dispatch = useAppDispatch()
+  const [conFondo, setConFondo] = useState(false)
+  const [oculta, setOculta] = useState(false)
+  const [menuAbierto, setMenuAbierto] = useState(false)
 
-  const isActive = (path: string) => {
-    return location.pathname === path || location.pathname.startsWith(`${path}/`)
-  }
+  const { scrollY, scrollYProgress } = useScroll()
+  const avance = useSpring(scrollYProgress, { stiffness: 180, damping: 30, restDelta: 0.001 })
+
+  useMotionValueEvent(scrollY, "change", (y) => {
+    const previo = scrollY.getPrevious() ?? 0
+    setConFondo(y > 24)
+    // Se esconde al bajar y vuelve en cuanto el usuario sube un poco
+    if (y < 200 || y < previo - 2) setOculta(false)
+    else if (y > previo + 2) setOculta(true)
+  })
 
   useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 10)
-    }
-    window.addEventListener("scroll", handleScroll)
-    return () => window.removeEventListener("scroll", handleScroll)
-  }, [])
+    setMenuAbierto(false)
+    setOculta(false)
+  }, [pathname])
 
-  useEffect(() => {
-    setIsMobileMenuOpen(false)
-  }, [location])
+  const enlaces = isAuthenticated ? [...ENLACES, ENLACE_ADMIN] : ENLACES
+  const activa = (rutas: string[]) => rutas.some((r) => pathname === r || pathname.startsWith(`${r}/`))
+  const iniciales = `${user?.firstName?.charAt(0) ?? ""}${user?.lastName?.charAt(0) ?? ""}`
 
   return (
-    <header
-      className={cn(
-        "fixed top-0 left-0 right-0 z-50 transition-all duration-300",
-        isScrolled ? "bg-purple-950/90 backdrop-blur-md shadow-lg py-2" : "bg-transparent py-4",
-      )}
+    <motion.header
+      className="fixed inset-x-0 top-0 z-50"
+      animate={{ y: oculta && !menuAbierto ? "-110%" : "0%" }}
+      transition={{ duration: 0.3, ease: [0.76, 0, 0.24, 1] }}
+      onFocusCapture={() => setOculta(false)}
     >
-      <div className="container mx-auto px-4">
-        <div className="flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2">
-            <img src={logo} alt="Logo" className="h-10 w-10" />
-            <span className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-purple-400 to-pink-500">
-              DIME LEGENDS
-            </span>
+      <div className={cn("transition-colors duration-300", conFondo ? "bg-noche-950" : "bg-transparent")}>
+        <div className="mx-auto flex h-[72px] max-w-[1320px] items-center justify-between gap-4 px-4 sm:px-6">
+          <Link to="/" className="flex items-center gap-3" aria-label="Dime Legends, ir al inicio">
+            <img src={logo} alt="" className="h-12 w-12 object-contain" />
+            <span className="font-display text-2xl font-black uppercase leading-none">Dime Legends</span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-1">
-            <NavLink
-              to="/torneos"
-              label="Torneos"
-              icon={<Trophy className="h-4 w-4" />}
-              isActive={isActive("/torneos")}
-            />
-            <NavLink
-              to="/sobre-nosotros"
-              label="Sobre Nosotros"
-              icon={<Users className="h-4 w-4" />}
-              isActive={isActive("/equipos")}
-            />
-            <NavLink
-              to="/contacto"
-              label="Contacto"
-              icon={<Calendar className="h-4 w-4" />}
-              isActive={isActive("/calendario")}
-            />
-
-            {isAuthenticated && (
-              <NavLink
-                to="/admin"
-                label="Mis Torneos"
-                icon={<Crown className="h-4 w-4" />}
-                isActive={isActive("/mis-torneos")}
-              />
-            )}
+          <nav aria-label="Principal" className="hidden items-center lg:flex">
+            {enlaces.map(({ to, label, rutas }) => {
+              const esActiva = activa(rutas)
+              return (
+                <Link
+                  key={to}
+                  to={to}
+                  aria-current={esActiva ? "page" : undefined}
+                  className={cn(
+                    "relative px-4 py-3 font-semibold transition-colors duration-150",
+                    esActiva ? "text-noche-950" : "text-noche-100 hover:text-maiz-500",
+                  )}
+                >
+                  {esActiva && (
+                    <motion.span
+                      layoutId="nav-activa"
+                      className="escalon escalon-sm absolute inset-x-1 inset-y-1.5 bg-maiz-500"
+                      transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                    />
+                  )}
+                  <span className="relative">{label}</span>
+                </Link>
+              )
+            })}
           </nav>
 
           <div className="flex items-center gap-2">
             {isAuthenticated ? (
-              <div className="flex items-center gap-2">
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" className="flex items-center gap-2 px-2 hover:bg-purple-900/30">
-                      <Avatar className="h-8 w-8">
-                        <AvatarImage src={user?.image || "/placeholder.svg"} />
-                        <AvatarFallback className="bg-purple-700">
-                          {user?.firstName?.charAt(0)}
-                          {user?.lastName?.charAt(0)}
-                        </AvatarFallback>
-                      </Avatar>
-                      <span className="text-white hidden sm:inline-block">{user?.firstName}</span>
-                      <ChevronDown className="h-4 w-4 text-purple-300" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-56 bg-purple-950 border-purple-800 text-white">
-                    <div className="flex flex-col space-y-1 p-2">
-                      <p className="text-sm font-medium text-white">
-                        {user?.firstName} {user?.lastName}
-                      </p>
-                      <p className="text-xs text-purple-300">{user?.email}</p>
-                    </div>
-                    <DropdownMenuSeparator className="bg-purple-800/50" />
-                    <DropdownMenuItem asChild>
-                      <Link to="/perfil" className="flex items-center gap-2 cursor-pointer">
-                        <User className="h-4 w-4 text-purple-400" />
-                        <span>Mi Perfil</span>
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link to="/admin" className="flex items-center gap-2 cursor-pointer">
-                        <Trophy className="h-4 w-4 text-purple-400" />
-                        <span>Mis Torneos</span>
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link to="/configuracion" className="flex items-center gap-2 cursor-pointer">
-                        <Settings className="h-4 w-4 text-purple-400" />
-                        <span>Configuración</span>
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator className="bg-purple-800/50" />
-                    <DropdownMenuItem
-                      onClick={() => dispatch(authLogout())}
-                      className="flex items-center gap-2 text-red-400 focus:text-red-400 cursor-pointer">
-                      <LogOut className="h-4 w-4" />
-                      <span>Cerrar Sesión</span>
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
+              <DropdownMenu>
+                <DropdownMenuTrigger className="foco escalon escalon-sm flex min-h-11 items-center gap-2 bg-noche-800 px-3 hover:bg-noche-700">
+                  <Avatar className="h-8 w-8">
+                    <AvatarImage src={user?.image || undefined} alt="" />
+                    <AvatarFallback className="bg-aji-600 text-sm font-bold text-white">{iniciales}</AvatarFallback>
+                  </Avatar>
+                  <span className="hidden font-semibold sm:inline">{user?.firstName}</span>
+                  <ChevronDown className="h-4 w-4 text-noche-300" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-60 rounded-none border-2 border-noche-700 bg-noche-900 p-2 text-sal">
+                  <div className="px-2 py-1.5">
+                    <p className="font-semibold">{user?.firstName} {user?.lastName}</p>
+                    <p className="truncate text-sm text-noche-300">{user?.email}</p>
+                  </div>
+                  <DropdownMenuSeparator className="bg-noche-700" />
+                  <DropdownMenuItem asChild className="cursor-pointer rounded-none py-2.5 focus:bg-noche-700 focus:text-sal">
+                    <Link to="/perfil" className="flex items-center gap-2"><User className="h-4 w-4 text-maiz-500" /> Mi perfil</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild className="cursor-pointer rounded-none py-2.5 focus:bg-noche-700 focus:text-sal">
+                    <Link to="/admin" className="flex items-center gap-2"><Trophy className="h-4 w-4 text-maiz-500" /> Mis torneos</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator className="bg-noche-700" />
+                  <DropdownMenuItem
+                    onClick={() => dispatch(authLogout())}
+                    className="flex cursor-pointer items-center gap-2 rounded-none py-2.5 text-aji-300 focus:bg-noche-700 focus:text-aji-300"
+                  >
+                    <LogOut className="h-4 w-4" /> Cerrar sesión
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             ) : (
-              <div className="hidden md:flex items-center gap-2">
-                <Button asChild variant="ghost" className="text-purple-300 hover:text-white hover:bg-purple-900/50">
-                  <Link to="/login">Iniciar Sesión</Link>
-                </Button>
-                <Button
-                  asChild
-                  className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white"
-                >
-                  <Link to="/register">Registrarse</Link>
-                </Button>
+              <div className="hidden items-center gap-2 lg:flex">
+                <Link to="/login" className="px-4 py-3 font-semibold text-noche-100 transition-colors duration-150 hover:text-maiz-500">
+                  Iniciar sesión
+                </Link>
+                <Link to="/register" className="btn btn-aji escalon !min-h-11 !px-5 !py-2">Crear cuenta</Link>
               </div>
             )}
 
-            {/* Mobile Menu Button */}
-            <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
-              <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className="md:hidden">
-                  <Menu className="h-6 w-6 text-white" />
-                </Button>
+            <Sheet open={menuAbierto} onOpenChange={setMenuAbierto}>
+              <SheetTrigger aria-label="Abrir menú" className="foco escalon escalon-sm flex h-11 w-11 items-center justify-center bg-noche-800 lg:hidden">
+                <Menu className="h-6 w-6" />
               </SheetTrigger>
-              <SheetContent side="right" className="bg-purple-950 border-purple-800 text-white p-0">
-                <SheetHeader className="p-4 border-b border-purple-800/50">
-                  <SheetTitle className="text-white flex items-center gap-2">
-                    <Gamepad2 className="h-5 w-5 text-purple-400" /> Menú
-                  </SheetTitle>
+              <SheetContent side="right" className="flex w-full flex-col border-0 bg-noche-950 p-6 text-sal sm:max-w-none">
+                <SheetHeader className="text-left">
+                  <SheetTitle className="font-display text-2xl font-black uppercase text-sal">Dime Legends</SheetTitle>
                 </SheetHeader>
-                <div className="py-4">
-                  <MobileNavigation isAuthenticated={isAuthenticated} />
-
-                  {!isAuthenticated && (
-                    <div className="mt-6 px-4 flex flex-col gap-2">
-                      <Button
-                        asChild
-                        variant="outline"
-                        className="border-purple-700 text-purple-300 w-full justify-start"
+                <nav aria-label="Menú" className="mt-6 flex flex-col">
+                  {[...enlaces, ...(isAuthenticated ? [{ to: "/perfil", label: "Mi perfil", rutas: ["/perfil"] }] : [])].map(
+                    ({ to, label, rutas }, i) => (
+                      <motion.div
+                        key={to}
+                        initial={{ opacity: 0, x: 60 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: 0.12 + i * 0.06, duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
                       >
-                        <Link to="/login" className="flex items-center gap-2">
-                          <User className="h-4 w-4" /> Iniciar Sesión
+                        <Link
+                          to={to}
+                          onClick={() => setMenuAbierto(false)}
+                          aria-current={activa(rutas) ? "page" : undefined}
+                          className={cn("titular block py-3 text-6xl", activa(rutas) ? "text-aji-500" : "text-sal")}
+                        >
+                          {label}
                         </Link>
-                      </Button>
-                      <Button
-                        asChild
-                        className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white w-full justify-start"
-                      >
-                        <Link to="/register" className="flex items-center gap-2">
-                          <Users className="h-4 w-4" /> Registrarse
-                        </Link>
-                      </Button>
-                    </div>
+                      </motion.div>
+                    ),
                   )}
-                </div>
-
-                {isAuthenticated && (
-                  <div className="mt-auto border-t border-purple-800/50 p-4">
-                    <div className="flex items-center gap-3 mb-4">
-                      <Avatar>
-                        <AvatarImage src={user?.image || "/placeholder.svg"} />
-                        <AvatarFallback className="bg-purple-700">
-                          {user?.firstName?.charAt(0)}
-                          {user?.lastName?.charAt(0)}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div>
-                        <p className="font-medium text-white">
-                          {user?.firstName} {user?.lastName}
-                        </p>
-                        <p className="text-sm text-purple-300">{user?.email}</p>
-                      </div>
-                    </div>
-                    <Button
-                      variant="destructive"
-                      className="w-full justify-start"
+                </nav>
+                <div className="mt-auto flex flex-col gap-3">
+                  {isAuthenticated ? (
+                    <button
+                      type="button"
+                      className="btn btn-borde escalon"
                       onClick={() => {
-                        setIsMobileMenuOpen(false)
+                        setMenuAbierto(false)
                         dispatch(authLogout())
                       }}
                     >
-                      <LogOut className="h-4 w-4 mr-2" /> Cerrar Sesión
-                    </Button>
-                  </div>
-                )}
+                      <LogOut className="h-5 w-5" /> Cerrar sesión
+                    </button>
+                  ) : (
+                    <>
+                      <Link to="/register" className="btn btn-aji escalon">Crear cuenta</Link>
+                      <Link to="/login" className="btn btn-borde escalon">Iniciar sesión</Link>
+                    </>
+                  )}
+                </div>
               </SheetContent>
             </Sheet>
           </div>
         </div>
-      </div>
-    </header>
-  )
-}
-
-function NavLink({ to, label, icon, isActive, onClick }: NavLinkProps) {
-  return (
-    <Link
-      to={to}
-      onClick={onClick}
-      className={cn(
-        "relative px-3 py-2 rounded-md flex items-center gap-1.5 transition-colors",
-        isActive ? "text-white bg-purple-800/50" : "text-purple-300 hover:text-white hover:bg-purple-900/30",
-      )}
-    >
-      {icon}
-      <span>{label}</span>
-      {isActive && (
         <motion.div
-          layoutId="activeNavIndicator"
-          className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-purple-500 to-pink-500"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.2 }}
+          aria-hidden
+          className={cn("h-[3px] origin-left bg-aji-500 transition-opacity", conFondo ? "opacity-100" : "opacity-0")}
+          style={{ scaleX: avance }}
         />
-      )}
-    </Link>
+      </div>
+    </motion.header>
   )
 }
 
-function MobileNavigation({ isAuthenticated }: { isAuthenticated: boolean }) {
-  const location = useLocation()
-
-  // Check if the current route matches the link
-  const isActive = (path: string) => {
-    return location.pathname === path || location.pathname.startsWith(`${path}/`)
-  }
-
-  return (
-    <nav className="flex flex-col">
-      <MobileNavLink
-        to="/torneos"
-        label="Torneos"
-        icon={<Trophy className="h-5 w-5" />}
-        isActive={isActive("/torneos")}
-      />
-      <MobileNavLink
-        to="/sobre-nosotros"
-        label="Sobre Nosotros"
-        icon={<Users className="h-5 w-5" />}
-        isActive={isActive("/equipos")}
-      />
-      <MobileNavLink
-        to="/contacto"
-        label="Contacto"
-        icon={<Calendar className="h-5 w-5" />}
-        isActive={isActive("/calendario")}
-      />
-
-      {isAuthenticated && (
-        <>
-          <MobileNavLink
-            to="/mis-torneos"
-            label="Mis Torneos"
-            icon={<Crown className="h-5 w-5" />}
-            isActive={isActive("/mis-torneos")}
-          />
-          <MobileNavLink
-            to="/perfil"
-            label="Mi Perfil"
-            icon={<User className="h-5 w-5" />}
-            isActive={isActive("/perfil")}
-          />
-          <MobileNavLink
-            to="/configuracion"
-            label="Configuración"
-            icon={<Settings className="h-5 w-5" />}
-            isActive={isActive("/configuracion")}
-          />
-        </>
-      )}
-    </nav>
-  )
-}
-
-function MobileNavLink({ to, label, icon, isActive }: NavLinkProps) {
-  return (
-    <SheetClose asChild>
-      <Link
-        to={to}
-        className={cn(
-          "flex items-center gap-3 px-4 py-3 transition-colors",
-          isActive
-            ? "bg-purple-800/50 text-white border-l-4 border-pink-500"
-            : "text-purple-300 hover:bg-purple-900/30 hover:text-white",
-        )}
-      >
-        {icon}
-        <span className="font-medium">{label}</span>
-      </Link>
-    </SheetClose>
-  )
-}
-
-export default Header
+export default NavBar

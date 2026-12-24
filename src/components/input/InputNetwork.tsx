@@ -46,11 +46,11 @@ function InputNetwork({
   }, [value]);
 
   const variantClasses = {
-    default: "bg-blue-950/50 rounded-lg border-blue-500 focus:ring-blue-500",
+    default: "bg-noche-800/50 rounded-lg border-noche-600 focus:ring-aji-500",
     error: "bg-red-50 border-red-500 focus:ring-red-500",
     success: "bg-green-50 border-green-500 focus:ring-green-500",
     warning: "bg-yellow-50 border-yellow-500 focus:ring-yellow-500",
-    outline: "bg-transparent border-b border-gray-300 focus:ring-gray-500 border-opacity-80 border-dashed"
+    outline: "bg-transparent border-b border-noche-300 focus:ring-noche-500 border-opacity-80 border-dashed"
   }
 
   return (

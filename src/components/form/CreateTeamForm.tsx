@@ -87,49 +87,55 @@ function CreateTeamForm({ id, torneo, onStepChange }: Props) {
             <form onSubmit={handleSubmit}>
               {page === "payment" && (
                 <div className="flex flex-col gap-6">
-                  <Alert className="bg-purple-900/30 border-purple-700">
-                    <AlertCircle className="h-4 w-4 text-purple-400" />
-                    <AlertDescription className="text-purple-200">
+                  <Alert className="bg-noche-900/30 border-noche-700">
+                    <AlertCircle className="h-4 w-4 text-aji-400" />
+                    <AlertDescription className="text-noche-200">
                       Para completar tu inscripción, realiza el pago de {torneo.payment?.amount} Bs y sube el
                       comprobante.
                     </AlertDescription>
                   </Alert>
 
                   <div className="grid md:grid-cols-2 gap-8 items-start">
-                    <div className="bg-purple-900/30 p-6 rounded-xl border border-purple-800/50 backdrop-blur-sm">
+                    <div className="bg-noche-900/30 p-6 rounded-xl border border-noche-800/50 backdrop-blur-sm">
                       <div className="flex items-center gap-3 mb-4">
-                        <Badge className="bg-purple-600">Paso 1</Badge>
+                        <Badge className="bg-aji-600">Paso 1</Badge>
                         <h3 className="text-xl font-semibold text-white">Realiza el pago</h3>
                       </div>
-                      <Separator className="my-4 bg-purple-700/30" />
+                      <Separator className="my-4 bg-noche-700/30" />
 
                       <div className="flex flex-col items-center">
+                        {torneo.payment?.qrImage ? (
+                          <>
                         <img
-                          src={torneo.payment?.qrImage || "/placeholder.svg"}
+                          src={torneo.payment.qrImage}
                           alt="Código QR para pago"
-                          className="max-w-full h-auto object-cover object-center rounded-lg border-2 border-purple-600 shadow-[0_0_15px_rgba(168,85,247,0.3)]"
+                          className="max-w-full h-auto object-cover object-center rounded-lg border-2 border-aji-600 shadow-[0_0_15px_rgba(255,81,39,0.3)]"
                         />
                         <a
-                          href={torneo.payment?.qrImage}
+                          href={torneo.payment.qrImage}
                           download="qr-pago-torneo.png"
-                          className="mt-4 text-purple-300 hover:text-white flex items-center gap-2 transition-colors"
+                          className="mt-4 text-noche-300 hover:text-white flex items-center gap-2 transition-colors"
                         >
                           <DownloadIcon className="h-4 w-4" /> Descargar QR
                         </a>
+                          </>
+                        ) : (
+                          <p className="text-center text-noche-200">El organizador todavía no subió su QR. Pídeselo antes de pagar.</p>
+                        )}
 
-                        <div className="mt-4 text-center text-purple-200">
+                        <div className="mt-4 text-center text-noche-200">
                           <p className="font-medium">Monto: {torneo.payment?.amount} Bs</p>
                           {torneo.account && <p className="text-sm">Cuenta: {torneo.account}</p>}
                         </div>
                       </div>
                     </div>
 
-                    <div className="bg-purple-900/30 p-6 rounded-xl border border-purple-800/50 backdrop-blur-sm">
+                    <div className="bg-noche-900/30 p-6 rounded-xl border border-noche-800/50 backdrop-blur-sm">
                       <div className="flex items-center gap-3 mb-4">
-                        <Badge className="bg-purple-600">Paso 2</Badge>
+                        <Badge className="bg-aji-600">Paso 2</Badge>
                         <h3 className="text-xl font-semibold text-white">Sube tu comprobante</h3>
                       </div>
-                      <Separator className="my-4 bg-purple-700/30" />
+                      <Separator className="my-4 bg-noche-700/30" />
 
                       <div className="flex flex-col items-center gap-6">
                         <UploadField name="voucher" className="w-full max-h-80" />
@@ -138,7 +144,7 @@ function CreateTeamForm({ id, torneo, onStepChange }: Props) {
                           disabled={!values.voucher || isSubmitting}
                           variant="default"
                           type="button"
-                          className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700"
+                          className="w-full bg-aji-600 hover:bg-aji-700"
                           onClick={() => updateStep("register")}
                         >
                           {values.voucher ? (
@@ -164,7 +170,7 @@ function CreateTeamForm({ id, torneo, onStepChange }: Props) {
                       <Button
                         variant="outline"
                         type="button"
-                        className="border-purple-700 text-purple-300 hover:bg-purple-900/30 hover:text-white"
+                        className="border-noche-700 text-noche-300 hover:bg-noche-900/30 hover:text-white"
                         onClick={() => updateStep("payment")}
                       >
                         <ArrowLeft className="mr-2 h-4 w-4" /> Volver al pago
@@ -172,16 +178,16 @@ function CreateTeamForm({ id, torneo, onStepChange }: Props) {
                     </div>
                   )}
 
-                  <div className="bg-purple-900/30 p-6 rounded-xl border border-purple-800/50 backdrop-blur-sm">
+                  <div className="bg-noche-900/30 p-6 rounded-xl border border-noche-800/50 backdrop-blur-sm">
                     <div className="flex items-center gap-3 mb-6">
-                      <Badge className="bg-purple-600">{torneo.payment ? "Paso 3" : "Paso 1"}</Badge>
+                      <Badge className="bg-aji-600">{torneo.payment ? "Paso 3" : "Paso 1"}</Badge>
                       <h3 className="text-xl font-semibold text-white">Información del equipo</h3>
                     </div>
 
                     <div className="grid md:grid-cols-2 gap-6">
                       <div className="md:col-span-2">
                         <div className="flex items-center gap-2 mb-2">
-                          <Trophy className="h-4 w-4 text-purple-400" />
+                          <Trophy className="h-4 w-4 text-aji-400" />
                           <label className="text-white font-medium">Logo del equipo</label>
                         </div>
                         <InputUploadImage name="image" />
@@ -196,7 +202,7 @@ function CreateTeamForm({ id, torneo, onStepChange }: Props) {
                         disabled={isSubmitting}
                         variant="outline"
                         placeholder="Ej: Los Invencibles"
-                        icon={<Users className="h-4 w-4 text-purple-400" />}
+                        icon={<Users className="h-4 w-4 text-aji-400" />}
                       />
 
                       <CustomInput
@@ -205,7 +211,7 @@ function CreateTeamForm({ id, torneo, onStepChange }: Props) {
                         disabled={isSubmitting}
                         variant="outline"
                         placeholder="Nombre completo del capitán"
-                        icon={<Users className="h-4 w-4 text-purple-400" />}
+                        icon={<Users className="h-4 w-4 text-aji-400" />}
                       />
 
                       <InputPhone
@@ -214,7 +220,7 @@ function CreateTeamForm({ id, torneo, onStepChange }: Props) {
                         variant="outline"
                         placeholder="Ej: +591 12345678"
                         label="Teléfono de contacto"
-                        icon={<Phone className="h-4 w-4 text-purple-400" />}
+                        icon={<Phone className="h-4 w-4 text-aji-400" />}
                       />
 
                       <ArrayInput
@@ -222,7 +228,7 @@ function CreateTeamForm({ id, torneo, onStepChange }: Props) {
                         values={values.players}
                         variant="outline"
                         label="Jugadores del equipo"
-                        icon={<Users className="h-4 w-4 text-purple-400" />}
+                        icon={<Users className="h-4 w-4 text-aji-400" />}
                         minPlayers={torneo.config?.minPlayers || 1}
                         maxPlayers={torneo.config?.maxPlayers || 10}
                       />
@@ -232,7 +238,7 @@ function CreateTeamForm({ id, torneo, onStepChange }: Props) {
                       type="submit"
                       variant="default"
                       size="lg"
-                      className="mt-8 w-full py-6 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 rounded-xl"
+                      className="mt-8 w-full py-6 bg-aji-600 hover:bg-aji-700 rounded-xl"
                       disabled={isSubmitting}
                     >
                       <span className="flex items-center gap-2">
@@ -249,7 +255,7 @@ function CreateTeamForm({ id, torneo, onStepChange }: Props) {
       )}
 
       {page === "success" && (
-        <div className="bg-purple-900/30 p-8 rounded-xl border border-purple-800/50 backdrop-blur-sm text-center">
+        <div className="bg-noche-900/30 p-8 rounded-xl border border-noche-800/50 backdrop-blur-sm text-center">
           <div className="w-20 h-20 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-6">
             <CheckCircle className="h-10 w-10 text-white" />
           </div>
@@ -257,11 +263,11 @@ function CreateTeamForm({ id, torneo, onStepChange }: Props) {
           <h1 className="text-3xl font-bold text-white mb-4">¡Registro completado con éxito!</h1>
 
           <div className="max-w-md mx-auto mb-8">
-            <p className="text-purple-200 text-lg mb-4">
+            <p className="text-noche-200 text-lg mb-4">
               Tu equipo ha sido registrado correctamente en el torneo{" "}
               <span className="font-semibold">{torneo.name}</span>.
             </p>
-            <p className="text-purple-300">
+            <p className="text-noche-300">
               El administrador del torneo revisará tu solicitud y recibirás una confirmación por correo electrónico.
             </p>
           </div>
@@ -270,7 +276,7 @@ function CreateTeamForm({ id, torneo, onStepChange }: Props) {
             <Button
               asChild
               variant="outline"
-              className="border-purple-700 text-purple-300 hover:bg-purple-900/30 hover:text-white"
+              className="border-noche-700 text-noche-300 hover:bg-noche-900/30 hover:text-white"
             >
               <Link to={`/torneo/${id}`}>
                 <ArrowLeft className="mr-2 h-4 w-4" /> Volver al torneo
@@ -280,7 +286,7 @@ function CreateTeamForm({ id, torneo, onStepChange }: Props) {
             <Button
               asChild
               variant="default"
-              className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700"
+              className="bg-aji-600 hover:bg-aji-700"
             >
               <Link to="/torneos">
                 <Trophy className="mr-2 h-4 w-4" /> Explorar más torneos

@@ -1,364 +1,366 @@
-import { getBattlesThunk } from "@/app/redux/battle/battleSlice"
-import { getTeamByTournamentThunk } from "@/app/redux/team/teamSlice"
-import { getListTournamentThunk, getTournamentIdThunk } from "@/app/redux/tournament/tournamentSlice"
-import { type RootState, useAppDispatch } from "@/app/store"
-import { useEffect } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { useSelector } from "react-redux"
 import { Link, useParams } from "react-router-dom"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Separator } from "@/components/ui/separator"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel"
-import { ListaGamesImage } from "@/payments/games"
-import CardTeam from "@/components/card/CardTeam"
-import CardBattle from "@/components/card/CardBattle"
-import CardTorneo from "@/components/card/CardTorneo"
-import { CalendarDays, Clock, Trophy, Shield, Users, Gamepad2, Flame, ChevronRight } from "lucide-react"
-import { CircleIcon } from "@/components/icons/globals"
+import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from "framer-motion"
+import { ArrowLeft, Maximize2 } from "lucide-react"
+import { getBattlesThunk } from "@/app/redux/battle/battleSlice"
+import type { TBattle } from "@/app/redux/battle/battle"
+import { getTeamByTournamentThunk } from "@/app/redux/team/teamSlice"
+import type { Team } from "@/app/redux/team/team"
+import type { ListTournament, TournamentOne } from "@/app/redux/tournament/tournament"
+import { getListTournamentThunk, getTournamentIdThunk } from "@/app/redux/tournament/tournamentSlice"
+import { type RootState, useAppDispatch } from "@/app/store"
+import {
+  COLOR_ESTADO,
+  ETIQUETA_ESTADO,
+  cuposMaximos,
+  escenaTorneo,
+  estadoTorneo,
+  inscripcionAbierta,
+  ordenarTorneos,
+  partesFecha,
+  textoInscripcion,
+} from "@/lib/torneo"
+import { enlaceOrganizador, nombreOrganizador } from "@/lib/organizadores"
+import { cn } from "@/lib/utils"
 import { listPosition } from "@/payments/position"
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import CardBattle from "@/components/card/CardBattle"
+import CardTeam from "@/components/card/CardTeam"
+import CardTorneo from "@/components/card/CardTorneo"
 import LoadingTournament from "@/components/loader/LoadingTournament"
+import Aparece from "@/components/motion/Aparece"
+import Brasas from "@/components/motion/Brasas"
+import CuentaAtras from "@/components/motion/CuentaAtras"
+import Titular from "@/components/motion/Titular"
+import Cupos from "@/components/torneo/Cupos"
+import EscudoEquipo from "@/components/torneo/EscudoEquipo"
+import { Selector } from "@/components/torneo/Filtros"
 
 function TorneoPage() {
-  const { tournament, isLoading, listTournaments } = useSelector((state: RootState) => state.tournament)
-  const { teams } = useSelector((state: RootState) => state.team)
-  const { battles } = useSelector((state: RootState) => state.battle)
   const { id } = useParams()
   const dispatch = useAppDispatch()
+  const { tournament, listTournaments } = useSelector((state: RootState) => state.tournament)
+  const { teams } = useSelector((state: RootState) => state.team)
+  const { battles } = useSelector((state: RootState) => state.battle)
+  const [buscado, setBuscado] = useState(false)
 
   useEffect(() => {
     dispatch(getListTournamentThunk())
   }, [dispatch])
 
   useEffect(() => {
-    if (id) {
-      dispatch(getTournamentIdThunk(id))
-      dispatch(getTeamByTournamentThunk(id))
-      dispatch(getBattlesThunk(id))
+    if (!id) return
+    let vigente = true
+    setBuscado(false)
+    dispatch(getTeamByTournamentThunk(id))
+    dispatch(getBattlesThunk(id))
+    dispatch(getTournamentIdThunk(id)).finally(() => vigente && setBuscado(true))
+    return () => {
+      vigente = false
     }
   }, [id, dispatch])
 
-  if (isLoading) return <LoadingTournament />
+  // El store guarda el ultimo torneo abierto: solo vale si es el de esta direccion
+  if (tournament?._id !== id || !tournament) {
+    return buscado ? <NoEncontrado /> : <LoadingTournament />
+  }
 
-  if (!tournament) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-900 to-black">
-        <div className="text-center">
-          <h1 className="text-4xl font-bold text-white mb-4">404</h1>
-          <p className="text-xl text-purple-300">Torneo no encontrado</p>
-          <Button variant="default" className="mt-6" asChild>
-            <Link to="/torneos">Volver a Torneos</Link>
-          </Button>
+  return <Detalle torneo={tournament} equipos={teams} partidas={battles} otros={listTournaments.filter((t) => t._id !== id)} />
+}
+
+type DetalleProps = { torneo: TournamentOne; equipos: Team[]; partidas: TBattle[]; otros: ListTournament[] }
+
+function Detalle({ torneo, equipos, partidas, otros }: DetalleProps) {
+  const [seccion, setSeccion] = useState("info")
+  const estado = estadoTorneo(torneo, equipos.length)
+  const abierta = estado !== "finalizado" && inscripcionAbierta(torneo, equipos.length)
+  const fecha = partesFecha(torneo.dateStart)
+  const faltaEmpezar = new Date(torneo.dateStart).getTime() > Date.now()
+
+  const secciones = [
+    { valor: "info", texto: "Información" },
+    { valor: "equipos", texto: `Equipos (${equipos.length})` },
+    { valor: "partidas", texto: `Partidas (${partidas.length})` },
+  ]
+
+  return (
+    <main className="min-h-screen overflow-x-clip bg-noche-950 pb-24">
+      <Portada torneo={torneo}>
+        <span className={cn("self-start px-3 py-1.5 font-bold", COLOR_ESTADO[estado])}>{ETIQUETA_ESTADO[estado]}</span>
+        <Titular as="h1" lineas={[torneo.name]} retraso={0.35} className="mt-4 max-w-[14ch] text-[clamp(3.5rem,9vw,8rem)]" />
+        <p className="mt-3 text-xl text-noche-100">{torneo.game}</p>
+      </Portada>
+
+      <section aria-label="Datos del torneo" className="relative z-10 bg-noche-900">
+        <div aria-hidden className="greca absolute inset-x-0 -top-6 text-noche-900" />
+        <div className="mx-auto grid max-w-[1320px] gap-x-10 gap-y-6 px-4 py-8 sm:grid-cols-2 sm:px-6 lg:grid-cols-[1.4fr_0.7fr_1fr_auto] lg:items-center">
+          <Dato nombre="Fecha">
+            <span className="first-letter:uppercase">{fecha.larga}</span>
+            <span className="block text-base font-medium text-noche-200">{fecha.hora}</span>
+          </Dato>
+          <Dato nombre="Inscripción">{textoInscripcion(torneo)}</Dato>
+          <Cupos equipos={equipos.length} maximo={cuposMaximos(torneo)} />
+          {abierta ? (
+            <Link to={`/torneo/team/create/${torneo._id}`} className="btn btn-aji escalon max-lg:hidden">Inscribir mi equipo</Link>
+          ) : (
+            <span aria-disabled="true" className="btn escalon">{estado === "finalizado" ? "Torneo finalizado" : ETIQUETA_ESTADO[estado]}</span>
+          )}
+        </div>
+      </section>
+
+      <div className="mx-auto max-w-[1320px] px-4 sm:px-6">
+        {faltaEmpezar && (
+          <Aparece className="mt-10 flex flex-wrap items-center gap-5">
+            <p className="titular text-3xl">Empieza en</p>
+            <CuentaAtras hasta={torneo.dateStart} />
+          </Aparece>
+        )}
+
+        <Selector titulo="Secciones del torneo" opciones={secciones} valor={seccion} onCambio={setSeccion} className="mt-10 border-b-2 border-noche-800 pb-3 text-lg" />
+
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={seccion}
+            className="pt-8"
+            initial={{ opacity: 0, x: 40 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -24, transition: { duration: 0.12 } }}
+            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+          >
+            {seccion === "info" && <Informacion torneo={torneo} />}
+            {seccion === "equipos" && <Equipos equipos={equipos} enlace={abierta ? `/torneo/team/create/${torneo._id}` : null} />}
+            {seccion === "partidas" && <Partidas partidas={partidas} />}
+          </motion.div>
+        </AnimatePresence>
+
+        {otros.length > 0 && (
+          <section className="mt-24">
+            <Titular lineas={["Más torneos"]} className="text-[clamp(3rem,7vw,5.5rem)]" />
+            <ul className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {ordenarTorneos(otros).slice(0, 3).map((otro, i) => (
+                <li key={otro._id} className={i === 2 ? "md:max-lg:hidden" : undefined}>
+                  <Aparece retraso={i * 0.08} className="h-full"><CardTorneo torneo={otro} /></Aparece>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
+
+      {abierta && (
+        <motion.div
+          className="fixed inset-x-0 bottom-0 z-40 bg-noche-950 p-3 lg:hidden"
+          initial={{ y: "100%" }}
+          animate={{ y: "0%" }}
+          transition={{ delay: 0.8, duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+        >
+          <Link to={`/torneo/team/create/${torneo._id}`} className="btn btn-aji escalon w-full">
+            Inscribir mi equipo, {textoInscripcion(torneo).toLowerCase()}
+          </Link>
+        </motion.div>
+      )}
+    </main>
+  )
+}
+
+function Portada({ torneo, children }: { torneo: TournamentOne; children: React.ReactNode }) {
+  const ref = useRef<HTMLElement>(null)
+  const quieto = useReducedMotion()
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] })
+  const fondoY = useTransform(scrollYProgress, [0, 1], quieto ? ["0%", "0%"] : ["0%", "26%"])
+  const portada = torneo.image || escenaTorneo(torneo)
+
+  return (
+    <header ref={ref} className="relative min-h-[68vh] overflow-hidden">
+      <motion.img
+        src={portada}
+        alt=""
+        className="absolute inset-0 h-full w-full object-cover object-[75%_25%]"
+        initial={{ scale: 1.25 }}
+        animate={{ scale: 1.04 }}
+        transition={{ duration: 1.6, ease: [0.16, 1, 0.3, 1] }}
+        style={{ y: fondoY }}
+      />
+      <div className="absolute inset-0 bg-gradient-to-t from-noche-950 via-noche-950/40 to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-r from-noche-950/80 to-transparent" />
+      <Brasas cantidad={36} className="absolute inset-0 h-full w-full" />
+      <div className="relative mx-auto flex min-h-[68vh] max-w-[1320px] flex-col justify-end px-4 pb-16 pt-28 sm:px-6">
+        {children}
+        <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2">
+          <Link to="/torneos" className="inline-flex items-center gap-2 py-2 font-semibold text-noche-100 transition-colors duration-150 hover:text-maiz-500">
+            <ArrowLeft className="h-5 w-5" /> Todos los torneos
+          </Link>
+          {torneo.image && (
+            <Dialog>
+              <DialogTrigger className="inline-flex items-center gap-2 py-2 font-semibold text-noche-100 transition-colors duration-150 hover:text-maiz-500">
+                <Maximize2 className="h-5 w-5" /> Ver afiche
+              </DialogTrigger>
+              <DialogContent className="w-auto max-w-5xl border-0 bg-noche-950 p-0">
+                <DialogTitle className="sr-only">Afiche de {torneo.name}</DialogTitle>
+                <DialogDescription className="sr-only">Imagen completa que subió el organizador</DialogDescription>
+                <img src={torneo.image} alt={`Afiche de ${torneo.name}`} className="max-h-[85vh] w-auto" />
+              </DialogContent>
+            </Dialog>
+          )}
         </div>
       </div>
+    </header>
+  )
+}
+
+function Dato({ nombre, children }: { nombre: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <p className="text-noche-200">{nombre}</p>
+      <p className="text-xl font-bold">{children}</p>
+    </div>
+  )
+}
+
+function Informacion({ torneo }: { torneo: TournamentOne }) {
+  const premios = (torneo.award ?? []).filter(Boolean)
+  const reglas = (torneo.rules ?? []).filter(Boolean)
+  const organizador = torneo.createdBy
+
+  return (
+    <div className="grid gap-12 lg:grid-cols-[1.5fr_1fr]">
+      <div className="min-w-0 space-y-12">
+        <section>
+          <h2 className="titular text-4xl">De qué va</h2>
+          <div
+            dangerouslySetInnerHTML={{ __html: torneo.description }}
+            className="midium mt-4 max-w-[68ch] overflow-x-hidden text-lg text-noche-100"
+          />
+        </section>
+        {reglas.length > 0 && (
+          <section>
+            <h2 className="titular text-4xl">Reglas</h2>
+            <ul className="mt-5 space-y-3">
+              {reglas.map((regla, i) => (
+                <li key={i}>
+                  <Aparece desde="izquierda" retraso={Math.min(i, 6) * 0.05} className="flex gap-4 text-lg text-noche-100">
+                    <span aria-hidden className="chakana mt-1.5 h-4 w-4 shrink-0 bg-aji-500" />
+                    <span className="min-w-0 break-words">{regla}</span>
+                  </Aparece>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
+
+      <div className="min-w-0 space-y-12">
+        {premios.length > 0 && (
+          <section>
+            <h2 className="titular text-4xl">Premios</h2>
+            <ol className="mt-5">
+              {premios.map((premio, i) => (
+                // Cada puesto entra un poco mas adentro: la lista tambien forma una escalera
+                <li key={i} style={{ marginLeft: `${Math.min(i, 5) * 5}%` }}>
+                  <Aparece desde="derecha" retraso={i * 0.09}>
+                    <div className={cn("mb-1 flex items-center gap-4 px-5 py-4", i === 0 ? "bg-maiz-500 text-noche-950" : "bg-noche-800")}>
+                      <span aria-hidden className={cn("font-marcador text-5xl leading-none", i > 0 && "text-maiz-500")}>{i + 1}</span>
+                      <span className="min-w-0">
+                        <span className={cn("block text-sm", i > 0 && "text-noche-200")}>{listPosition[i] ?? `${i + 1}.º lugar`}</span>
+                        <span className="block break-words text-lg font-bold leading-snug">{premio}</span>
+                      </span>
+                    </div>
+                  </Aparece>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+        {organizador && (
+          <section>
+            <h2 className="titular text-4xl">Organiza</h2>
+            <div className="mt-5 flex items-center gap-4">
+              <EscudoEquipo nombre={nombreOrganizador(organizador)} imagen={organizador.avatar} className="h-14 w-14 bg-noche-800 text-2xl" />
+              <p className="text-lg font-bold">
+                {nombreOrganizador(organizador)}
+                <Link to={enlaceOrganizador(nombreOrganizador(organizador))} className="block text-base font-semibold text-maiz-500 underline underline-offset-4 hover:text-sal">
+                  Ver sus torneos
+                </Link>
+              </p>
+            </div>
+          </section>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function Equipos({ equipos, enlace }: { equipos: Team[]; enlace: string | null }) {
+  if (!equipos.length) {
+    return (
+      <Vacio titulo="Sin equipos todavía" texto={enlace ? "El primer cupo está libre." : "Nadie llegó a inscribirse en este torneo."}>
+        {enlace && <Link to={enlace} className="btn btn-aji escalon mt-6">Ser el primero</Link>}
+      </Vacio>
     )
   }
 
-  const date = new Date(tournament.dateStart)
-  const game = ListaGamesImage.find((game) => game.name === tournament.game)
+  return (
+    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {equipos.map((equipo, i) => (
+        <motion.li
+          key={equipo._id}
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35, delay: Math.min(i, 11) * 0.04 }}
+        >
+          <CardTeam team={equipo} />
+        </motion.li>
+      ))}
+    </ul>
+  )
+}
+
+function Partidas({ partidas }: { partidas: TBattle[] }) {
+  const rondas = useMemo(() => {
+    const porRonda = new Map<number, TBattle[]>()
+    for (const partida of partidas) porRonda.set(partida.round, [...(porRonda.get(partida.round) ?? []), partida])
+    return [...porRonda].sort(([a], [b]) => a - b)
+  }, [partidas])
+
+  if (!rondas.length) return <Vacio titulo="Sin partidas todavía" texto="Los cruces se publican aquí cuando el organizador arma las llaves." />
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-purple-950 to-black pt-16 pb-10">
-      <div className="relative">
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-purple-900/40 to-black z-10"></div>
-        <div className="h-[40vh] md:h-[50vh] overflow-hidden">
-          <img
-            src={tournament.image || "/placeholder.svg"}
-            alt={tournament.name}
-            className="w-full h-full object-cover object-center"
-          />
-        </div>
+    <div className="space-y-12">
+      {rondas.map(([ronda, cruces]) => (
+        <section key={ronda}>
+          <h2 className="titular text-4xl">Ronda {ronda}</h2>
+          <ul className="mt-5 space-y-4">
+            {cruces.map((partida, i) => (
+              <li key={partida._id}>
+                <Aparece retraso={Math.min(i, 5) * 0.05}>
+                  <CardBattle date={partida.date} teamA={partida.teamOne} teamB={partida.teamTwo} winner={partida.winner} group={partida.group} />
+                </Aparece>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  )
+}
 
-        <div className="container mx-auto px-4 relative z-20 -mt-20">
-          <div className="flex flex-col md:flex-row gap-6 items-start">
-            <Dialog>
-              <DialogTrigger asChild>
-                <div className="rounded-lg overflow-hidden border-4 border-purple-500 shadow-[0_0_15px_rgba(168,85,247,0.5)] cursor-pointer transform hover:scale-105 transition-transform duration-300">
-                  <img
-                    src={tournament.image || "/placeholder.svg"}
-                    alt={tournament.name}
-                    className="w-32 h-32 md:w-40 md:h-40 object-cover"
-                  />
-                </div>
-              </DialogTrigger>
-              <DialogContent className="p-0 w-auto max-w-5xl border-purple-500">
-                <DialogHeader className="hidden">
-                  <DialogTitle>Vista previa</DialogTitle>
-                </DialogHeader>
-                <div>
-                  <img src={tournament.image || "/placeholder.svg"} alt={tournament.name} className="w-full h-auto" />
-                </div>
-              </DialogContent>
-            </Dialog>
+function Vacio({ titulo, texto, children }: { titulo: string; texto: string; children?: React.ReactNode }) {
+  return (
+    <div className="escalon escalon-lg bg-noche-900 px-6 py-14 text-center">
+      <h2 className="titular text-4xl">{titulo}</h2>
+      <p className="mt-3 text-lg text-noche-200">{texto}</p>
+      {children}
+    </div>
+  )
+}
 
-            <div className="flex-1">
-              <div className="flex flex-wrap items-center gap-3 mb-2">
-                <img src={game?.image} alt={tournament.game} className="w-8 h-8 rounded-full" />
-                <Badge className="bg-purple-600 hover:bg-purple-700 text-white px-3 py-1">
-                  {tournament.game}
-                </Badge>
-                <Badge className="bg-pink-600 hover:bg-pink-700 text-white px-3 py-1">
-                  {teams.length} Equipos
-                </Badge>
-              </div>
-              <h1 className="text-3xl md:text-5xl font-bold text-white mb-2 bg-clip-text text-transparent bg-gradient-to-r from-purple-400 to-pink-500">
-                {tournament.name}
-              </h1>
-
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
-                <div className="flex items-center gap-2 text-purple-300">
-                  <CalendarDays className="h-5 w-5 text-purple-400" />
-                  <span>{date.toLocaleDateString()}</span>
-                </div>
-                <div className="flex items-center gap-2 text-purple-300">
-                  <Clock className="h-5 w-5 text-purple-400" />
-                  <span>{date.toLocaleTimeString("es", { hour: "numeric", minute: "2-digit" })}</span>
-                </div>
-                <div className="flex items-center gap-2 text-purple-300">
-                  <Gamepad2 className="h-5 w-5 text-purple-400" />
-                  <span>{tournament.game}</span>
-                </div>
-                <div className="flex items-center gap-2 text-purple-300">
-                  <Trophy className="h-5 w-5 text-purple-400" />
-                  <span>{tournament.payment ? `${tournament.payment.amount} Bs` : "Gratis"}</span>
-                </div>
-              </div>
-            </div>
-
-            <Button
-              variant="default"
-              asChild
-              className="text-lg py-6 px-8 rounded-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 shadow-[0_0_15px_rgba(168,85,247,0.5)] border-none transition-all duration-300 hover:scale-105 animate-pulse"
-            >
-              <Link to={`/torneo/team/create/${tournament._id}`}>
-                {tournament.payment ? (
-                  <span className="flex items-center gap-2">
-                    <Flame className="h-5 w-5" /> Inscribirme por {tournament.payment.amount} Bs
-                  </span>
-                ) : (
-                  <span className="flex items-center gap-2">
-                    <Flame className="h-5 w-5" /> Inscribirme Gratis
-                  </span>
-                )}
-              </Link>
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      <div className="container mx-auto px-2 mt-10">
-        <Tabs defaultValue="info" className="w-full">
-          <TabsList className="grid grid-cols-4 mb-8 bg-purple-900/30 p-1 rounded-xl">
-            <TabsTrigger value="info" className="data-[state=active]:bg-purple-700 data-[state=active]:text-white">
-              Información
-            </TabsTrigger>
-            <TabsTrigger value="teams" className="data-[state=active]:bg-purple-700 data-[state=active]:text-white">
-              Equipos
-            </TabsTrigger>
-            <TabsTrigger value="schedule" className="data-[state=active]:bg-purple-700 data-[state=active]:text-white">
-              Horarios
-            </TabsTrigger>
-            <TabsTrigger value="related" className="data-[state=active]:bg-purple-700 data-[state=active]:text-white">
-              Relacionados
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="info" className="space-y-8 gap-5 animate-in fade-in-50 duration-300">
-
-            <div className="md:grid space-y-8 md:space-y-0 md:grid-cols-3 gap-5" >
-
-              <div className="bg-purple-900/20 col-span-2 p-6 rounded-xl border border-purple-800/50 backdrop-blur-sm">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="p-2 rounded-lg bg-purple-700">
-                    <Gamepad2 className="h-6 w-6 text-white" />
-                  </div>
-                  <h3 className="text-2xl font-bold text-white">Descripción</h3>
-                </div>
-                <Separator className="my-4 bg-purple-700/30" />
-                <div
-                  dangerouslySetInnerHTML={{ __html: tournament.description }}
-                  className="text-purple-200 max-w-none midium overflow-x-hidden"
-                />
-              </div>
-
-              <div className="flex flex-col gap-8" >
-                <div className="bg-purple-900/20 w-full p-6 rounded-xl border border-purple-800/50 backdrop-blur-sm">
-                  <div className="flex items-center gap-3 mb-4">
-                    <div className="p-2 rounded-lg bg-purple-700">
-                      <Trophy className="h-6 w-6 text-white" />
-                    </div>
-                    <h3 className="text-2xl font-bold text-white">Premios</h3>
-                  </div>
-                  <Separator className="my-4 bg-purple-700/30" />
-                  <ul className="space-y-3">
-                    {tournament.award.map((req, index) => (
-                      <li key={index} className="flex items-center gap-3 text-purple-200">
-                        <CircleIcon />
-                        <p className="text-2xl font-bold flex justify-between w-full" >
-                          <span>
-                            {listPosition[index]}
-                          </span>
-                          {req}
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <div className="bg-purple-900/20 w-full p-6 rounded-xl border border-purple-800/50 backdrop-blur-sm">
-                  <div className="flex items-center gap-3 mb-4">
-                    <div className="p-2 rounded-lg bg-purple-700">
-                      <Users className="h-6 w-6 text-white" />
-                    </div>
-                    <h3 className="text-2xl font-bold text-white">
-                      Organizador
-                    </h3>
-                  </div>
-                  <Separator className="my-4 bg-purple-700/30" />
-                  <div className="flex items-center gap-3">
-                    <img
-                      src={tournament.createdBy.avatar || "/placeholder.svg"}
-                      alt={tournament.createdBy.firstName}
-                      className="w-12 h-12 rounded-full"
-                    />
-                    <div>
-                      <h4 className="text-lg font-semibold text-white">
-                        {tournament.createdBy.firstName + " " + tournament.createdBy.lastName}
-                      </h4>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-            </div>
-
-            <div className="bg-purple-900/20 p-6 rounded-xl border border-purple-800/50 backdrop-blur-sm">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="p-2 rounded-lg bg-purple-700">
-                  <Shield className="h-6 w-6 text-white" />
-                </div>
-                <h3 className="text-2xl font-bold text-white">Reglas</h3>
-              </div>
-              <Separator className="my-4 bg-purple-700/30" />
-              <ul className="space-y-3">
-                {tournament.rules.map((req, index) => (
-                  <li key={index} className="flex items-start gap-3 text-purple-200">
-                    <div className="mt-1 min-w-4 h-4 rounded-full bg-gradient-to-r from-purple-500 to-pink-500" />
-                    <span>{req}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-          </TabsContent>
-
-          <TabsContent value="teams" className="animate-in fade-in-50 duration-300">
-            <div className="bg-purple-900/20 p-6 rounded-xl border border-purple-800/50 backdrop-blur-sm">
-              <div className="flex items-center justify-between mb-6">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-purple-700">
-                    <Users className="h-6 w-6 text-white" />
-                  </div>
-                  <h3 className="text-2xl font-bold text-white">Equipos Inscritos</h3>
-                </div>
-                <Badge className="bg-purple-600 text-white">{teams.length} Equipos</Badge>
-              </div>
-
-              {teams.length > 0 ? (
-                <div className="px-4">
-                  <Carousel className="w-full">
-                    <CarouselContent>
-                      {teams.map((team, index) => (
-                        <CarouselItem key={index} className="basis-full sm:basis-1/2 md:basis-1/3 lg:basis-1/4 p-2">
-                          <CardTeam team={team} />
-                        </CarouselItem>
-                      ))}
-                    </CarouselContent>
-                    <CarouselPrevious className="bg-purple-800/50 hover:bg-purple-700 text-white border-none" />
-                    <CarouselNext className="bg-purple-800/50 hover:bg-purple-700 text-white border-none" />
-                  </Carousel>
-                </div>
-              ) : (
-                <div className="text-center py-10 text-purple-300">
-                  <Users className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                  <p className="text-lg">Aún no hay equipos inscritos</p>
-                  <Button
-                    variant="default"
-                    asChild
-                    className="mt-4 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700"
-                  >
-                    <Link to={`/torneo/team/create/${tournament._id}`}>Sé el primero en inscribirte</Link>
-                  </Button>
-                </div>
-              )}
-            </div>
-          </TabsContent>
-
-          <TabsContent value="schedule" className="animate-in fade-in-50 duration-300">
-            <div className="bg-purple-900/20 p-6 rounded-xl border border-purple-800/50 backdrop-blur-sm">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="p-2 rounded-lg bg-purple-700">
-                  <CalendarDays className="h-6 w-6 text-white" />
-                </div>
-                <h3 className="text-2xl font-bold text-white">Horarios de Juego</h3>
-              </div>
-
-              {battles.length > 0 ? (
-                <ul className="space-y-4">
-                  {battles.map(({ _id, date, teamOne, teamTwo, winner, round, group }) => (
-                    <CardBattle
-                      key={_id}
-                      date={date}
-                      teamA={teamOne}
-                      teamB={teamTwo}
-                      winner={winner}
-                      round={round}
-                      group={group}
-                    />
-                  ))}
-                </ul>
-              ) : (
-                <div className="text-center py-10 text-purple-300">
-                  <CalendarDays className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                  <p className="text-lg">Los horarios de juego aún no están disponibles</p>
-                  <p className="text-sm mt-2">Vuelve pronto para ver las actualizaciones</p>
-                </div>
-              )}
-            </div>
-          </TabsContent>
-
-          <TabsContent value="related" className="animate-in fade-in-50 duration-300">
-            <div className="bg-purple-900/20 p-6 rounded-xl border border-purple-800/50 backdrop-blur-sm">
-              <div className="flex items-center justify-between mb-6">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-purple-700">
-                    <Trophy className="h-6 w-6 text-white" />
-                  </div>
-                  <h3 className="text-2xl font-bold text-white">Torneos Relacionados</h3>
-                </div>
-                <Button variant="link" asChild className="text-purple-300 hover:text-white">
-                  <Link to="/torneos" className="flex items-center gap-1">
-                    Ver todos <ChevronRight className="h-4 w-4" />
-                  </Link>
-                </Button>
-              </div>
-
-              {listTournaments.length > 0 ? (
-                <div className="grid sm:grid-cols-1 md:grid-cols-2 gap-6">
-                  {listTournaments.slice(0, 4).map((torneo) => (
-                    <CardTorneo key={torneo._id} torneo={torneo} />
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center py-10 text-purple-300">
-                  <Trophy className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                  <p className="text-lg">No hay torneos relacionados disponibles</p>
-                </div>
-              )}
-            </div>
-          </TabsContent>
-        </Tabs>
-      </div>
+function NoEncontrado() {
+  return (
+    <main className="flex min-h-screen flex-col items-center justify-center bg-noche-950 px-4 text-center">
+      <h1 className="titular text-6xl">No encontramos ese torneo</h1>
+      <p className="mt-4 text-lg text-noche-200">Puede que el organizador lo haya retirado o que el enlace esté incompleto.</p>
+      <Link to="/torneos" className="btn btn-aji escalon mt-8">Ver todos los torneos</Link>
     </main>
   )
 }
