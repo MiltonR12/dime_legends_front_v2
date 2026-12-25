@@ -18,7 +18,7 @@ instance.interceptors.request.use((config) => {
 });
 
 // Fallos internos del servidor que llegan sin traducir (red, certificados, almacenamiento de imágenes).
-const TECHNICAL = /\b(E[A-Z]{4,}|SSL|socket|getaddrinfo)\b/;
+const TECHNICAL = /\b(ECONN\w+|ENOTFOUND|ETIMEDOUT|EPROTO|EPIPE|EAI_AGAIN|getaddrinfo|SSL routines|socket hang up)\b/;
 
 const messageOf = (data: unknown) =>
   typeof data === "object" && data !== null && "message" in data && typeof data.message === "string"

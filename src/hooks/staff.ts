@@ -72,7 +72,12 @@ export function useLeaveTournament(id: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => leaveTournamentApi(id),
-    onSuccess: () => refreshStaff(qc, id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.tournaments.mine });
+      qc.invalidateQueries({ queryKey: queryKeys.tournaments.summary });
+      // Ya no hay permiso para verlo: se marca viejo sin volver a pedirlo desde la página abierta.
+      qc.invalidateQueries({ queryKey: queryKeys.tournaments.detail(id), refetchType: "none" });
+    },
   });
 }
 

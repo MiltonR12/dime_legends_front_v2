@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { Form, Formik } from "formik"
 import { SearchX, Trash2 } from "lucide-react"
@@ -117,6 +117,16 @@ function TournamentFields({ values, accepted, paid }: { values: Values; accepted
 function TournamentSettings({ tournament }: { tournament: TournamentOne }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const deleted = useRef(false)
+
+  // Los datos del torneo borrado se olvidan al salir de la página: si se quitan con ella
+  // abierta, los vuelve a pedir y el error 404 tapa el aviso de que se eliminó.
+  useEffect(
+    () => () => {
+      if (deleted.current) queryClient.removeQueries({ queryKey: queryKeys.tournaments.detail(tournament._id) })
+    },
+    [queryClient, tournament._id]
+  )
   const { data: staff } = useTournamentStaff(tournament._id)
   const { data: summary } = useTournamentSummary()
   const { mutateAsync: updateTournament } = useUpdateTournament()
@@ -148,11 +158,9 @@ function TournamentSettings({ tournament }: { tournament: TournamentOne }) {
   const remove = () =>
     deleteTournament(tournament._id)
       .then(() => {
+        deleted.current = true
         CustomToast.success(`${tournament.name} fue eliminado`)
         navigate("/admin", { replace: true })
-        window.setTimeout(() => {
-          queryClient.removeQueries({ queryKey: queryKeys.tournaments.detail(tournament._id) })
-        }, 0)
       })
       .catch(() => undefined)
 
