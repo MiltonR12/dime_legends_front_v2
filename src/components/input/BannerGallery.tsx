@@ -28,6 +28,7 @@ export function bannerUrls(tournament: { image?: string | null; banners?: string
 }
 
 type Props = {
+  required?: boolean
   name?: string
   disabled?: boolean
 }
@@ -48,7 +49,7 @@ function SlotImage({ slot }: { slot: BannerSlot }) {
   return <img src={src || "/placeholder.svg"} alt="" className="h-full w-full object-cover" />
 }
 
-function BannerGallery({ name = "bannerSlots", disabled = false }: Props) {
+function BannerGallery({ required, name = "bannerSlots", disabled = false }: Props) {
   const [field, meta, helpers] = useField<BannerSlot[]>(name)
   const inputRef = useRef<HTMLInputElement>(null)
   const [notice, setNotice] = useState("")
@@ -93,7 +94,9 @@ function BannerGallery({ name = "bannerSlots", disabled = false }: Props) {
   return (
     <div className="space-y-3">
       <div>
-        <p className="text-sm font-medium text-admin-text">Banner</p>
+        <p className="text-sm font-medium text-admin-text">
+          Banner{required && <span className="text-admin-muted" aria-hidden> *</span>}
+        </p>
         <p className="text-[13px] leading-5 text-admin-muted">
           La primera imagen es la portada. Puedes subir hasta {MAX_BANNERS}.
         </p>

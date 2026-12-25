@@ -201,7 +201,7 @@ function CreateTorneoForm() {
                       <InputComboBox list={GAMES} label="Juego" name="game" placeholder="Selecciona un juego" required />
                       <InputDatePicker label="Fecha de inicio" name="dateStart" required />
                     </div>
-                    <BannerGallery />
+                    <BannerGallery required />
                   </>
                 )}
 

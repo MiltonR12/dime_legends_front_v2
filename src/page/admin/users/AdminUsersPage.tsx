@@ -94,14 +94,67 @@ function AdminUsersPage() {
 
   const isLocked = (account: AccountUser) => account._id === user?._id || account.role?.name === "Admin"
 
+  const request = (account: AccountUser) => {
+    const review = account.page?.review
+    if (!review) return <span className="text-admin-muted">Sin solicitud</span>
+    if (review !== "pending" || account.role?.name === "Admin") return <StatusBadge status={REVIEW[review]} />
+    return (
+      <div className="flex gap-1.5">
+        <Button
+          type="button"
+          size="sm"
+          disabled={busy}
+          aria-label={`Aprobar la solicitud de ${fullName(account)}`}
+          onClick={() => approve.mutate(account._id, done(`${fullName(account)} ya puede organizar torneos`))}
+        >
+          Aprobar
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={busy}
+          aria-label={`Rechazar la solicitud de ${fullName(account)}`}
+          onClick={() => setAction({ kind: "reject", account })}
+        >
+          Rechazar
+        </Button>
+      </div>
+    )
+  }
+
+  const status = (account: AccountUser) => {
+    const active = account.status !== false
+    return (
+      <label className="flex w-fit items-center gap-2.5">
+        <Switch
+          checked={active}
+          disabled={isLocked(account) || busy}
+          aria-label={`Cuenta de ${fullName(account)} habilitada`}
+          onCheckedChange={(checked) =>
+            checked
+              ? setStatus.mutate({ id: account._id, status: true }, done(`Cuenta de ${fullName(account)} habilitada`))
+              : setAction({ kind: "disable", account })
+          }
+        />
+        <span className={active ? "text-admin-muted" : "text-admin-danger"}>{active ? "Habilitada" : "Deshabilitada"}</span>
+      </label>
+    )
+  }
+
   const columns = [
     columnHelper.display({
       id: "name",
       header: "Persona",
       cell: ({ row: { original } }) => (
-        <div className="min-w-0 max-w-56 sm:max-w-xs">
+        <div className="min-w-0 max-w-44 sm:max-w-xs">
           <p className="truncate font-medium">{fullName(original)}</p>
           <p className="truncate text-xs text-admin-muted">{original.email}</p>
+          {/* En el celular la solicitud y la cuenta van aquí, para no desplazar la tabla de lado. */}
+          <div className="mt-2 space-y-2 md:hidden">
+            {original.page?.review && request(original)}
+            {status(original)}
+          </div>
         </div>
       ),
     }),
@@ -120,7 +173,7 @@ function AdminUsersPage() {
               if (next === "Creator") setRole.mutate({ id: account._id, role: next }, done(`${fullName(account)} ahora es organizador`))
             }}
           >
-            <SelectTrigger aria-label={`Rol de ${fullName(account)}`} className="h-9 w-36 text-[13px] md:h-8">
+            <SelectTrigger aria-label={`Rol de ${fullName(account)}`} className="h-9 w-32 text-[13px] sm:w-36 md:h-8">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -131,60 +184,8 @@ function AdminUsersPage() {
         )
       },
     }),
-    columnHelper.display({
-      id: "request",
-      header: "Solicitud",
-      cell: ({ row: { original: account } }) => {
-        const review = account.page?.review
-        if (!review) return <span className="text-admin-muted">Sin solicitud</span>
-        if (review !== "pending" || account.role?.name === "Admin") return <StatusBadge status={REVIEW[review]} />
-        return (
-          <div className="flex gap-1.5">
-            <Button
-              type="button"
-              size="sm"
-              disabled={busy}
-              aria-label={`Aprobar la solicitud de ${fullName(account)}`}
-              onClick={() => approve.mutate(account._id, done(`${fullName(account)} ya puede organizar torneos`))}
-            >
-              Aprobar
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={busy}
-              aria-label={`Rechazar la solicitud de ${fullName(account)}`}
-              onClick={() => setAction({ kind: "reject", account })}
-            >
-              Rechazar
-            </Button>
-          </div>
-        )
-      },
-    }),
-    columnHelper.display({
-      id: "status",
-      header: "Cuenta",
-      cell: ({ row: { original: account } }) => {
-        const active = account.status !== false
-        return (
-          <label className="flex w-fit items-center gap-2.5">
-            <Switch
-              checked={active}
-              disabled={isLocked(account) || busy}
-              aria-label={`Cuenta de ${fullName(account)} habilitada`}
-              onCheckedChange={(checked) =>
-                checked
-                  ? setStatus.mutate({ id: account._id, status: true }, done(`Cuenta de ${fullName(account)} habilitada`))
-                  : setAction({ kind: "disable", account })
-              }
-            />
-            <span className={active ? "text-admin-muted" : "text-admin-danger"}>{active ? "Habilitada" : "Deshabilitada"}</span>
-          </label>
-        )
-      },
-    }),
+    columnHelper.display({ id: "request", header: "Solicitud", cell: ({ row }) => request(row.original) }),
+    columnHelper.display({ id: "status", header: "Cuenta", cell: ({ row }) => status(row.original) }),
   ]
 
   const table = useReactTable({
@@ -206,6 +207,7 @@ function AdminUsersPage() {
       <DataTable
         table={table}
         label="Usuarios"
+        columnClass={{ request: "hidden md:table-cell", status: "hidden md:table-cell" }}
         loading={loadingUsers}
         error={isError}
         onRetry={() => refetch()}
