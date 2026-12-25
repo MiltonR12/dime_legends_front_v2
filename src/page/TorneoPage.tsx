@@ -1,596 +1,416 @@
-import type { TBattle } from "@/app/api/battle/battle.types";
-import type { Team } from "@/app/api/team/team.types";
-import type {
-  ListTournament,
-  PublicOrganizer,
-} from "@/app/api/tournament/tournament.types";
-import { useBattles } from "@/hooks/battle";
-import { useTeamsByTournament } from "@/hooks/team";
-import { useTournament, useTournaments } from "@/hooks/tournament";
-import { useAuth } from "@/hooks/auth";
-import { useState } from "react";
-import axios from "axios";
-import { Link, useParams } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useMemo, useRef, useState } from "react"
+import axios from "axios"
+import { Link, useParams } from "react-router-dom"
+import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from "framer-motion"
+import { ArrowLeft, ArrowRight, Maximize2 } from "lucide-react"
+import type { TBattle } from "@/app/api/battle/battle.types"
+import type { Team } from "@/app/api/team/team.types"
+import type { ListTournament, PublicOrganizer, TournamentOne } from "@/app/api/tournament/tournament.types"
+import { useAuth } from "@/hooks/auth"
+import { useBattles } from "@/hooks/battle"
+import { useTeamsByTournament } from "@/hooks/team"
+import { useTournament, useTournaments } from "@/hooks/tournament"
+import { usePageTitle } from "@/lib/pageTitle"
+import { cleanHtml } from "@/lib/sanitize"
+import { bannerUrls } from "@/components/input/BannerGallery"
+import BracketCanvas from "@/components/bracket/BracketCanvas"
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
-} from "@/components/ui/carousel";
-import { ListaGamesImage } from "@/payments/games";
-import { bannerUrls } from "@/components/input/BannerGallery";
-import Image from "@/components/ui/Image";
-import { usePageTitle } from "@/lib/pageTitle";
-import { cleanHtml } from "@/lib/sanitize";
-import { formatDate } from "@/lib/date";
-import CardTeam from "@/components/card/CardTeam";
-import CardBattle from "@/components/card/CardBattle";
-import CardTorneo from "@/components/card/CardTorneo";
-import {
-  CalendarDays,
-  Clock,
-  Trophy,
-  Shield,
-  Users,
-  Gamepad2,
-  Flame,
-  ChevronRight,
-} from "lucide-react";
-import { CircleIcon } from "@/components/icons/globals";
-import { listPosition } from "@/payments/position";
-import LoadingTournament from "@/components/loader/LoadingTournament";
-import BracketCanvas from "@/components/bracket/BracketCanvas";
+  COLOR_ESTADO,
+  ETIQUETA_ESTADO,
+  cuposMaximos,
+  escenaTorneo,
+  estadoTorneo,
+  inscripcionAbierta,
+  ordenarTorneos,
+  partesFecha,
+  textoInscripcion,
+} from "@/lib/torneo"
+import { cn } from "@/lib/utils"
+import { listPosition } from "@/payments/position"
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import CardBattle from "@/components/card/CardBattle"
+import CardTeam from "@/components/card/CardTeam"
+import CardTorneo from "@/components/card/CardTorneo"
+import LoadingTournament from "@/components/loader/LoadingTournament"
+import Aparece from "@/components/motion/Aparece"
+import Brasas from "@/components/motion/Brasas"
+import CuentaAtras from "@/components/motion/CuentaAtras"
+import Titular from "@/components/motion/Titular"
+import Cupos from "@/components/torneo/Cupos"
+import EscudoEquipo from "@/components/torneo/EscudoEquipo"
+import { Selector } from "@/components/torneo/Filtros"
 
-const NO_TOURNAMENTS: ListTournament[] = [];
-const NO_TEAMS: Team[] = [];
-const NO_BATTLES: TBattle[] = [];
-
-function HeroBanner({ src, alt }: { src?: string; alt: string }) {
-  const [failed, setFailed] = useState(false);
-
-  if (!src || failed) {
-    return (
-      <div
-        role="img"
-        aria-label={alt}
-        className="flex h-full w-full items-center justify-center bg-gradient-to-br from-purple-800 via-purple-950 to-black"
-      >
-        <Trophy className="h-20 w-20 text-purple-400/30" aria-hidden="true" />
-      </div>
-    );
-  }
-
-  return (
-    <img
-      src={src}
-      alt={alt}
-      onError={() => setFailed(true)}
-      className="h-full w-full object-cover object-center"
-    />
-  );
-}
-
-function OrganizerLink({ person }: { person: PublicOrganizer }) {
-  return (
-    <Link
-      to={`/organizador/${person.pageId}`}
-      className="flex items-center gap-3 rounded-lg p-2 transition hover:bg-purple-800/40"
-    >
-      <Image
-        src={person.image}
-        alt={person.name}
-        className="h-12 w-12"
-        noImage={person.name.slice(0, 2).toUpperCase()}
-      />
-      <span className="text-lg font-semibold text-white">{person.name}</span>
-    </Link>
-  );
-}
+const SIN_TORNEOS: ListTournament[] = []
+const SIN_EQUIPOS: Team[] = []
+const SIN_PARTIDAS: TBattle[] = []
 
 function TorneoPage() {
-  const { id } = useParams();
-  const { isAuthenticated } = useAuth();
-  const {
-    data: tournament,
-    isLoading,
-    error,
-    refetch,
-    isRefetching,
-  } = useTournament(id);
-  usePageTitle(tournament?.name);
-  const { data: listTournaments = NO_TOURNAMENTS } = useTournaments();
-  const { data: teams = NO_TEAMS } = useTeamsByTournament(id);
-  const { data: battles = NO_BATTLES } = useBattles(id);
-  const joinTo = isAuthenticated
-    ? `/torneo/team/create/${id}`
-    : `/login?next=${encodeURIComponent(`/torneo/team/create/${id}`)}`;
-  const open = (tournament?.phase ?? "inscription") === "inscription";
+  const { id } = useParams()
+  const { data: torneo, isLoading, error, refetch, isRefetching } = useTournament(id)
+  const { data: torneos = SIN_TORNEOS } = useTournaments()
+  const { data: equipos = SIN_EQUIPOS } = useTeamsByTournament(id)
+  const { data: partidas = SIN_PARTIDAS } = useBattles(id)
+  usePageTitle(torneo?.name)
 
-  if (isLoading) return <LoadingTournament />;
-
-  const missing = axios.isAxiosError(error) && error.response?.status === 404;
-
-  if (!tournament && error && !missing) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-900 to-black">
-        <div role="alert" className="text-center px-4">
-          <h1 className="text-2xl font-bold text-white mb-2">
-            No se pudo cargar el torneo
-          </h1>
-          <p className="text-purple-300">
-            Revisa tu conexión e intenta de nuevo.
-          </p>
-          <div className="mt-6 flex justify-center gap-3">
-            <Button
-              type="button"
-              onClick={() => refetch()}
-              disabled={isRefetching}
-            >
-              {isRefetching ? "Reintentando..." : "Reintentar"}
-            </Button>
-            <Button variant="outline" asChild>
-              <Link to="/torneos">Volver a Torneos</Link>
-            </Button>
-          </div>
-        </div>
-      </div>
-    );
+  if (isLoading) return <LoadingTournament />
+  if (!torneo) {
+    const falta = !error || (axios.isAxiosError(error) && error.response?.status === 404)
+    return falta ? <NoEncontrado /> : <SinConexion onReintentar={() => refetch()} reintentando={isRefetching} />
   }
 
-  if (!tournament) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-900 to-black">
-        <div className="text-center">
-          <h1 className="text-4xl font-bold text-white mb-4">404</h1>
-          <p className="text-xl text-purple-300">Torneo no encontrado</p>
-          <Button variant="default" className="mt-6" asChild>
-            <Link to="/torneos">Volver a Torneos</Link>
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
-  const seen = new Set<string>();
-  const hosts = [tournament.organizer, ...(tournament.coorganizers ?? [])].flatMap(
-    (person) => {
-      if (!person?.pageId || seen.has(person.pageId)) return [];
-      seen.add(person.pageId);
-      return [person];
-    },
-  );
-  const date = new Date(tournament.dateStart);
-  const game = ListaGamesImage.find((game) => game.name === tournament.game);
-  const banners = bannerUrls(tournament);
-  const cover = banners[0] || "/placeholder.svg";
-
-  return (
-    <main className="min-h-screen bg-gradient-to-br from-purple-950 to-black pt-16 pb-10">
-      <div className="relative">
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-purple-900/40 to-black z-10"></div>
-        <div className="h-[40vh] md:h-[50vh] overflow-hidden">
-          {banners.length > 1 ? (
-            <Carousel opts={{ loop: true }} className="h-full">
-              <CarouselContent className="ml-0 h-[40vh] md:h-[50vh]">
-                {banners.map((src, index) => (
-                  <CarouselItem key={`${src}-${index}`} className="h-full pl-0">
-                    <HeroBanner src={src} alt={tournament.name} />
-                  </CarouselItem>
-                ))}
-              </CarouselContent>
-              <CarouselPrevious className="left-4 border-none bg-black/40 text-white hover:bg-black/60" />
-              <CarouselNext className="right-4 border-none bg-black/40 text-white hover:bg-black/60" />
-            </Carousel>
-          ) : (
-            <HeroBanner src={banners[0]} alt={tournament.name} />
-          )}
-        </div>
-
-        <div className="container mx-auto px-4 relative z-20 -mt-20">
-          <div className="flex flex-col md:flex-row gap-6 items-start">
-            <Dialog>
-              <DialogTrigger asChild>
-                <div className="rounded-lg overflow-hidden border-4 border-purple-500 shadow-[0_0_15px_rgba(168,85,247,0.5)] cursor-pointer transform hover:scale-105 transition-transform duration-300">
-                  <img
-                    src={cover}
-                    alt={tournament.name}
-                    className="w-32 h-32 md:w-40 md:h-40 object-cover"
-                  />
-                </div>
-              </DialogTrigger>
-              <DialogContent className="p-0 w-auto max-w-5xl border-purple-500">
-                <DialogHeader className="hidden">
-                  <DialogTitle>Vista previa</DialogTitle>
-                </DialogHeader>
-                <div>
-                  <img
-                    src={cover}
-                    alt={tournament.name}
-                    className="w-full h-auto"
-                  />
-                </div>
-              </DialogContent>
-            </Dialog>
-
-            <div className="flex-1">
-              <div className="flex flex-wrap items-center gap-3 mb-2">
-                {game ? (
-                  <img
-                    src={game.image}
-                    alt={tournament.game}
-                    className="w-8 h-8 rounded-full object-cover"
-                  />
-                ) : (
-                  <span
-                    className="flex h-8 w-8 items-center justify-center rounded-full bg-purple-800"
-                    aria-hidden="true"
-                  >
-                    <Gamepad2 className="h-4 w-4 text-purple-200" />
-                  </span>
-                )}
-                <Badge className="bg-purple-600 hover:bg-purple-700 text-white px-3 py-1">
-                  {tournament.game}
-                </Badge>
-                <Badge className="bg-pink-600 hover:bg-pink-700 text-white px-3 py-1">
-                  {teams.length} Equipos
-                </Badge>
-              </div>
-              <h1 className="text-3xl md:text-5xl font-bold text-white mb-2 bg-clip-text text-transparent bg-gradient-to-r from-purple-400 to-pink-500">
-                {tournament.name}
-              </h1>
-
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
-                <div className="flex items-center gap-2 text-purple-300">
-                  <CalendarDays className="h-5 w-5 text-purple-400" />
-                  <span>{formatDate(date, "short", "day")}</span>
-                </div>
-                <div className="flex items-center gap-2 text-purple-300">
-                  <Clock className="h-5 w-5 text-purple-400" />
-                  <span>
-                    {date.toLocaleTimeString("es", {
-                      hour: "numeric",
-                      minute: "2-digit",
-                    })}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2 text-purple-300">
-                  <Gamepad2 className="h-5 w-5 text-purple-400" />
-                  <span>{tournament.game}</span>
-                </div>
-                <div className="flex items-center gap-2 text-purple-300">
-                  <Trophy className="h-5 w-5 text-purple-400" />
-                  <span>
-                    {tournament.payment
-                      ? `${tournament.payment.amount} Bs`
-                      : "Gratis"}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {open ? (
-              <Button
-                variant="default"
-                asChild
-                className="text-lg py-6 px-8 rounded-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 shadow-[0_0_15px_rgba(168,85,247,0.5)] border-none transition-all duration-300 hover:scale-105"
-              >
-                <Link to={joinTo}>
-                  {tournament.payment ? (
-                    <span className="flex items-center gap-2">
-                      <Flame className="h-5 w-5" /> Inscribirme por{" "}
-                      {tournament.payment.amount} Bs
-                    </span>
-                  ) : (
-                    <span className="flex items-center gap-2">
-                      <Flame className="h-5 w-5" /> Inscribirme Gratis
-                    </span>
-                  )}
-                </Link>
-              </Button>
-            ) : (
-              <p className="text-lg text-purple-200">
-                {tournament.phase === "finished"
-                  ? "Torneo finalizado"
-                  : "Inscripciones cerradas"}
-              </p>
-            )}
-          </div>
-        </div>
-      </div>
-
-      <div className="container mx-auto px-2 mt-10">
-        <Tabs defaultValue="info" className="w-full">
-          <TabsList className="mb-8 flex h-auto w-full justify-start gap-1 overflow-x-auto rounded-xl bg-purple-900/30 p-1 md:grid md:grid-cols-5">
-            <TabsTrigger
-              value="info"
-              className="data-[state=active]:bg-purple-700 data-[state=active]:text-white"
-            >
-              Información
-            </TabsTrigger>
-            <TabsTrigger
-              value="teams"
-              className="data-[state=active]:bg-purple-700 data-[state=active]:text-white"
-            >
-              Equipos
-            </TabsTrigger>
-            <TabsTrigger
-              value="schedule"
-              className="data-[state=active]:bg-purple-700 data-[state=active]:text-white"
-            >
-              Horarios
-            </TabsTrigger>
-            <TabsTrigger
-              value="bracket"
-              className="data-[state=active]:bg-purple-700 data-[state=active]:text-white"
-            >
-              Bracket
-            </TabsTrigger>
-            <TabsTrigger
-              value="related"
-              className="data-[state=active]:bg-purple-700 data-[state=active]:text-white"
-            >
-              Relacionados
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent
-            value="info"
-            className="space-y-8 gap-5 animate-in fade-in-50 duration-300"
-          >
-            <div className="md:grid space-y-8 md:space-y-0 md:grid-cols-3 gap-5">
-              <div className="bg-purple-900/20 col-span-2 p-6 rounded-xl border border-purple-800/50 backdrop-blur-sm">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="p-2 rounded-lg bg-purple-700">
-                    <Gamepad2 className="h-6 w-6 text-white" />
-                  </div>
-                  <h3 className="text-2xl font-bold text-white">Descripción</h3>
-                </div>
-                <Separator className="my-4 bg-purple-700/30" />
-                <div
-                  dangerouslySetInnerHTML={{
-                    __html: cleanHtml(tournament.description),
-                  }}
-                  className="text-purple-200 max-w-none midium overflow-x-hidden"
-                />
-              </div>
-
-              <div className="flex flex-col gap-8">
-                <div className="bg-purple-900/20 w-full p-6 rounded-xl border border-purple-800/50 backdrop-blur-sm">
-                  <div className="flex items-center gap-3 mb-4">
-                    <div className="p-2 rounded-lg bg-purple-700">
-                      <Trophy className="h-6 w-6 text-white" />
-                    </div>
-                    <h3 className="text-2xl font-bold text-white">Premios</h3>
-                  </div>
-                  <Separator className="my-4 bg-purple-700/30" />
-                  <ul className="space-y-3">
-                    {tournament.award.map((req, index) => (
-                      <li
-                        key={index}
-                        className="flex items-center gap-3 text-purple-200"
-                      >
-                        <CircleIcon />
-                        <p className="text-lg font-bold flex justify-between items-baseline gap-4 w-full">
-                          <span className="shrink-0 text-purple-400">
-                            {listPosition[index]}
-                          </span>
-                          <span className="text-right">{req}</span>
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <div className="bg-purple-900/20 w-full p-6 rounded-xl border border-purple-800/50 backdrop-blur-sm">
-                  <div className="flex items-center gap-3 mb-4">
-                    <div className="p-2 rounded-lg bg-purple-700">
-                      <Users className="h-6 w-6 text-white" />
-                    </div>
-                    <h3 className="text-2xl font-bold text-white">
-                      Organizadores
-                    </h3>
-                  </div>
-                  <Separator className="my-4 bg-purple-700/30" />
-                  {hosts.length === 0 ? (
-                    <p className="text-sm text-purple-300">
-                      Este torneo todavía no tiene un perfil de organizador.
-                    </p>
-                  ) : (
-                    <ul className="space-y-2">
-                      {hosts.map((person) => (
-                        <li key={person.pageId}>
-                          <OrganizerLink person={person} />
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-purple-900/20 p-6 rounded-xl border border-purple-800/50 backdrop-blur-sm">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="p-2 rounded-lg bg-purple-700">
-                  <Shield className="h-6 w-6 text-white" />
-                </div>
-                <h3 className="text-2xl font-bold text-white">Reglas</h3>
-              </div>
-              <Separator className="my-4 bg-purple-700/30" />
-              <ul className="space-y-3">
-                {tournament.rules.map((req, index) => (
-                  <li
-                    key={index}
-                    className="flex items-start gap-3 text-purple-200"
-                  >
-                    <div className="mt-1 min-w-4 h-4 rounded-full bg-gradient-to-r from-purple-500 to-pink-500" />
-                    <span>{req}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </TabsContent>
-
-          <TabsContent
-            value="teams"
-            className="animate-in fade-in-50 duration-300"
-          >
-            <div className="bg-purple-900/20 p-6 rounded-xl border border-purple-800/50 backdrop-blur-sm">
-              <div className="flex items-center justify-between mb-6">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-purple-700">
-                    <Users className="h-6 w-6 text-white" />
-                  </div>
-                  <h3 className="text-2xl font-bold text-white">
-                    Equipos Inscritos
-                  </h3>
-                </div>
-                <Badge className="bg-purple-600 text-white">
-                  {teams.length} Equipos
-                </Badge>
-              </div>
-
-              {teams.length > 0 ? (
-                <div className="px-4">
-                  <Carousel className="w-full">
-                    <CarouselContent>
-                      {teams.map((team, index) => (
-                        <CarouselItem
-                          key={index}
-                          className="basis-full sm:basis-1/2 md:basis-1/3 lg:basis-1/4 p-2"
-                        >
-                          <CardTeam team={team} />
-                        </CarouselItem>
-                      ))}
-                    </CarouselContent>
-                    <CarouselPrevious className="bg-purple-800/50 hover:bg-purple-700 text-white border-none" />
-                    <CarouselNext className="bg-purple-800/50 hover:bg-purple-700 text-white border-none" />
-                  </Carousel>
-                </div>
-              ) : (
-                <div className="text-center py-10 text-purple-300">
-                  <Users className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                  <p className="text-lg">Aún no hay equipos inscritos</p>
-                  <Button
-                    variant="default"
-                    asChild
-                    className="mt-4 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700"
-                  >
-                    <Link to={joinTo}>Sé el primero en inscribirte</Link>
-                  </Button>
-                </div>
-              )}
-            </div>
-          </TabsContent>
-
-          <TabsContent
-            value="schedule"
-            className="animate-in fade-in-50 duration-300"
-          >
-            <div className="bg-purple-900/20 p-6 rounded-xl border border-purple-800/50 backdrop-blur-sm">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="p-2 rounded-lg bg-purple-700">
-                  <CalendarDays className="h-6 w-6 text-white" />
-                </div>
-                <h3 className="text-2xl font-bold text-white">
-                  Horarios de Juego
-                </h3>
-              </div>
-
-              {battles.length > 0 ? (
-                <ul className="space-y-4">
-                  {battles.map(
-                    ({ _id, date, teamOne, teamTwo, winner, round, group }) => (
-                      <CardBattle
-                        key={_id}
-                        date={date}
-                        teamA={teamOne}
-                        teamB={teamTwo}
-                        winner={winner}
-                        round={round}
-                        group={group}
-                      />
-                    ),
-                  )}
-                </ul>
-              ) : (
-                <div className="text-center py-10 text-purple-300">
-                  <CalendarDays className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                  <p className="text-lg">
-                    Los horarios de juego aún no están disponibles
-                  </p>
-                  <p className="text-sm mt-2">
-                    Vuelve pronto para ver las actualizaciones
-                  </p>
-                </div>
-              )}
-            </div>
-          </TabsContent>
-
-          <TabsContent
-            value="bracket"
-            className="animate-in fade-in-50 duration-300"
-          >
-            <div className="admin-theme h-[70vh] min-h-[420px] overflow-hidden rounded-xl border border-purple-800/50">
-              <BracketCanvas tournamentId={tournament._id} readOnly />
-            </div>
-          </TabsContent>
-
-          <TabsContent
-            value="related"
-            className="animate-in fade-in-50 duration-300"
-          >
-            <div className="bg-purple-900/20 p-6 rounded-xl border border-purple-800/50 backdrop-blur-sm">
-              <div className="flex items-center justify-between mb-6">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-purple-700">
-                    <Trophy className="h-6 w-6 text-white" />
-                  </div>
-                  <h3 className="text-2xl font-bold text-white">
-                    Torneos Relacionados
-                  </h3>
-                </div>
-                <Button
-                  variant="link"
-                  asChild
-                  className="text-purple-300 hover:text-white"
-                >
-                  <Link to="/torneos" className="flex items-center gap-1">
-                    Ver todos <ChevronRight className="h-4 w-4" />
-                  </Link>
-                </Button>
-              </div>
-
-              {listTournaments.length > 0 ? (
-                <div className="grid sm:grid-cols-1 md:grid-cols-2 gap-6">
-                  {listTournaments.slice(0, 4).map((torneo) => (
-                    <CardTorneo key={torneo._id} torneo={torneo} />
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center py-10 text-purple-300">
-                  <Trophy className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                  <p className="text-lg">
-                    No hay torneos relacionados disponibles
-                  </p>
-                </div>
-              )}
-            </div>
-          </TabsContent>
-        </Tabs>
-      </div>
-    </main>
-  );
+  return <Detalle key={torneo._id} torneo={torneo} equipos={equipos} partidas={partidas} otros={torneos.filter((t) => t._id !== id)} />
 }
 
-export default TorneoPage;
+type DetalleProps = { torneo: TournamentOne; equipos: Team[]; partidas: TBattle[]; otros: ListTournament[] }
+
+function Detalle({ torneo, equipos, partidas, otros }: DetalleProps) {
+  const [seccion, setSeccion] = useState("info")
+  const { isAuthenticated } = useAuth()
+  const inscribir = `/torneo/team/create/${torneo._id}`
+  const enlaceInscribir = isAuthenticated ? inscribir : `/login?next=${encodeURIComponent(inscribir)}`
+  const estado = estadoTorneo(torneo, equipos.length)
+  const abierta = inscripcionAbierta(torneo, equipos.length)
+  const fecha = partesFecha(torneo.dateStart)
+  const faltaEmpezar = torneo.phase !== "running" && torneo.phase !== "finished" && new Date(torneo.dateStart).getTime() > Date.now()
+
+  const secciones = [
+    { valor: "info", texto: "Información" },
+    { valor: "equipos", texto: `Equipos (${equipos.length})` },
+    { valor: "partidas", texto: `Partidas (${partidas.length})` },
+    ...(partidas.length ? [{ valor: "llaves", texto: "Llaves" }] : []),
+  ]
+
+  return (
+    <main className="min-h-screen overflow-x-clip bg-noche-950 pb-24">
+      <Portada torneo={torneo}>
+        <span className={cn("self-start px-3 py-1.5 font-bold", COLOR_ESTADO[estado])}>{ETIQUETA_ESTADO[estado]}</span>
+        <Titular as="h1" lineas={[torneo.name]} retraso={0.35} className="mt-4 max-w-[14ch] text-[clamp(3.5rem,9vw,8rem)]" />
+        <p className="mt-3 text-xl text-noche-100">{torneo.game}</p>
+      </Portada>
+
+      <section aria-label="Datos del torneo" className="relative z-10 bg-noche-900">
+        <div aria-hidden className="greca absolute inset-x-0 -top-6 text-noche-900" />
+        <div className="mx-auto grid max-w-[1320px] gap-x-10 gap-y-6 px-4 py-8 sm:grid-cols-2 sm:px-6 lg:grid-cols-[1.4fr_0.7fr_1fr_auto] lg:items-center">
+          <Dato nombre="Fecha">
+            <span className="first-letter:uppercase">{fecha.larga}</span>
+            <span className="block text-base font-medium text-noche-200">{fecha.hora}</span>
+          </Dato>
+          <Dato nombre="Inscripción">{textoInscripcion(torneo)}</Dato>
+          <Cupos equipos={equipos.length} maximo={cuposMaximos(torneo)} />
+          {abierta ? (
+            <Link to={enlaceInscribir} className="btn btn-aji escalon max-lg:hidden">Inscribir mi equipo</Link>
+          ) : (
+            <span aria-disabled="true" className="btn escalon">{estado === "finalizado" ? "Torneo finalizado" : ETIQUETA_ESTADO[estado]}</span>
+          )}
+        </div>
+      </section>
+
+      <div className="mx-auto max-w-[1320px] px-4 sm:px-6">
+        {faltaEmpezar && (
+          <Aparece className="mt-10 flex flex-wrap items-center gap-5">
+            <p className="titular text-3xl">Empieza en</p>
+            <CuentaAtras hasta={torneo.dateStart} />
+          </Aparece>
+        )}
+
+        <Selector titulo="Secciones del torneo" opciones={secciones} valor={seccion} onCambio={setSeccion} className="mt-10 border-b-2 border-noche-800 pb-3 text-lg" />
+
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={seccion}
+            className="pt-8"
+            initial={{ opacity: 0, x: 40 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -24, transition: { duration: 0.12 } }}
+            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+          >
+            {seccion === "info" && <Informacion torneo={torneo} />}
+            {seccion === "equipos" && <Equipos equipos={equipos} enlace={abierta ? enlaceInscribir : null} />}
+            {seccion === "partidas" && <Partidas partidas={partidas} />}
+            {seccion === "llaves" && (
+              <div className="admin-theme escalon h-[70vh] min-h-[420px] overflow-hidden">
+                <BracketCanvas tournamentId={torneo._id} readOnly />
+              </div>
+            )}
+          </motion.div>
+        </AnimatePresence>
+
+        {otros.length > 0 && (
+          <section className="mt-24">
+            <Titular lineas={["Más torneos"]} className="text-[clamp(3rem,7vw,5.5rem)]" />
+            <ul className="mt-12 grid gap-x-6 gap-y-11 md:grid-cols-2 lg:grid-cols-3">
+              {ordenarTorneos(otros).slice(0, 3).map((otro, i) => (
+                <li key={otro._id} className={i === 2 ? "md:max-lg:hidden" : undefined}>
+                  <Aparece retraso={i * 0.08} className="h-full"><CardTorneo torneo={otro} /></Aparece>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
+
+      {abierta && (
+        <motion.div
+          className="fixed inset-x-0 bottom-0 z-40 bg-noche-950 p-3 lg:hidden"
+          initial={{ y: "100%" }}
+          animate={{ y: "0%" }}
+          transition={{ delay: 0.8, duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+        >
+          <Link to={enlaceInscribir} className="btn btn-aji escalon w-full">
+            Inscribir mi equipo, {textoInscripcion(torneo).toLowerCase()}
+          </Link>
+        </motion.div>
+      )}
+    </main>
+  )
+}
+
+function Portada({ torneo, children }: { torneo: TournamentOne; children: React.ReactNode }) {
+  const ref = useRef<HTMLElement>(null)
+  const quieto = useReducedMotion()
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] })
+  const fondoY = useTransform(scrollYProgress, [0, 1], quieto ? ["0%", "0%"] : ["0%", "26%"])
+  const banners = bannerUrls(torneo)
+  const [elegido, setElegido] = useState(0)
+  const portada = banners[elegido] || escenaTorneo(torneo)
+
+  return (
+    <header ref={ref} className="relative min-h-[68vh] overflow-hidden">
+      <motion.div className="absolute inset-0" style={{ y: fondoY }}>
+        <AnimatePresence>
+          <motion.img
+            key={portada}
+            src={portada}
+            alt=""
+            className="absolute inset-0 h-full w-full object-cover object-[75%_25%]"
+            initial={{ scale: 1.25, opacity: 0 }}
+            animate={{ scale: 1.04, opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 1.6, ease: [0.16, 1, 0.3, 1], opacity: { duration: 0.4 } }}
+          />
+        </AnimatePresence>
+      </motion.div>
+      <div className="absolute inset-0 bg-gradient-to-t from-noche-950 via-noche-950/40 to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-r from-noche-950/80 to-transparent" />
+      <Brasas cantidad={36} className="absolute inset-0 h-full w-full" />
+      <div className="relative mx-auto flex min-h-[68vh] max-w-[1320px] flex-col justify-end px-4 pb-16 pt-28 sm:px-6">
+        {children}
+        <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2">
+          <Link to="/torneos" className="inline-flex items-center gap-2 py-2 font-semibold text-noche-100 transition-colors duration-150 hover:text-maiz-500">
+            <ArrowLeft className="h-5 w-5" /> Todos los torneos
+          </Link>
+          {banners.length > 0 && (
+            <Dialog>
+              <DialogTrigger className="inline-flex items-center gap-2 py-2 font-semibold text-noche-100 transition-colors duration-150 hover:text-maiz-500">
+                <Maximize2 className="h-5 w-5" /> Ver afiche
+              </DialogTrigger>
+              <DialogContent className="w-auto max-w-5xl border-0 bg-noche-950 p-0">
+                <DialogTitle className="sr-only">Afiche de {torneo.name}</DialogTitle>
+                <DialogDescription className="sr-only">Imagen completa que subió el organizador</DialogDescription>
+                <img src={portada} alt={`Afiche de ${torneo.name}`} className="max-h-[85vh] w-auto" />
+              </DialogContent>
+            </Dialog>
+          )}
+          {banners.length > 1 && (
+            <div role="group" aria-label="Imágenes del torneo" className="flex gap-2">
+              {banners.map((banner, i) => (
+                <button
+                  key={banner}
+                  type="button"
+                  aria-label={`Ver imagen ${i + 1}`}
+                  aria-pressed={i === elegido}
+                  onClick={() => setElegido(i)}
+                  className={cn("foco escalon escalon-sm h-11 w-16 p-0.5 transition-colors duration-150", i === elegido ? "bg-maiz-500" : "bg-noche-700 hover:bg-noche-400")}
+                >
+                  <img src={banner} alt="" className="escalon escalon-sm h-full w-full object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </header>
+  )
+}
+
+function Dato({ nombre, children }: { nombre: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <p className="text-noche-200">{nombre}</p>
+      <p className="text-xl font-bold">{children}</p>
+    </div>
+  )
+}
+
+/** Quien publica y sus coorganizadores, sin repetir. */
+const organizadores = ({ organizer, coorganizers = [] }: TournamentOne) => {
+  const porPagina = new Map<string, PublicOrganizer>()
+  for (const persona of [organizer, ...coorganizers]) if (persona?.pageId) porPagina.set(persona.pageId, persona)
+  return [...porPagina.values()]
+}
+
+function Informacion({ torneo }: { torneo: TournamentOne }) {
+  const premios = (torneo.award ?? []).filter(Boolean)
+  const reglas = (torneo.rules ?? []).filter(Boolean)
+  const anfitriones = organizadores(torneo)
+
+  return (
+    <div className="grid gap-12 lg:grid-cols-[1.5fr_1fr]">
+      <div className="min-w-0 space-y-12">
+        <section>
+          <h2 className="titular text-4xl">De qué va</h2>
+          <div
+            dangerouslySetInnerHTML={{ __html: cleanHtml(torneo.description ?? "") }}
+            className="midium mt-4 max-w-[68ch] overflow-x-hidden text-lg text-noche-100"
+          />
+        </section>
+        {reglas.length > 0 && (
+          <section>
+            <h2 className="titular text-4xl">Reglas</h2>
+            <ul className="mt-5 space-y-3">
+              {reglas.map((regla, i) => (
+                <li key={i}>
+                  <Aparece desde="izquierda" retraso={Math.min(i, 6) * 0.05} className="flex gap-4 text-lg text-noche-100">
+                    <span aria-hidden className="chakana mt-1.5 h-4 w-4 shrink-0 bg-aji-500" />
+                    <span className="min-w-0 break-words">{regla}</span>
+                  </Aparece>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
+
+      <div className="min-w-0 space-y-12">
+        {premios.length > 0 && (
+          <section>
+            <h2 className="titular text-4xl">Premios</h2>
+            <ol className="mt-5">
+              {premios.map((premio, i) => (
+                // Cada puesto entra un poco mas adentro: la lista tambien forma una escalera
+                <li key={i} style={{ marginLeft: `${Math.min(i, 5) * 5}%` }}>
+                  <Aparece desde="derecha" retraso={i * 0.09}>
+                    <div className={cn("mb-1 flex items-center gap-4 px-5 py-4", i === 0 ? "bg-maiz-500 text-noche-950" : "bg-noche-800")}>
+                      <span aria-hidden className={cn("font-marcador text-5xl leading-none", i > 0 && "text-maiz-500")}>{i + 1}</span>
+                      <span className="min-w-0">
+                        <span className={cn("block text-sm", i > 0 && "text-noche-200")}>{listPosition[i] ?? `${i + 1}.º lugar`}</span>
+                        <span className="block break-words text-lg font-bold leading-snug">{premio}</span>
+                      </span>
+                    </div>
+                  </Aparece>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+        {anfitriones.length > 0 && (
+          <section>
+            <h2 className="titular text-4xl">{anfitriones.length > 1 ? "Organizan" : "Organiza"}</h2>
+            <ul className="mt-5 space-y-2">
+              {anfitriones.map((anfitrion) => (
+                <li key={anfitrion.pageId}>
+                  <Link to={`/organizador/${anfitrion.pageId}`} className="foco escalon group flex items-center gap-4 bg-noche-900 p-3 transition-colors duration-150 hover:bg-noche-800">
+                    <EscudoEquipo nombre={anfitrion.name} imagen={anfitrion.image} className="h-14 w-14 bg-noche-800 text-2xl" />
+                    <span className="min-w-0 flex-1 break-words text-lg font-bold">{anfitrion.name}</span>
+                    <ArrowRight aria-hidden className="mr-2 h-5 w-5 shrink-0 text-maiz-500 transition-transform duration-200 group-hover:translate-x-1" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function Equipos({ equipos, enlace }: { equipos: Team[]; enlace: string | null }) {
+  if (!equipos.length) {
+    return (
+      <Vacio titulo="Sin equipos todavía" texto={enlace ? "El primer cupo está libre." : "Nadie llegó a inscribirse en este torneo."}>
+        {enlace && <Link to={enlace} className="btn btn-aji escalon mt-6">Ser el primero</Link>}
+      </Vacio>
+    )
+  }
+
+  return (
+    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {equipos.map((equipo, i) => (
+        <motion.li
+          key={equipo._id}
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35, delay: Math.min(i, 11) * 0.04 }}
+        >
+          <CardTeam team={equipo} />
+        </motion.li>
+      ))}
+    </ul>
+  )
+}
+
+function Partidas({ partidas }: { partidas: TBattle[] }) {
+  const rondas = useMemo(() => {
+    const porRonda = new Map<number, TBattle[]>()
+    for (const partida of partidas) porRonda.set(partida.round, [...(porRonda.get(partida.round) ?? []), partida])
+    return [...porRonda].sort(([a], [b]) => a - b)
+  }, [partidas])
+
+  if (!rondas.length) return <Vacio titulo="Sin partidas todavía" texto="Los cruces se publican aquí cuando el organizador arma las llaves." />
+
+  return (
+    <div className="space-y-12">
+      {rondas.map(([ronda, cruces]) => (
+        <section key={ronda}>
+          <h2 className="titular text-4xl">Ronda {ronda}</h2>
+          <ul className="mt-5 space-y-4">
+            {cruces.map((partida, i) => (
+              <li key={partida._id}>
+                <Aparece retraso={Math.min(i, 5) * 0.05}>
+                  <CardBattle date={partida.date} teamA={partida.teamOne} teamB={partida.teamTwo} winner={partida.winner} group={partida.group} />
+                </Aparece>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  )
+}
+
+function Vacio({ titulo, texto, children }: { titulo: string; texto: string; children?: React.ReactNode }) {
+  return (
+    <div className="escalon escalon-lg bg-noche-900 px-6 py-14 text-center">
+      <h2 className="titular text-4xl">{titulo}</h2>
+      <p className="mt-3 text-lg text-noche-200">{texto}</p>
+      {children}
+    </div>
+  )
+}
+
+function NoEncontrado() {
+  return (
+    <main className="flex min-h-screen flex-col items-center justify-center bg-noche-950 px-4 text-center">
+      <h1 className="titular text-6xl">No encontramos ese torneo</h1>
+      <p className="mt-4 text-lg text-noche-200">Puede que el organizador lo haya retirado o que el enlace esté incompleto.</p>
+      <Link to="/torneos" className="btn btn-aji escalon mt-8">Ver todos los torneos</Link>
+    </main>
+  )
+}
+
+function SinConexion({ onReintentar, reintentando }: { onReintentar: () => void; reintentando: boolean }) {
+  return (
+    <main role="alert" className="flex min-h-screen flex-col items-center justify-center bg-noche-950 px-4 text-center">
+      <h1 className="titular text-6xl">No pudimos abrir el torneo</h1>
+      <p className="mt-4 text-lg text-noche-200">Revisa tu conexión e inténtalo de nuevo.</p>
+      <div className="mt-8 flex flex-wrap justify-center gap-3">
+        <button type="button" onClick={onReintentar} disabled={reintentando} className="btn btn-aji escalon">
+          {reintentando ? "Reintentando..." : "Reintentar"}
+        </button>
+        <Link to="/torneos" className="btn btn-borde escalon">Ver torneos</Link>
+      </div>
+    </main>
+  )
+}
+
+export default TorneoPage

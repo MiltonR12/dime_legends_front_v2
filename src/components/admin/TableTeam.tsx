@@ -271,7 +271,7 @@ function TableTeam({ data = [], id }: Props) {
                     ))}
                   </TableRow>
                   <TableRow>
-                    <TableCell className="hover:bg-[#1F2937] px-4 py-0" colSpan={columns.length} >
+                    <TableCell className="hover:bg-[#122F37] px-4 py-0" colSpan={columns.length} >
                       <Accordion type="single" collapsible value={showPlayers} >
                         <AccordionItem className="border-none" value={row.original._id} >
                           <AccordionContent>

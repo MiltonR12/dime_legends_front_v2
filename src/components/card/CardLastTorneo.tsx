@@ -13,7 +13,7 @@ function CardLastTorneo({ date, description, image, title, game }: Props) {
       <div className="relative" >
         <img src={image} alt={title} className="w-full h-[250px] object-cover" />
       </div>
-      <div className="flex items-center gap-5 p-3 bg-[#2B0C52]" >
+      <div className="flex items-center gap-5 p-3 bg-noche-800" >
 
         <div className="p-3 border-2 border-white/60 rounded-3xl" >
           <div className="flex flex-col text-center items-center" >

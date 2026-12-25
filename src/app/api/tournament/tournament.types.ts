@@ -1,12 +1,16 @@
 export interface ListTournament {
   _id: string
-  createdBy: CreatedBy
+  createdBy: CreatedBy | null
   name: string
   dateStart: string
   game: string
   image: string
   modality: string[]
-  payment: Payment
+  config?: {
+    maxTeams?: number | null
+    registrationEnd?: string | null
+  }
+  payment: Payment | null
   teamsCount: number
   phase?: "inscription" | "running" | "finished"
 }
@@ -14,6 +18,7 @@ export interface ListTournament {
 interface CreatedBy {
   firstName: string
   lastName: string
+  avatar?: string | null
 }
 
 export interface Tournament {

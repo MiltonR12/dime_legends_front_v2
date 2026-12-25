@@ -39,7 +39,7 @@ const AvatarFallback = React.forwardRef<
   <AvatarPrimitive.Fallback
     ref={ref}
     className={cn(
-      "flex h-full w-full items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800",
+      "flex h-full w-full items-center justify-center rounded-full bg-noche-100 dark:bg-noche-800",
       className
     )}
     {...props}

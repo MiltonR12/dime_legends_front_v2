@@ -19,15 +19,15 @@ export function Steps({ currentStep, totalSteps, labels, className }: StepsProps
                 currentStep > index + 1
                   ? "bg-green-500 text-white"
                   : currentStep === index + 1
-                    ? "bg-gradient-to-r from-purple-600 to-pink-600 text-white ring-4 ring-purple-500/20"
-                    : "bg-purple-900/50 text-purple-300",
+                    ? "bg-aji-600 text-white ring-4 ring-aji-500/20"
+                    : "bg-noche-900/50 text-noche-300",
               )}
             >
               {currentStep > index + 1 ? "✓" : index + 1}
             </div>
             {index < totalSteps - 1 && (
               <div className="w-full h-1 mx-2">
-                <div className={cn("h-full", currentStep > index + 1 ? "bg-green-500" : "bg-purple-900/50")} />
+                <div className={cn("h-full", currentStep > index + 1 ? "bg-green-500" : "bg-noche-900/50")} />
               </div>
             )}
           </div>
@@ -44,8 +44,8 @@ export function Steps({ currentStep, totalSteps, labels, className }: StepsProps
                 currentStep > index + 1
                   ? "text-green-400"
                   : currentStep === index + 1
-                    ? "text-purple-300"
-                    : "text-purple-500",
+                    ? "text-maiz-500"
+                    : "text-noche-300",
               )}
               style={{
                 width: `${100 / totalSteps}%`,

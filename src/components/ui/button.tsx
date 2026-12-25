@@ -5,23 +5,23 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 focus-visible:ring-offset-2 dark:ring-offset-slate-950 dark:focus-visible:ring-slate-300 cursor-pointer disabled:cursor-not-allowed",
+  "inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-noche-950 focus-visible:ring-offset-2 dark:ring-offset-noche-950 dark:focus-visible:ring-noche-300 cursor-pointer disabled:cursor-not-allowed",
   {
     variants: {
       variant: {
-        default: "bg-slate-900 text-slate-50 hover:bg-slate-900/90 dark:bg-slate-50 dark:text-slate-900 dark:hover:bg-slate-50/90",
+        default: "bg-noche-900 text-noche-50 hover:bg-noche-900/90 dark:bg-noche-50 dark:text-noche-900 dark:hover:bg-noche-50/90",
         destructive:
-          "bg-red-500 text-slate-50 hover:bg-red-500/90 dark:bg-red-900 dark:text-slate-50 dark:hover:bg-red-900/90",
+          "bg-red-500 text-noche-50 hover:bg-red-500/90 dark:bg-red-900 dark:text-noche-50 dark:hover:bg-red-900/90",
         outline:
           "border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground",
         secondary:
-          "bg-slate-100 text-slate-900 hover:bg-slate-100/80 dark:bg-slate-800 dark:text-slate-50 dark:hover:bg-slate-800/80",
-        ghost: "hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-50",
-        link: "text-slate-900 underline-offset-4 hover:underline dark:text-slate-50",
-        form: "bg-primary text-slate-50 hover:bg-primary/70 dark:bg-primary dark:hover:bg-primary/70",
-        orange: "bg-secondary text-slate-50 hover:bg-secondary/70 dark:bg-secondary dark:hover:bg-secondary/70",
-        green: "bg-tertiary text-slate-50 hover:bg-tertiary/70 dark:bg-tertiary dark:hover:bg-tertiary/70",
-        rose: "text-white bg-fuchsia-500 hover:bg-fuchsia-600 active:bg-fuchsia-700 disabled:bg-fuchsia-100 disabled:text-fuchsia-400",
+          "bg-noche-100 text-noche-900 hover:bg-noche-100/80 dark:bg-noche-800 dark:text-noche-50 dark:hover:bg-noche-800/80",
+        ghost: "hover:bg-noche-100 hover:text-noche-900 dark:hover:bg-noche-800 dark:hover:text-noche-50",
+        link: "text-noche-900 underline-offset-4 hover:underline dark:text-noche-50",
+        form: "bg-primary text-noche-50 hover:bg-primary/70 dark:bg-primary dark:hover:bg-primary/70",
+        orange: "bg-secondary text-noche-50 hover:bg-secondary/70 dark:bg-secondary dark:hover:bg-secondary/70",
+        green: "bg-tertiary text-noche-50 hover:bg-tertiary/70 dark:bg-tertiary dark:hover:bg-tertiary/70",
+        rose: "text-white bg-aji-500 hover:bg-aji-600 active:bg-noche-700 disabled:bg-noche-100 disabled:text-aji-400",
         redes: "text-white rounded-full border-2 hover:bg-rosePrimary/90",
       },
       size: {

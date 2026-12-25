@@ -1,41 +1,32 @@
 import { Team } from "@/app/api/team/team.types"
-import { FaRegTimesCircle } from "react-icons/fa";
-import { GrStatusGood } from "react-icons/gr";
-import { IoMdTime } from "react-icons/io";
-import { RiTeamFill } from "react-icons/ri";
-import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
+import { Link } from "react-router-dom"
+import { cn } from "@/lib/utils"
+import EscudoEquipo from "../torneo/EscudoEquipo"
 
 type Props = {
   team: Team
 }
 
+const ESTADOS: Record<string, { texto: string; color: string }> = {
+  inactive: { texto: "Inhabilitado", color: "text-aji-300" },
+  pending: { texto: "Pago en revisión", color: "text-maiz-500" },
+}
+
 function CardTeam({ team }: Props) {
+  const estado = ESTADOS[team.status] ?? { texto: "Confirmado", color: "text-noche-200" }
+  const jugadores = team.players?.length ?? 0
+
   return (
-    <div className="p-2 md:p-3 flex flex-col gap-3 items-center select-none" >
-
-      <Avatar className="mx-auto rounded-full overflow-hidden w-10 h-10 md:h-20 md:w-20" >
-        <AvatarImage src={team.image || ''} className="h-full object-cover" />
-        <AvatarFallback>
-          <RiTeamFill className="w-10 h-10 md:h-20 md:w-20 bg-info rounded-full text-oscuro p-2" />
-        </AvatarFallback>
-      </Avatar>
-
-      <h3 className="line-clamp-1 truncate w-36 text-xl font-semibold text-center" >
-        {team.name}
-      </h3>
-
-      {team.status === "inactive" ?
-        <span className="text-red-500 flex items-center gap-3 text-sm md:text-base">
-          <FaRegTimesCircle className="inline" /> <span> Inabilitado </span>
-        </span>
-        : team.status === "pending" ?
-          <span className="text-yellow-300 flex items-center gap-3 text-sm md:text-base">
-            <IoMdTime className="inline" /> <span>Procesando pago</span>
-          </span>
-          : <span className="text-green-500 flex items-center gap-3 text-sm md:text-base">
-            <GrStatusGood className="inline" /> <span>Habilitado</span>
-          </span>}
-    </div>
+    <Link to={`/equipo/${team._id}`} className="foco escalon group flex h-full items-center gap-4 bg-noche-800 p-4 transition-colors duration-150 hover:bg-noche-700">
+      <EscudoEquipo nombre={team.name} imagen={team.image} className="h-16 w-16 text-3xl transition-transform duration-200 group-hover:-rotate-6 group-hover:scale-105" />
+      <div className="min-w-0">
+        <h3 className="truncate font-display text-2xl font-extrabold uppercase leading-tight">{team.name}</h3>
+        <p className="truncate text-noche-200">
+          {jugadores} {jugadores === 1 ? "jugador" : "jugadores"}
+        </p>
+        <p className={cn("text-sm font-semibold", estado.color)}>{estado.texto}</p>
+      </div>
+    </Link>
   )
 }
 

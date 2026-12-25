@@ -19,12 +19,12 @@ function FormatCard({ icon, title, description, delay = 0 }: Props) {
     >
       <motion.div
         whileHover={{ scale: 1.1 }}
-        className="bg-gradient-to-br from-purple-600 to-pink-600 rounded-full p-6 mb-6 group-hover:shadow-[0_0_20px_rgba(168,85,247,0.6)] transition-all duration-300"
+        className="bg-aji-600 rounded-full p-6 mb-6 group-hover:shadow-[0_0_20px_rgba(255,81,39,0.6)] transition-all duration-300"
       >
         {icon}
       </motion.div>
       <h3 className="text-2xl font-bold text-white mb-3">{title}</h3>
-      <p className="text-purple-300 max-w-[250px]">{description}</p>
+      <p className="text-noche-300 max-w-[250px]">{description}</p>
     </motion.div>
   )
 }

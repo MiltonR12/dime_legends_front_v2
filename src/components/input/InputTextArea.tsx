@@ -16,8 +16,8 @@ type Props = {
 function InputTextArea({ label, name, placeholder, required, className, labelClassName, disabled, variant = "default" }: Props) {
 
   const variantClasses = {
-    default: "bg-blue-950/50 rounded-lg",
-    outline: "bg-transparent text-white border-b border-gray-300 focus:ring-gray-500 border-opacity-80 border-dashed"
+    default: "bg-noche-800/50 rounded-lg",
+    outline: "bg-transparent text-white border-b border-noche-300 focus:ring-noche-500 border-opacity-80 border-dashed"
   }
 
   return (

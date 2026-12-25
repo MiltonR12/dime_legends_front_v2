@@ -1,139 +1,92 @@
 import type { ListTournament } from "@/app/api/tournament/tournament.types"
-import { ListaGamesImage } from "@/payments/games"
+import { ArrowRight } from "lucide-react"
 import { Link } from "react-router-dom"
-import Image from "../ui/Image"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Calendar, Users, Trophy, Gamepad2, Clock, Star, Flame, Zap, ArrowRight } from "lucide-react"
+import { cn } from "@/lib/utils"
+import {
+  COLOR_ESTADO,
+  ETIQUETA_ESTADO,
+  cuposMaximos,
+  estadoTorneo,
+  focoPortada,
+  inscripcionAbierta,
+  partesFecha,
+  portadaTorneo,
+} from "@/lib/torneo"
+import Inclinada from "../motion/Inclinada"
+import Banderin from "../torneo/Banderin"
+import Cupos from "../torneo/Cupos"
 
 type Props = {
   torneo: ListTournament
 }
 
+/** Poster del torneo: arte completo, precio colgado del borde y pie que se rellena al apuntarla. */
 function CardTorneo({ torneo }: Props) {
-
-  const date = new Date(torneo.dateStart)
-  const game = ListaGamesImage.find((game) => game.name === torneo.game)
-
-  const today = new Date()
-  const daysUntil = Math.ceil((date.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
-  const isUpcoming = daysUntil > 0
-  const isToday = daysUntil === 0
+  const estado = estadoTorneo(torneo)
+  const jugado = estado === "finalizado"
+  const abierta = !jugado && inscripcionAbierta(torneo)
+  const { dia, mes, hora } = partesFecha(torneo.dateStart)
 
   return (
-    <article className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900/90 to-purple-900/50 backdrop-blur-sm border border-purple-700/30 shadow-[0_8px_32px_rgba(168,85,247,0.15)] hover:shadow-[0_20px_40px_rgba(168,85,247,0.3)] transition-all duration-500">
+    <Inclinada>
+      <article className="group relative h-full [transform-style:preserve-3d]">
+        {/* El recorte va en esta capa para que el banderin pueda sobresalir */}
+        <div className="escalon escalon-lg relative flex h-full min-h-[33rem] flex-col justify-end bg-noche-800">
+          <img
+            src={portadaTorneo(torneo)}
+            alt=""
+            loading="lazy"
+            style={{ objectPosition: focoPortada(torneo) }}
+            className={cn(
+              "absolute inset-x-0 top-0 h-[78%] w-full object-cover transition duration-700 ease-out group-hover:scale-110",
+              jugado && "saturate-[0.6] group-hover:saturate-100",
+            )}
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-noche-800 from-30% via-noche-800/75 via-50% to-transparent to-[88%]" />
 
-      <div className="relative h-48 md:h-56 overflow-hidden">
-        <img
-          src={torneo.image || "/placeholder.svg"}
-          alt={torneo.name}
-          className="w-full h-full object-cover"
-        />
+          <span className={cn("escalon escalon-sm absolute right-5 top-5 flex items-center gap-2 px-3 py-2 text-sm font-bold", estado === "abierto" ? "bg-noche-950 text-sal" : COLOR_ESTADO[estado])}>
+            {(abierta || estado === "hoy") && <span aria-hidden className={cn("h-2 w-2 animate-cargando lg:max-xl:hidden", estado === "abierto" ? "bg-maiz-500" : "bg-noche-950")} />}
+            {ETIQUETA_ESTADO[estado]}
+          </span>
 
-        <div className="absolute top-4 left-4">
-          <Badge className="bg-gradient-to-r from-purple-600 to-pink-600 text-white border-none shadow-lg">
-            <Gamepad2 className="h-3 w-3 mr-1" />
-            {torneo.game}
-          </Badge>
-        </div>
+          <div className="relative px-6 pb-8">
+            <p className="flex items-end gap-3 font-marcador leading-[0.75] text-sal transition-transform duration-300 ease-out group-hover:-translate-y-1.5">
+              <span className="text-[7rem]">{dia}</span>
+              <span className="flex flex-col gap-2.5">
+                <span className="text-4xl leading-[0.75] text-maiz-500">{mes}</span>
+                <span className="text-3xl leading-[0.75]">{hora}</span>
+              </span>
+            </p>
 
-        <div className="absolute top-4 right-4">
-          {isToday ? (
-            <Badge className="bg-gradient-to-r from-red-500 to-orange-500 text-white border-none shadow-lg animate-pulse">
-              <Flame className="h-3 w-3 mr-1" />
-              ¡HOY!
-            </Badge>
-          ) : isUpcoming ? (
-            <Badge className="bg-gradient-to-r from-green-500 to-emerald-500 text-white border-none shadow-lg">
-              <Clock className="h-3 w-3 mr-1" />
-              {daysUntil} día{daysUntil !== 1 ? "s" : ""}
-            </Badge>
-          ) : (
-            <Badge className="bg-gradient-to-r from-gray-500 to-gray-600 text-white border-none shadow-lg">
-              Finalizado
-            </Badge>
-          )}
-        </div>
-
-        <div className="absolute bottom-4 right-4">
-          <div className="p-1 rounded-full bg-gradient-to-r from-purple-600 to-pink-600 shadow-lg">
-            <Image
-              src={game?.image || "/placeholder.svg"}
-              alt={game?.name}
-              className="w-12 h-12 rounded-full object-cover border-2 border-white/20"
-            />
-          </div>
-        </div>
-      </div>
-
-      <div className="p-6 space-y-4">
-        {/* Date and Title */}
-        <div className="flex items-start gap-4">
-          <div className="flex-shrink-0 p-3 rounded-xl bg-gradient-to-br from-purple-600/20 to-pink-600/20 border border-purple-500/30">
-            <div className="text-center">
-              <p className="text-xs font-medium text-purple-300 uppercase tracking-wide">
-                {date.toLocaleString("es-ES", { month: "short" })}
-              </p>
-              <p className="text-xl font-bold text-white">{date.getDate()}</p>
-            </div>
-          </div>
-
-          <div className="flex-1 min-w-0">
-            <h3 className="text-xl md:text-2xl font-bold text-white line-clamp-2 group-hover:text-transparent group-hover:bg-clip-text group-hover:bg-gradient-to-r group-hover:from-purple-400 group-hover:to-pink-400 transition-all duration-300">
+            <h3 className="titular mt-4 line-clamp-3 pb-[0.06em] pt-[0.16em] text-[clamp(2.25rem,3.1vw,2.75rem)] transition-colors duration-150 [overflow-wrap:anywhere] group-hover:text-maiz-500">
               {torneo.name}
             </h3>
-
-            <div className="flex items-center gap-2 mt-2">
-              <Calendar className="h-4 w-4 text-purple-400" />
-              <span className="text-sm text-purple-300">
-                {date.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Stats */}
-        <div className="grid grid-cols-2 gap-3">
-          <div className="flex items-center gap-2 p-3 rounded-lg bg-gradient-to-r from-blue-900/30 to-blue-800/20 border border-blue-700/30">
-            <Users className="h-4 w-4 text-blue-400" />
-            <div>
-              <p className="text-sm text-blue-300">Equipos</p>
-              <p className="font-bold text-white">{torneo.teamsCount || 0}/50</p>
-            </div>
+            <p className="mt-2 text-lg text-noche-100">{torneo.game}</p>
+            <Cupos equipos={torneo.teamsCount || 0} maximo={cuposMaximos(torneo)} className="mt-5" />
           </div>
 
-          <div className="flex items-center gap-2 p-3 rounded-lg bg-gradient-to-r from-green-900/30 to-green-800/20 border border-green-700/30">
-            <Trophy className="h-4 w-4 text-green-400" />
-            <div>
-              <p className="text-sm text-green-300">Premio</p>
-              <p className="font-bold text-white">{torneo.payment ? `${torneo.payment.account} Bs` : "Gratis"}</p>
-            </div>
-          </div>
-        </div>
-
-        {/* Action Button */}
-        <div className="pt-2">
-          <Button
-            asChild
-            className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white border-none shadow-lg hover:shadow-xl transition-all duration-300 group/btn"
+          <div
+            aria-hidden
+            className={cn(
+              "relleno relative flex items-center justify-between px-6 pb-5 pt-4 font-display text-2xl font-extrabold uppercase leading-none tracking-wide transition-colors duration-200",
+              abierta ? "relleno-maiz bg-aji-500 text-noche-950" : "bg-noche-700 text-sal group-hover:text-noche-950",
+            )}
           >
-            <Link to={`/torneo/${torneo._id}`} className="flex items-center justify-center gap-2">
-              <Star className="h-4 w-4" />
-              <span>{torneo.phase === "running" ? "Ver torneo" : "Inscribirse"}</span>
-              <ArrowRight className="h-4 w-4 transition-transform group-hover/btn:translate-x-1" />
-            </Link>
-          </Button>
+            <span className={cn("greca greca-sm relleno absolute inset-x-0 -top-3", abierta ? "relleno-maiz text-aji-500" : "text-noche-700")} />
+            {abierta ? "Inscribirme" : "Ver torneo"}
+            <ArrowRight className="h-7 w-7 transition-transform duration-200 group-hover:translate-x-1.5" />
+          </div>
+
+          <Link
+            to={`/torneo/${torneo._id}`}
+            aria-label={torneo.name}
+            className="absolute inset-0 z-10 focus-visible:outline focus-visible:outline-[3px] focus-visible:-outline-offset-[12px] focus-visible:outline-sal"
+          />
         </div>
 
-        {/* Additional Info */}
-        <div className="flex items-center justify-between text-xs text-purple-300 pt-2 border-t border-purple-800/30">
-          <div className="flex items-center gap-1">
-            <Zap className="h-3 w-3" />
-            <span>Plataforma: {torneo.game}</span>
-          </div>
-        </div>
-      </div>
-    </article>
+        <Banderin torneo={torneo} className="left-6" />
+      </article>
+    </Inclinada>
   )
 }
 

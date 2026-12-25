@@ -24,7 +24,7 @@ function UploadBanner({ name }: Props) {
 
   return (
     <div {...getRootProps()}
-      className='p-5 bg-blue-950/70 float-start items-center justify-center' >
+      className='p-5 bg-noche-800/70 float-start items-center justify-center' >
       <input {...getInputProps()} />
 
       {

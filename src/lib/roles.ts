@@ -39,3 +39,9 @@ export const pageReview = (user?: User | null): PageReview | null => {
   if (!user?.page) return null;
   return isOrganizer(user) ? "approved" : "pending";
 };
+
+/** A donde lleva "Crear torneo": quien todavia no es organizador primero pide su pagina. */
+export const createTournamentPath = (user?: User | null) => {
+  if (!user) return "/register";
+  return isOrganizer(user) ? "/admin/torneo/create" : "/admin/organizador";
+};

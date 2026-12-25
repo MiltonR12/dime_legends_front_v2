@@ -1,70 +1,62 @@
 import { Link, useParams } from "react-router-dom"
 import { usePublicTeam } from "@/hooks/team"
-import { Button } from "@/components/ui/button"
 import { usePageTitle } from "@/lib/pageTitle"
-
-const PHASE_LABEL: Record<string, string> = {
-  inscription: "Inscripción",
-  running: "En curso",
-  finished: "Finalizado",
-}
+import LoadingTournament from "@/components/loader/LoadingTournament"
+import Aparece from "@/components/motion/Aparece"
+import Titular from "@/components/motion/Titular"
+import EscudoEquipo from "@/components/torneo/EscudoEquipo"
+import FilaTorneo from "@/components/torneo/FilaTorneo"
 
 function TeamPublicPage() {
   const { id } = useParams()
-  const { data: team, isLoading, isError } = usePublicTeam(id)
-  usePageTitle(team?.name)
+  const { data: equipo, isLoading } = usePublicTeam(id)
+  usePageTitle(equipo?.name)
 
-  if (isLoading) {
-    return <main className="min-h-screen bg-black px-4 py-24 text-center text-purple-300">Cargando equipo...</main>
-  }
-
-  if (isError || !team) {
+  if (isLoading) return <LoadingTournament />
+  if (!equipo) {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center bg-black px-4 text-center">
-        <h1 className="text-3xl font-bold text-white">Equipo no encontrado</h1>
-        <Button asChild className="mt-6 bg-purple-600 text-white hover:bg-purple-700">
-          <Link to="/torneos">Ver torneos</Link>
-        </Button>
+      <main className="flex min-h-screen flex-col items-center justify-center bg-noche-950 px-4 text-center">
+        <h1 className="titular text-6xl">No encontramos ese equipo</h1>
+        <Link to="/torneos" className="btn btn-aji escalon mt-8">Ver torneos</Link>
       </main>
     )
   }
 
   return (
-    <main className="min-h-screen bg-gradient-to-b from-purple-950 to-black px-4 py-16 text-white">
-      <div className="mx-auto flex max-w-2xl flex-col items-center gap-6 text-center">
-        {team.image ? (
-          <img src={team.image} alt="" className="h-28 w-28 rounded-full border border-purple-700 object-cover" />
-        ) : (
-          <div className="flex h-28 w-28 items-center justify-center rounded-full border border-purple-700 text-2xl">
-            {team.name.slice(0, 1)}
+    <main className="min-h-screen overflow-x-clip bg-noche-950 pb-24">
+      <header className="bg-noche-900 pt-32">
+        <div className="mx-auto flex max-w-[1320px] flex-col gap-6 px-4 pb-14 sm:flex-row sm:items-end sm:gap-10 sm:px-6">
+          <EscudoEquipo nombre={equipo.name} imagen={equipo.image} className="h-36 w-36 shrink-0 bg-noche-800 text-7xl sm:h-48 sm:w-48" />
+          <div className="min-w-0">
+            <Titular as="h1" lineas={[equipo.name]} className="text-[clamp(3.5rem,10vw,8rem)]" />
+            <p className="mt-2 text-xl text-noche-100">Capitán: {equipo.captain}</p>
           </div>
-        )}
-        <div>
-          <h1 className="text-3xl font-semibold">{team.name}</h1>
-          <p className="mt-1 text-purple-300">Capitán: {team.captain}</p>
         </div>
-        <ul className="flex flex-wrap justify-center gap-2">
-          {team.players.map((player) => (
-            <li key={player} className="rounded-full border border-purple-800 px-3 py-1 text-sm text-purple-200">
-              {player}
-            </li>
-          ))}
-        </ul>
-        <section className="w-full text-left">
-          <h2 className="mb-3 text-lg font-medium">Torneos</h2>
-          {team.tournaments.length === 0 ? (
-            <p className="text-sm text-purple-300">Todavía no tiene torneos aceptados.</p>
-          ) : (
-            <ul className="divide-y divide-purple-900 rounded-lg border border-purple-800">
-              {team.tournaments.map((item) => (
-                <li key={item._id}>
-                  <Link to={`/torneo/${item._id}`} className="flex items-center justify-between px-4 py-3 hover:bg-purple-900/40">
-                    <span>{item.name}</span>
-                    <span className="text-sm text-purple-300">{PHASE_LABEL[item.phase ?? "inscription"]}</span>
-                  </Link>
-                </li>
-              ))}
+      </header>
+
+      <div className="relative mx-auto grid max-w-[1320px] gap-12 px-4 pt-14 sm:px-6 lg:grid-cols-[1fr_1.7fr]">
+        <section>
+          <h2 className="titular text-4xl">Jugadores</h2>
+          <ol className="mt-5 space-y-1">
+            {equipo.players.map((jugador, i) => (
+              <li key={`${jugador}-${i}`}>
+                <Aparece desde="izquierda" retraso={Math.min(i, 8) * 0.05} className="flex items-center gap-4 bg-noche-900 px-4 py-3 text-lg">
+                  <span aria-hidden className="w-6 font-marcador text-3xl leading-none text-maiz-500">{i + 1}</span>
+                  <span className="min-w-0 break-words font-semibold">{jugador}</span>
+                </Aparece>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section>
+          <h2 className="titular text-4xl">Sus torneos</h2>
+          {equipo.tournaments.length ? (
+            <ul className="mt-5 space-y-3">
+              {equipo.tournaments.map((torneo) => <li key={torneo._id}><FilaTorneo torneo={torneo} /></li>)}
             </ul>
+          ) : (
+            <p className="mt-5 text-lg text-noche-200">Todavía no tiene torneos confirmados.</p>
           )}
         </section>
       </div>

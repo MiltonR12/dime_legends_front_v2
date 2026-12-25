@@ -5,7 +5,6 @@ import { loginValidation } from "@/lib/validations"
 import { GoogleLogin } from "@react-oauth/google"
 import { CustomToast } from "@/lib/handleToast"
 import { returnPath } from "@/lib/returnPath"
-import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { Mail, Lock, Loader2 } from "lucide-react"
 import CustomInput from "./CustomInput"
@@ -42,28 +41,23 @@ function LoginForm() {
               type="email"
               placeholder="ejemplo@correo.com"
               variant="outline"
-              icon={<Mail className=" h-5 w-5 text-purple-400" />}
+              icon={<Mail className=" h-5 w-5 text-aji-400" />}
             />
 
             <CustomInput
               label="Contraseña"
               name="password"
+              type="password"
               placeholder="••••••••"
               variant="outline"
-              icon={<Lock className="h-5 w-5 text-purple-400" />}
+              icon={<Lock className="h-5 w-5 text-aji-400" />}
             />
-
-            <div className="flex justify-end">
-              <Link to="/forgot-password" className="text-sm text-purple-400 hover:text-purple-300 transition-colors">
-                ¿Olvidaste tu contraseña?
-              </Link>
-            </div>
           </div>
 
-          <Button
+          <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full py-6 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 rounded-xl text-lg font-medium transition-all duration-300 hover:shadow-[0_0_15px_rgba(168,85,247,0.5)]"
+            className="btn btn-aji escalon w-full"
           >
             {isSubmitting ? (
               <span className="flex items-center gap-2">
@@ -72,11 +66,11 @@ function LoginForm() {
             ) : (
               "Iniciar sesión"
             )}
-          </Button>
+          </button>
 
           <div className="relative my-2">
-            <Separator className="bg-purple-700/30" />
-            <span className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-purple-900 px-2 text-purple-300 text-sm">
+            <Separator className="bg-noche-700/30" />
+            <span className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-noche-950 px-3 text-noche-200">
               O continúa con
             </span>
           </div>
@@ -106,11 +100,11 @@ function LoginForm() {
           </div>
 
           <div className="text-center mt-4">
-            <p className="text-purple-300">
+            <p className="text-noche-300">
               ¿No tienes cuenta?{" "}
               <Link
                 to={searchParams.get("next") ? `/register?next=${encodeURIComponent(searchParams.get("next") || "")}` : "/register"}
-                className="font-semibold text-white hover:text-purple-300 transition-colors underline decoration-purple-500 underline-offset-2"
+                className="font-semibold text-maiz-500 underline underline-offset-4 hover:text-sal"
               >
                 Regístrate
               </Link>

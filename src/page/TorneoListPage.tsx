@@ -1,207 +1,141 @@
-import { useTournaments } from "@/hooks/tournament"
+import { useMemo } from "react"
+import { useSearchParams } from "react-router-dom"
+import { AnimatePresence, motion } from "framer-motion"
 import type { ListTournament } from "@/app/api/tournament/tournament.types"
+import { useTournaments } from "@/hooks/tournament"
+import { estadoTorneo, inscripcionAbierta, ordenarTorneos } from "@/lib/torneo"
 import CardTorneo from "@/components/card/CardTorneo"
-import { useState } from "react"
-import torneos_fondo from "@/assets/imgs/fondo/torneos.jpg"
 import CardTorneoSkeleton from "@/components/skeleton/CardTorneoSkeleton"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Input } from "@/components/ui/input"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Trophy, Search, Filter, Calendar, Gamepad2, Flame } from "lucide-react"
+import { Buscador, Desde, Selector } from "@/components/torneo/Filtros"
+import HeroTorneos from "@/components/torneo/HeroTorneos"
 
-const NO_TOURNAMENTS: ListTournament[] = []
+const TODOS = "todos"
+
+const ESTADOS = [
+  { valor: TODOS, texto: "Todos" },
+  { valor: "abiertos", texto: "Abiertos" },
+  { valor: "curso", texto: "En curso" },
+]
+
+const COSTOS = [
+  { valor: TODOS, texto: "Cualquier costo" },
+  { valor: "gratis", texto: "Gratis" },
+  { valor: "pago", texto: "De pago" },
+]
+
+const sinTildes = (texto: string) => texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+
+const SIN_TORNEOS: ListTournament[] = []
 
 function TorneoListPage() {
-  const { data: listTournaments = NO_TOURNAMENTS, isLoading } = useTournaments()
-  const [searchTerm, setSearchTerm] = useState("")
-  const [gameFilter, setGameFilter] = useState("all")
-  const [statusFilter, setStatusFilter] = useState("all")
-  const [fromDate, setFromDate] = useState("")
-  const [phaseFilter, setPhaseFilter] = useState("all")
+  const { data: listTournaments = SIN_TORNEOS, isLoading: cargando } = useTournaments()
 
-  // Filter tournaments based on search and filters
-  const filteredTournaments = listTournaments.filter((tournament) => {
-    const matchesSearch = tournament.name.toLowerCase().includes(searchTerm.toLowerCase())
-    const matchesGame = gameFilter === "all" || tournament.game === gameFilter
-    const matchesStatus =
-      statusFilter === "all" ||
-      (statusFilter === "free" && !tournament.payment) ||
-      (statusFilter === "paid" && tournament.payment)
-    const matchesDate = !fromDate || new Date(tournament.dateStart) >= new Date(`${fromDate}T00:00:00`)
-    const matchesPhase = phaseFilter === "all" || (tournament.phase ?? "inscription") === phaseFilter
+  // Los filtros viven en la URL: se pueden compartir y sobreviven a recargar
+  const [parametros, setParametros] = useSearchParams()
+  const busqueda = parametros.get("q") ?? ""
+  const juego = parametros.get("juego") ?? TODOS
+  const estado = parametros.get("estado") ?? TODOS
+  const costo = parametros.get("costo") ?? TODOS
+  const desde = parametros.get("desde") ?? ""
 
-    return matchesSearch && matchesGame && matchesStatus && matchesDate && matchesPhase
-  })
+  const filtrar = (clave: string, valor: string) =>
+    setParametros(
+      (previos) => {
+        const nuevos = new URLSearchParams(previos)
+        if (!valor || valor === TODOS) nuevos.delete(clave)
+        else nuevos.set(clave, valor)
+        return nuevos
+      },
+      { replace: true },
+    )
 
-  const uniqueGames = [...new Set(listTournaments.map((t) => t.game))]
+  const torneos = useMemo(() => ordenarTorneos(listTournaments), [listTournaments])
+  const juegos = useMemo(
+    () => [
+      { valor: TODOS, texto: "Todos los juegos" },
+      ...[...new Set(torneos.map((t) => t.game))].sort().map((g) => ({ valor: g, texto: g })),
+    ],
+    [torneos],
+  )
+
+  const visibles = torneos.filter(
+    (torneo) =>
+      sinTildes(torneo.name).includes(sinTildes(busqueda.trim())) &&
+      (!desde || new Date(torneo.dateStart) >= new Date(`${desde}T00:00:00`)) &&
+      (juego === TODOS || torneo.game === juego) &&
+      (estado === TODOS || (estado === "abiertos" ? inscripcionAbierta(torneo) : estadoTorneo(torneo) === "curso")) &&
+      (costo === TODOS || (costo === "gratis") === !torneo.payment?.amount),
+  )
+
+  const conFiltros = Boolean(busqueda || desde) || [juego, estado, costo].some((f) => f !== TODOS)
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-purple-950 via-slate-900 to-black pb-10">
-      <div className="relative h-[60vh] overflow-hidden flex items-center justify-center">
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-purple-900/40 to-black z-10"></div>
-        <img src={torneos_fondo} alt="torneos" className="w-full h-full absolute object-cover" />
+    <main className="min-h-screen overflow-x-clip bg-noche-950">
+      <HeroTorneos torneos={torneos} />
 
-        <div className="relative z-20 text-center">
-          <div className="flex items-center justify-center gap-3 mb-4">
-            <div className="p-3 rounded-full bg-gradient-to-r from-purple-600 to-pink-600 shadow-[0_0_20px_rgba(168,85,247,0.5)]">
-              <Trophy className="h-8 w-8 text-white" />
-            </div>
-            <Badge className="bg-gradient-to-r from-purple-600 to-pink-600 text-white px-4 py-2 text-lg">
-              Plataforma de torneos
-            </Badge>
+      <section id="lista" aria-label="Filtros" className="relative z-10 scroll-mt-4 bg-noche-900">
+        <div className="mx-auto max-w-[1320px] space-y-3 px-4 py-6 sm:px-6">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+            <Buscador valor={busqueda} onCambio={(v) => filtrar("q", v)} />
+            <Desde valor={desde} onCambio={(v) => filtrar("desde", v)} />
+            <Selector titulo="Estado" opciones={ESTADOS} valor={estado} onCambio={(v) => filtrar("estado", v)} />
+            <Selector titulo="Costo" opciones={COSTOS} valor={costo} onCambio={(v) => filtrar("costo", v)} />
           </div>
-
-          <h1 className="text-5xl md:text-7xl font-bold text-white mb-4 bg-clip-text text-transparent bg-gradient-to-r from-purple-400 via-pink-500 to-purple-600">
-            TORNEOS
-          </h1>
-
-          <p className="text-xl md:text-2xl text-purple-200 max-w-2xl mx-auto">
-            Únete a la competencia más emocionante y demuestra tus habilidades
-          </p>
-        </div>
-      </div>
-
-      <div className="container mx-auto px-4 pt-4 relative z-30">
-        <div className="bg-gradient-to-r from-purple-900/30 to-pink-900/30 backdrop-blur-sm border border-purple-700/50 rounded-2xl p-6 mb-8">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="p-2 rounded-lg bg-gradient-to-r from-purple-600 to-pink-600">
-              <Filter className="h-5 w-5 text-white" />
-            </div>
-            <h2 className="text-2xl font-bold text-white">Filtros y Búsqueda</h2>
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-3 xl:grid-cols-6">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-purple-400" />
-              <Input
-                placeholder="Buscar torneos..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10 bg-slate-900/50 border-purple-700/50 text-white placeholder:text-purple-300"
-              />
-            </div>
-
-            <Select value={gameFilter} onValueChange={setGameFilter}>
-              <SelectTrigger className="bg-slate-900/50 border-purple-700/50 text-white">
-                <Gamepad2 className="h-4 w-4 mr-2 text-purple-400" />
-                <SelectValue placeholder="Todos los juegos" />
-              </SelectTrigger>
-              <SelectContent className="bg-slate-900 border-purple-700">
-                <SelectItem value="all" className="text-white">
-                  Todos los juegos
-                </SelectItem>
-                {uniqueGames.map((game) => (
-                  <SelectItem key={game} value={game} className="text-white">
-                    {game}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            <Input
-              type="date"
-              value={fromDate}
-              onChange={(event) => setFromDate(event.target.value)}
-              aria-label="Desde"
-              className="bg-slate-900/50 border-purple-700/50 text-white"
-            />
-
-            <Select value={phaseFilter} onValueChange={setPhaseFilter}>
-              <SelectTrigger className="bg-slate-900/50 border-purple-700/50 text-white">
-                <SelectValue placeholder="Fase" />
-              </SelectTrigger>
-              <SelectContent className="bg-slate-900 border-purple-700">
-                <SelectItem value="all" className="text-white">Todas las fases</SelectItem>
-                <SelectItem value="inscription" className="text-white">Inscripción abierta</SelectItem>
-                <SelectItem value="running" className="text-white">En curso</SelectItem>
-              </SelectContent>
-            </Select>
-
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="bg-slate-900/50 border-purple-700/50 text-white">
-                <Trophy className="h-4 w-4 mr-2 text-purple-400" />
-                <SelectValue placeholder="Todos los estados" />
-              </SelectTrigger>
-              <SelectContent className="bg-slate-900 border-purple-700">
-                <SelectItem value="all" className="text-white">
-                  Todos
-                </SelectItem>
-                <SelectItem value="free" className="text-white">
-                  Gratuitos
-                </SelectItem>
-                <SelectItem value="paid" className="text-white">
-                  De pago
-                </SelectItem>
-              </SelectContent>
-            </Select>
-
-            <Button
-              onClick={() => {
-                setSearchTerm("")
-                setGameFilter("all")
-                setStatusFilter("all")
-                setFromDate("")
-                setPhaseFilter("all")
-              }}
-              variant="outline"
-              className="border-purple-700 text-purple-300 hover:bg-purple-900/30"
-            >
-              Limpiar filtros
-            </Button>
-          </div>
-        </div>
-
-        {/* Tournament List Header */}
-        <div className="flex items-center justify-between mb-8">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-gradient-to-r from-purple-600 to-pink-600">
-              <Calendar className="h-6 w-6 text-white" />
-            </div>
-            <div>
-              <h2 className="text-3xl md:text-4xl font-bold text-white">Lista de Torneos</h2>
-              <p className="text-purple-300">
-                {filteredTournaments.length} torneo{filteredTournaments.length !== 1 ? "s" : ""} encontrado
-                {filteredTournaments.length !== 1 ? "s" : ""}
-              </p>
-            </div>
-          </div>
-
-          <Badge className="bg-gradient-to-r from-purple-600 to-pink-600 text-white px-4 py-2">
-            <Flame className="h-4 w-4 mr-2" />
-            ¡Nuevos torneos cada semana!
-          </Badge>
-        </div>
-
-        {/* Tournament Grid */}
-        <div className="grid sm:grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
-          {isLoading ? (
-            Array.from({ length: 6 }).map((_, i) => <CardTorneoSkeleton key={i} />)
-          ) : filteredTournaments.length > 0 ? (
-            filteredTournaments.map((torneo) => <CardTorneo key={torneo._id} torneo={torneo} />)
-          ) : (
-            <div className="col-span-full text-center py-20">
-              <div className="p-4 rounded-full bg-gradient-to-r from-purple-600 to-pink-600 w-20 h-20 mx-auto mb-4 flex items-center justify-center">
-                <Trophy className="h-10 w-10 text-white" />
-              </div>
-              <h3 className="text-2xl font-bold text-white mb-2">No se encontraron torneos</h3>
-              <p className="text-purple-300 mb-6">Intenta ajustar tus filtros de búsqueda</p>
-              <Button
-                onClick={() => {
-                  setSearchTerm("")
-                  setGameFilter("all")
-                  setStatusFilter("all")
-                  setFromDate("")
-                  setPhaseFilter("all")
-                }}
-                className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700"
-              >
-                Ver todos los torneos
-              </Button>
-            </div>
+          {juegos.length > 2 && (
+            <Selector titulo="Juego" opciones={juegos} valor={juego} onCambio={(v) => filtrar("juego", v)} className="border-t-2 border-noche-800 pt-3" />
           )}
         </div>
-      </div>
+      </section>
+
+      <section aria-label="Torneos" className="mx-auto max-w-[1320px] px-4 pb-24 pt-8 sm:px-6">
+        {!cargando && (
+          <p aria-live="polite" className="mb-9 text-lg text-noche-200">
+            {visibles.length} {visibles.length === 1 ? "torneo" : "torneos"}
+            {conFiltros && ` de ${torneos.length}`}
+          </p>
+        )}
+
+        <ul className="relative grid gap-x-6 gap-y-11 md:grid-cols-2 lg:grid-cols-3">
+          {cargando ? (
+            Array.from({ length: 6 }, (_, i) => <li key={i}><CardTorneoSkeleton /></li>)
+          ) : (
+            <AnimatePresence mode="popLayout">
+              {visibles.map((torneo, i) => (
+                <motion.li
+                  key={torneo._id}
+                  layout
+                  initial={{ opacity: 0, y: 48 }}
+                  animate={{ opacity: 1, y: 0, transition: { duration: 0.45, delay: Math.min(i, 5) * 0.06, ease: [0.16, 1, 0.3, 1] } }}
+                  exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.18 } }}
+                  transition={{ layout: { type: "spring", stiffness: 320, damping: 34 } }}
+                >
+                  <CardTorneo torneo={torneo} />
+                </motion.li>
+              ))}
+            </AnimatePresence>
+          )}
+        </ul>
+
+        {!cargando && visibles.length === 0 && (
+          <motion.div
+            className="escalon escalon-lg bg-noche-900 px-6 py-16 text-center"
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+          >
+            <h2 className="titular text-5xl">{torneos.length ? "Ninguno coincide" : "Aún no hay torneos"}</h2>
+            <p className="mx-auto mt-3 max-w-md text-lg text-noche-200">
+              {torneos.length
+                ? "Prueba con otro juego o quita algún filtro."
+                : "Únete al grupo de WhatsApp y te avisamos cuando salga la primera fecha."}
+            </p>
+            {torneos.length > 0 && (
+              <button type="button" onClick={() => setParametros({}, { replace: true })} className="btn btn-aji escalon mt-6">
+                Quitar filtros
+              </button>
+            )}
+          </motion.div>
+        )}
+      </section>
     </main>
   )
 }

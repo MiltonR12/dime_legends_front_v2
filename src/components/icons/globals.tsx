@@ -48,7 +48,7 @@ export const DownloadIcon = (props: PropsIcon) => {
 
 export const CircleIcon = ({ className, ...rest }: PropsDiv) => {
   return <div
-    className={cn("mt-1 min-w-4 h-4 rounded-full bg-gradient-to-r from-purple-500 to-pink-500", className)}
+    className={cn("mt-1 min-w-4 h-4 rounded-full bg-aji-500", className)}
     {...rest}
   />
 }

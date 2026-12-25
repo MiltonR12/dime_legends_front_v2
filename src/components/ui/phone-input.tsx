@@ -62,7 +62,7 @@ const InputComponent = React.forwardRef<
   React.ComponentProps<"input">
 >(({ className, ...props }, ref) => (
   <Input
-    className={cn("rounded-e-lg rounded-s-none", className)}
+    className={cn("h-12 rounded-none border-2 border-noche-700 bg-noche-900 px-4 text-lg text-sal placeholder:text-noche-400 focus:border-aji-500 md:text-lg", className)}
     {...props}
     ref={ref}
   />
@@ -89,7 +89,8 @@ const CountrySelect = ({
       <PopoverTrigger asChild>
         <Button
           type="button"
-          className="flex gap-1 rounded-s-lg border-r-0 px-5 focus:z-10"
+          aria-label="Elegir país"
+          className="h-12 gap-1 rounded-none border-2 border-r-0 border-noche-700 bg-noche-800 px-4 text-sal hover:bg-noche-700 focus:z-10"
           disabled={disabled}
         >
           <FlagComponent
@@ -107,11 +108,11 @@ const CountrySelect = ({
       <PopoverContent className="w-[300px] p-0">
         <Command className="flex flex-col gap-2">
           <CommandInput
-            className="bg-zinc-900 text-white"
-            placeholder="Search country..." />
-          <CommandList className="bg-zinc-900 text-white" >
+            className="bg-noche-900 text-white"
+            placeholder="Buscar país…" />
+          <CommandList className="bg-noche-900 text-white" >
             <ScrollArea className="h-72">
-              <CommandEmpty>No country found.</CommandEmpty>
+              <CommandEmpty>No encontramos ese país.</CommandEmpty>
               <CommandGroup>
                 {countryList.map(({ value, label }) =>
                   value ? (
@@ -145,7 +146,7 @@ const CountrySelectOption = ({
   onChange,
 }: CountrySelectOptionProps) => {
   return (
-    <CommandItem className="gap-2 data-[selected=true]:bg-zinc-700" onSelect={() => onChange(country)}>
+    <CommandItem className="gap-2 data-[selected=true]:bg-noche-700" onSelect={() => onChange(country)}>
       <FlagComponent country={country} countryName={countryName} />
       <span className="flex-1 text-white text-sm">{countryName}</span>
       <span className="text-sm text-white">{`+${RPNInput.getCountryCallingCode(country)}`}</span>

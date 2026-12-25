@@ -11,6 +11,7 @@ interface Props extends React.HtmlHTMLAttributes<HTMLInputElement> {
   placeholder?: string
   disabled?: boolean
   required?: boolean
+  autoComplete?: string
   variant?: "default" | "error" | "success" | "warning" | "outline" | "dark"
   icon?: React.ReactNode | null
 }
@@ -23,18 +24,18 @@ function CustomInput({
   required,
   type = "text",
   variant = "default",
-  icon = <Users className="h-4 w-4 text-purple-400" />,
+  icon = <Users className="h-4 w-4 text-aji-400" />,
   ...args
 }: Props) {
 
   const [isVisible, setIsVisible] = useState(false)
 
   const variantClasses = {
-    default: "bg-blue-950/50 rounded-lg border-blue-500 focus:ring-blue-500",
+    default: "bg-noche-800/50 rounded-lg border-noche-600 focus:ring-aji-500",
     error: "bg-red-50 border-red-500 focus:ring-red-500",
     success: "bg-green-50 border-green-500 focus:ring-green-500",
     warning: "bg-yellow-50 border-yellow-500 focus:ring-yellow-500",
-    outline: "bg-transparent text-white/80 border-b border-gray-300 focus:ring-gray-500 border-opacity-80 border-dashed",
+    outline: "min-h-12 border-2 border-noche-700 bg-noche-900 text-sal placeholder:text-noche-400 focus:border-aji-500",
     dark: "h-10 rounded-md border border-admin-border bg-admin-input text-sm text-admin-text placeholder:text-admin-muted focus:border-admin-accent"
   }
 
@@ -42,7 +43,7 @@ function CustomInput({
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
         {icon}
-        <label className={cn("font-medium text-white", variant === "dark" && "text-sm text-admin-text")}>
+        <label htmlFor={args.id ?? name} className={cn("font-medium text-white", variant === "dark" && "text-sm text-admin-text")}>
           {label}
           {required && <span className="text-red-500">*</span>}
         </label>
@@ -64,6 +65,7 @@ function CustomInput({
         {type === "password" && (
           <button
             type="button"
+            aria-label={isVisible ? "Ocultar contraseña" : "Mostrar contraseña"}
             onClick={() => setIsVisible(!isVisible)}
             className="absolute top-1/2 transform right-5 -translate-y-1/2"
           >

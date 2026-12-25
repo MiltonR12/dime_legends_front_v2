@@ -8,8 +8,8 @@ function ProtectLayout() {
 
   if (isLoading) {
     return (
-      <div role="status" aria-live="polite" className="flex min-h-screen items-center justify-center bg-black">
-        <div className="h-10 w-10 animate-spin rounded-full border-4 border-purple-500 border-t-transparent" />
+      <div role="status" aria-live="polite" className="flex min-h-screen items-center justify-center bg-noche-950">
+        <div className="h-10 w-10 animate-spin rounded-full border-4 border-aji-500 border-t-transparent" />
         <span className="sr-only">Cargando sesión</span>
       </div>
     )

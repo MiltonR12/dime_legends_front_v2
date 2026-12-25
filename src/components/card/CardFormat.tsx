@@ -10,7 +10,7 @@ type Props = {
 function CardFormat({ icon, title, description, className }: Props) {
   return (
     <div className={cn("flex flex-col items-center", className)} >
-      <div className="bg-[#810EBA] rounded-full p-5" >
+      <div className="bg-[#D93A12] rounded-full p-5" >
         {icon}
       </div>
       <h3 className='text-2xl text-center font-semibold my-3' >

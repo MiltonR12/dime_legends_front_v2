@@ -1,210 +1,100 @@
-import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { CalendarDays, Gamepad2, Trophy } from "lucide-react";
-import { usePublicPage } from "@/hooks/page";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import Image from "@/components/ui/Image";
-import { usePageTitle } from "@/lib/pageTitle";
-import { formatDate } from "@/lib/date";
-import type { PublicPage } from "@/app/api/page/pageApi";
+import { Link, useParams } from "react-router-dom"
+import { ExternalLink } from "lucide-react"
+import { usePublicPage } from "@/hooks/page"
+import { usePageTitle } from "@/lib/pageTitle"
+import { ESCENA_GENERAL } from "@/lib/torneo"
+import LoadingTournament from "@/components/loader/LoadingTournament"
+import Aparece from "@/components/motion/Aparece"
+import Brasas from "@/components/motion/Brasas"
+import Contador from "@/components/motion/Contador"
+import Titular from "@/components/motion/Titular"
+import EscudoEquipo from "@/components/torneo/EscudoEquipo"
+import FilaTorneo from "@/components/torneo/FilaTorneo"
 
-const PHASE_LABEL: Record<string, string> = {
-  inscription: "Inscripción",
-  running: "En curso",
-  finished: "Finalizado",
-};
-
-const platformLabel = (platform: string) =>
-  platform.charAt(0).toUpperCase() + platform.slice(1);
-
-const safeUrl = (url: string) => {
+/** Los enlaces los escribe el organizador: solo se aceptan direcciones web. */
+const direccionSegura = (url: string) => {
   try {
-    const parsed = new URL(url);
-    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
-    return parsed.href;
+    const { protocol, href } = new URL(url)
+    return protocol === "https:" || protocol === "http:" ? href : null
   } catch {
-    return null;
+    return null
   }
-};
-
-function Cover({ src, alt }: { src: string | null; alt: string }) {
-  const [failed, setFailed] = useState(false);
-
-  if (!src || failed) {
-    return (
-      <div
-        role="img"
-        aria-label={alt}
-        className="flex h-full w-full items-center justify-center bg-gradient-to-br from-purple-800 via-purple-950 to-black"
-      >
-        <Trophy className="h-12 w-12 text-purple-400/40" aria-hidden="true" />
-      </div>
-    );
-  }
-
-  return (
-    <img
-      src={src}
-      alt={alt}
-      onError={() => setFailed(true)}
-      className="h-full w-full object-cover object-center"
-    />
-  );
-}
-
-function TournamentCard({
-  item,
-}: {
-  item: PublicPage["tournaments"][number];
-}) {
-  return (
-    <Link
-      to={`/torneo/${item._id}`}
-      className="group overflow-hidden rounded-xl border border-purple-800/50 bg-purple-900/20 transition hover:border-pink-500/50 hover:bg-purple-900/40"
-    >
-      <div className="h-36 overflow-hidden">
-        <Cover src={item.image} alt={item.name} />
-      </div>
-      <div className="space-y-2 p-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge className="bg-purple-600 text-white hover:bg-purple-600">
-            <Gamepad2 className="mr-1 h-3 w-3" />
-            {item.game}
-          </Badge>
-          <Badge className="bg-pink-600 text-white hover:bg-pink-600">
-            {PHASE_LABEL[item.phase ?? "inscription"]}
-          </Badge>
-        </div>
-        <h3 className="line-clamp-2 text-lg font-bold text-white group-hover:text-pink-300">
-          {item.name}
-        </h3>
-        <p className="flex items-center gap-2 text-sm text-purple-300">
-          <CalendarDays className="h-4 w-4 text-purple-400" />
-          {formatDate(item.dateStart, "large")}
-        </p>
-      </div>
-    </Link>
-  );
 }
 
 function OrganizerPublicPage() {
-  const { id } = useParams();
-  const { data: page, isLoading, isError } = usePublicPage(id);
-  usePageTitle(page?.name);
+  const { id } = useParams()
+  const { data: pagina, isLoading } = usePublicPage(id)
+  usePageTitle(pagina?.name)
 
-  if (isLoading) {
+  if (isLoading) return <LoadingTournament />
+  if (!pagina) {
     return (
-      <main className="min-h-screen bg-black px-4 py-24 text-center text-purple-300">
-        Cargando página...
+      <main className="flex min-h-screen flex-col items-center justify-center bg-noche-950 px-4 text-center">
+        <h1 className="titular text-6xl">No encontramos a ese organizador</h1>
+        <Link to="/torneos" className="btn btn-aji escalon mt-8">Ver torneos</Link>
       </main>
-    );
+    )
   }
 
-  if (isError || !page) {
-    return (
-      <main className="flex min-h-screen flex-col items-center justify-center bg-black px-4 text-center">
-        <h1 className="text-3xl font-bold text-white">
-          Organizador no encontrado
-        </h1>
-        <Button
-          asChild
-          className="mt-6 bg-purple-600 text-white hover:bg-purple-700"
-        >
-          <Link to="/torneos">Ver torneos</Link>
-        </Button>
-      </main>
-    );
-  }
-
-  const links = page.socialLinks.flatMap((item) => {
-    const href = safeUrl(item.url);
-    return href ? [{ ...item, href }] : [];
-  });
+  const redes = pagina.socialLinks.flatMap(({ platform, url }) => {
+    const href = direccionSegura(url)
+    return href ? [{ nombre: platform.charAt(0).toUpperCase() + platform.slice(1), href }] : []
+  })
+  const total = pagina.tournaments.length
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-purple-950 to-black pb-16 pt-16 text-white">
-      <div className="relative h-56 overflow-hidden md:h-72">
-        <Cover src={page.banner} alt="" />
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-purple-950/20 to-black" />
-      </div>
-
-      <div className="container relative z-10 mx-auto -mt-16 px-4">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
-          <Image
-            src={page.image}
-            alt={page.name}
-            noImage={page.name.slice(0, 2).toUpperCase()}
-            className="h-28 w-28 border-4 border-purple-950 shadow-[0_0_15px_rgba(168,85,247,0.45)]"
-          />
-          <div className="pb-1">
-            <p className="text-sm font-medium uppercase tracking-wide text-pink-300">
-              Organizador
-            </p>
-            <h1 className="text-3xl font-bold md:text-5xl">{page.name}</h1>
+    <main className="min-h-screen overflow-x-clip bg-noche-950 pb-24">
+      <header className="relative flex min-h-[58vh] flex-col justify-end overflow-hidden">
+        <img src={pagina.banner || ESCENA_GENERAL} alt="" className="absolute inset-0 h-full w-full object-cover object-[70%_35%]" />
+        <div className="absolute inset-0 bg-gradient-to-t from-noche-950 via-noche-950/50 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-noche-950/80 to-transparent" />
+        <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-noche-950/80 to-transparent" />
+        <Brasas cantidad={28} className="absolute inset-0 h-full w-full" />
+        <div className="relative mx-auto flex w-full max-w-[1320px] flex-col gap-6 px-4 pb-12 pt-32 sm:flex-row sm:items-end sm:gap-10 sm:px-6">
+          <EscudoEquipo nombre={pagina.name} imagen={pagina.image} className="h-32 w-32 shrink-0 bg-noche-800 text-6xl sm:h-44 sm:w-44" />
+          <div className="min-w-0">
+            <p className="text-xl text-noche-100">Organiza torneos en Dime Legends</p>
+            <Titular as="h1" lineas={[pagina.name]} className="text-[clamp(3.5rem,10vw,8rem)]" />
           </div>
         </div>
+      </header>
 
-        <div className="mt-8 grid gap-5 lg:grid-cols-3">
-          <section className="rounded-xl border border-purple-800/50 bg-purple-900/20 p-6 backdrop-blur-sm lg:col-span-2">
-            <h2 className="text-2xl font-bold">Descripción</h2>
-            <p className="mt-4 whitespace-pre-line text-purple-200">
-              {page.description?.trim() ||
-                "Este organizador todavía no escribió una descripción."}
-            </p>
-            {links.length > 0 ? (
-              <ul className="mt-6 flex flex-wrap gap-2">
-                {links.map((item) => (
-                  <li key={item.href}>
-                    <a
-                      href={item.href}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex rounded-full border border-purple-700 px-3 py-1 text-sm text-purple-200 hover:border-pink-400 hover:text-white"
-                    >
-                      {platformLabel(item.platform)}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </section>
-
-          <aside className="rounded-xl border border-purple-800/50 bg-purple-900/20 p-6 backdrop-blur-sm">
-            <div className="flex items-center gap-3">
-              <div className="rounded-lg bg-purple-700 p-2">
-                <Trophy className="h-6 w-6" />
-              </div>
-              <h2 className="text-2xl font-bold">Torneos</h2>
-            </div>
-            <p className="mt-4 text-4xl font-bold text-white">
-              {page.tournaments.length}
-            </p>
-            <p className="text-purple-300">
-              {page.tournaments.length === 1
-                ? "torneo publicado"
-                : "torneos publicados"}
-            </p>
-          </aside>
-        </div>
-
-        <section className="mt-8">
-          <h2 className="mb-4 text-2xl font-bold">Sus torneos</h2>
-          {page.tournaments.length === 0 ? (
-            <p className="rounded-xl border border-purple-800/50 bg-purple-900/20 p-6 text-purple-300">
-              Todavía no tiene torneos publicados.
-            </p>
-          ) : (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {page.tournaments.map((item) => (
-                <TournamentCard key={item._id} item={item} />
+      <div className="mx-auto grid max-w-[1320px] gap-12 px-4 pt-12 sm:px-6 lg:grid-cols-[1fr_1.7fr]">
+        <section>
+          <h2 className="titular text-4xl">Quiénes son</h2>
+          <p className="mt-4 whitespace-pre-line break-words text-lg text-noche-100">
+            {pagina.description?.trim() || "Todavía no escribió su descripción."}
+          </p>
+          {redes.length > 0 && (
+            <ul className="mt-6 flex flex-wrap gap-2">
+              {redes.map(({ nombre, href }) => (
+                <li key={href}>
+                  <a href={href} target="_blank" rel="noreferrer" className="foco escalon escalon-sm inline-flex min-h-11 items-center gap-2 bg-noche-800 px-4 font-semibold transition-colors duration-150 hover:bg-maiz-500 hover:text-noche-950">
+                    {nombre} <ExternalLink className="h-4 w-4" />
+                  </a>
+                </li>
               ))}
-            </div>
+            </ul>
+          )}
+          <Aparece className="mt-10">
+            <Contador valor={total} className="block font-marcador text-8xl leading-[0.8] text-maiz-500" />
+            <p className="mt-2 text-lg text-noche-200">{total === 1 ? "torneo publicado" : "torneos publicados"}</p>
+          </Aparece>
+        </section>
+
+        <section>
+          <h2 className="titular text-4xl">Sus torneos</h2>
+          {total ? (
+            <ul className="mt-5 space-y-3">
+              {pagina.tournaments.map((torneo) => <li key={torneo._id}><FilaTorneo torneo={torneo} /></li>)}
+            </ul>
+          ) : (
+            <p className="mt-5 text-lg text-noche-200">Todavía no publicó ninguno.</p>
           )}
         </section>
       </div>
     </main>
-  );
+  )
 }
 
-export default OrganizerPublicPage;
+export default OrganizerPublicPage
