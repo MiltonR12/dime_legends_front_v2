@@ -1,16 +1,18 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { ChevronsUpDown, Plus } from "lucide-react"
 import type { Team } from "@/app/api/team/team.types"
-import { LANE_LABEL, SIDES, type DeskEvent, type DeskState, type HeroCard, type Side } from "@/broadcast/types"
+import { LANE_LABEL, SIDES, type DeskEvent, type DeskState, type HeroCard } from "@/broadcast/types"
+import { DRAFT_ORDER, sameSlot, type DraftSlot } from "@/broadcast/steps"
 import ModalDelete from "@/components/modals/ModalDelete"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import HeroPicker from "./HeroPicker"
 
-type Slot = { side: Side; kind: "ban" | "pick"; index: number; current: string | null }
-
 /** Largo máximo de un nombre en pantalla: el servidor lo corta igual. */
 const NICK = 24
+
+const slugAt = (desk: DeskState, { side, kind, index }: DraftSlot) =>
+  (kind === "ban" ? desk.bans[side][index] : desk.teams[side].players[index]?.heroSlug) ?? null
 
 const takenHeroes = (desk: DeskState, current: string | null) => {
   const taken = new Set<string>()
@@ -30,8 +32,39 @@ type Props = {
 }
 
 function DraftTab({ desk, teams, heroes, send }: Props) {
-  const [slot, setSlot] = useState<Slot | null>(null)
+  const [slot, setSlot] = useState<DraftSlot | null>(null)
   const [askClear, setAskClear] = useState(false)
+  // Lo recién elegido, hasta que responda el servidor: así no se puede repetir en el lugar siguiente.
+  const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set())
+
+  // Los iconos se piden al entrar, no al abrir el selector.
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      for (const hero of heroes.list) new Image().src = hero.iconUrl
+    }, 300)
+    return () => window.clearTimeout(id)
+  }, [heroes.list])
+
+  const open = (next: DraftSlot | null) => {
+    setFresh(new Set())
+    setSlot(next)
+  }
+
+  const pick = (heroSlug: string | null) => {
+    if (!slot) return
+    const wasEmpty = !slugAt(desk, slot)
+    void send({ type: "slot", ...slot, heroSlug })
+    if (!heroSlug) return
+    // Al llenar uno vacío sigue el turno que toca en el torneo; al cambiar uno, termina.
+    const turn = DRAFT_ORDER.findIndex((item) => sameSlot(item, slot))
+    const next = DRAFT_ORDER.slice(turn + 1).find((item) => !slugAt(desk, item))
+    if (!wasEmpty || !next) return open(null)
+    setFresh(new Set([...fresh, heroSlug]))
+    setSlot(next)
+  }
+
+  const current = slot && slugAt(desk, slot)
+  const taken = new Set([...takenHeroes(desk, current), ...[...fresh].filter((slug) => slug !== current)])
 
   return (
     <div className="space-y-5">
@@ -55,7 +88,7 @@ function DraftTab({ desk, teams, heroes, send }: Props) {
                       key={index}
                       type="button"
                       aria-label={hero ? `Ban ${index + 1}: ${hero.name}` : `Elegir ban ${index + 1}`}
-                      onClick={() => setSlot({ side, kind: "ban", index, current: slug })}
+                      onClick={() => open({ side, kind: "ban", index })}
                       className="grid aspect-square place-items-center overflow-hidden rounded-md border border-admin-border bg-admin-input text-admin-muted transition-colors duration-150 hover:border-admin-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-admin-accent"
                     >
                       {hero ? <img src={hero.iconUrl} alt="" className="h-full w-full object-cover grayscale" /> : <Plus className="h-4 w-4" />}
@@ -70,7 +103,7 @@ function DraftTab({ desk, teams, heroes, send }: Props) {
                     <li key={player.id} className="flex items-stretch rounded-md border border-admin-border bg-admin-surface">
                       <button
                         type="button"
-                        onClick={() => setSlot({ side, kind: "pick", index, current: player.heroSlug })}
+                        onClick={() => open({ side, kind: "pick", index })}
                         className="flex min-w-0 flex-1 items-center gap-3 rounded-md p-2 text-left transition-colors duration-150 hover:bg-admin-row focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-admin-accent"
                       >
                         <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-sm bg-admin-input text-admin-muted">
@@ -122,15 +155,14 @@ function DraftTab({ desk, teams, heroes, send }: Props) {
       />
       <HeroPicker
         open={slot !== null}
-        title={slot?.kind === "ban" ? "Elegir ban" : "Elegir personaje"}
         heroes={heroes.list}
-        current={slot?.current ?? null}
-        taken={takenHeroes(desk, slot?.current ?? null)}
-        onOpenChange={(open) => !open && setSlot(null)}
-        onPick={(heroSlug) => {
-          if (slot) void send({ type: "slot", side: slot.side, kind: slot.kind, index: slot.index, heroSlug })
-          setSlot(null)
-        }}
+        desk={desk}
+        heroOf={(item) => heroes.map.get(slugAt(desk, item) ?? "")}
+        active={slot}
+        taken={taken}
+        onSlot={setSlot}
+        onOpenChange={(next) => !next && open(null)}
+        onPick={pick}
       />
     </div>
   )

@@ -13,7 +13,8 @@ import { useSetBattleWinner } from "@/hooks/battle"
 import { useGameActions, useGames } from "@/hooks/broadcast"
 import { canDo, type TournamentRole } from "@/lib/tournamentRoles"
 import { cn } from "@/lib/utils"
-import { MatchClose } from "./DeskPanels"
+import MatchClose from "./MatchClose"
+import { Stepper } from "./NumberField"
 import { DeskSelect } from "./DeskSelect"
 
 const UNSET = "none"
@@ -146,17 +147,17 @@ function Review({ found, desk, heroes, busy, saving, onSwap, onSave, onCancel }:
         <legend className="text-[13px] leading-5 text-admin-muted">La serie queda</legend>
         <div className="flex flex-wrap gap-4">
           {SIDES.map((side) => (
-            <label key={side} className="flex items-center gap-2 text-sm text-admin-text">
-              {desk.teams[side].name}
-              <Input
-                type="number"
-                min={0}
+            <div key={side} className="space-y-1">
+              <p className="max-w-40 truncate text-sm text-admin-text">{desk.teams[side].name}</p>
+              <Stepper
+                className="w-40"
+                label={`Partidas ganadas por ${desk.teams[side].name}`}
+                what={`una partida a ${desk.teams[side].name}`}
                 max={7}
                 value={next[side]}
-                onChange={(event) => setNext({ ...next, [side]: Math.max(0, Math.min(7, Math.floor(Number(event.target.value) || 0))) })}
-                className="w-16 tabular-nums"
+                onCommit={(value) => setNext((now) => ({ ...now, [side]: value }))}
               />
-            </label>
+            </div>
           ))}
         </div>
       </fieldset>
@@ -312,10 +313,12 @@ type Props = {
   role: TournamentRole
   rosterOf: (teamId: string) => string[]
   send: (event: DeskEvent) => Promise<boolean>
+  /** Espera los cambios que todavía se están enviando. */
+  settled: () => Promise<unknown>
   onDesk: (state: DeskState) => void
 }
 
-function CloseTab({ id, desk, heroes, battles, role, rosterOf, send, onDesk }: Props) {
+function CloseTab({ id, desk, heroes, battles, role, rosterOf, send, settled, onDesk }: Props) {
   const { data: games = [] } = useGames(id)
   const actions = useGameActions(id, onDesk)
   const [matchId, setMatchId] = useState("")
@@ -412,7 +415,7 @@ function CloseTab({ id, desk, heroes, battles, role, rosterOf, send, onDesk }: P
               <p className="text-[13px] leading-5 text-admin-muted">Sale en Resultado y MVP a medida que lo escribes.</p>
             </div>
             <MatchClose desk={desk} heroes={heroes} send={send} />
-            <Button type="button" className="h-11 md:h-9" disabled={!ready || !desk.result.winner || actions.save.isPending} onClick={() => actions.save.mutate({})}>
+            <Button type="button" className="h-11 md:h-9" disabled={!ready || !desk.result.winner || actions.save.isPending} onClick={() => settled().then(() => actions.save.mutate({}))}>
               {actions.save.isPending && <Loader2 className="animate-spin" />}
               Guardar partida
             </Button>

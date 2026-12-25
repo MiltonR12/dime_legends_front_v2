@@ -28,6 +28,19 @@ export const TOURNAMENT_STEPS: Step[] = [
   { side: "red", action: "pick" },
 ];
 
+/** Lugar del draft: el ban o el personaje número `index` de un equipo. */
+export type DraftSlot = { side: Side; kind: "ban" | "pick"; index: number };
+
+/** Los veinte lugares en el orden en que se eligen. */
+export const DRAFT_ORDER: DraftSlot[] = TOURNAMENT_STEPS.map(({ side, action }, at) => ({
+  side,
+  kind: action,
+  index: TOURNAMENT_STEPS.slice(0, at).filter((step) => step.side === side && step.action === action).length,
+}));
+
+export const sameSlot = (a: DraftSlot | null, b: DraftSlot | null) =>
+  a?.side === b?.side && a?.kind === b?.kind && a?.index === b?.index;
+
 type CounterKey = `${Side}${"ban" | "pick"}`;
 
 export const defaultRects = (steps: Step[]): Rect[] => {

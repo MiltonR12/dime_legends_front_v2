@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronsUpDown, Plus, Star, X } from "lucide-react";
+import { ChevronsUpDown, Plus, X } from "lucide-react";
 import type { Team } from "@/app/api/team/team.types";
 import { uploadFile } from "@/app/api/upload/uploadApi";
 import { Button } from "@/components/ui/button";
@@ -10,18 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import {
-  LANE_LABEL,
-  type DeskCaster,
-  type DeskEvent,
-  type DeskKda,
-  type DeskSponsor,
-  type DeskState,
-  type HeroCard,
-  clockMs,
-  formatClock,
-  type Side,
-} from "@/broadcast/types";
+import type { DeskCaster, DeskEvent, DeskSponsor, DeskState } from "@/broadcast/types";
 
 function Mark({ src, label }: { src?: string | null; label: string }) {
   if (src) {
@@ -71,37 +60,6 @@ export function TeamPicker({
         ))}
       </DropdownMenuContent>
     </DropdownMenu>
-  );
-}
-
-function NumberBox({
-  value,
-  label,
-  max,
-  onCommit,
-}: {
-  value: number;
-  label: string;
-  max: number;
-  onCommit: (value: number) => void;
-}) {
-  const [text, setText] = useState(String(value));
-  useEffect(() => setText(String(value)), [value]);
-  return (
-    <Input
-      type="number"
-      min={0}
-      max={max}
-      aria-label={label}
-      value={text}
-      className="tabular-nums"
-      onChange={(event) => setText(event.target.value)}
-      onBlur={() => {
-        const next = Math.max(0, Math.min(max, Math.floor(Number(text) || 0)));
-        setText(String(next));
-        if (next !== value) onCommit(next);
-      }}
-    />
   );
 }
 
@@ -308,178 +266,5 @@ function LogoButton({
         }}
       />
     </>
-  );
-}
-
-/** Resultado escrito a mano: ganador, duración, K/D/A y MVP. */
-export function MatchClose({
-  desk,
-  heroes,
-  send,
-}: {
-  desk: DeskState;
-  heroes: Map<string, HeroCard>;
-  send: (event: DeskEvent) => void;
-}) {
-  const minutes = Math.floor(desk.result.durationSec / 60);
-  const seconds = desk.result.durationSec % 60;
-  const rows = desk.result.kda ?? [];
-  const played = Math.floor(clockMs(desk.clock) / 1000);
-
-  function rowOf(playerId: string, side: Side): DeskKda {
-    return (
-      rows.find((row) => row.playerId === playerId) ?? {
-        playerId,
-        side,
-        kills: 0,
-        deaths: 0,
-        assists: 0,
-      }
-    );
-  }
-
-  function commit(playerId: string, side: Side, patch: Partial<DeskKda>) {
-    const current = rowOf(playerId, side);
-    const next = { ...current, ...patch, side };
-    const rest = rows.filter((row) => row.playerId !== playerId);
-    send({ type: "kda", rows: [...rest, next] });
-  }
-
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
-        {(["blue", "red"] as const).map((side) => {
-          const team = desk.teams[side];
-          const chosen = desk.result.winner === side;
-          return (
-            <button
-              key={side}
-              type="button"
-              aria-pressed={chosen}
-              onClick={() =>
-                send({
-                  type: "result",
-                  winner: side,
-                  durationSec: desk.result.durationSec,
-                })
-              }
-              className={`flex min-h-11 items-center gap-2 rounded-md border px-3 py-2 text-sm ${
-                chosen
-                  ? "border-admin-accent bg-admin-accent/10"
-                  : "border-admin-border-strong hover:bg-admin-row"
-              }`}
-            >
-              <Mark src={team.logoUrl} label={team.name} />
-              {team.name}
-            </button>
-          );
-        })}
-        <button
-          type="button"
-          className="h-11 px-2 text-sm text-admin-muted underline underline-offset-4 hover:text-admin-text"
-          onClick={() =>
-            send({
-              type: "result",
-              winner: null,
-              durationSec: desk.result.durationSec,
-            })
-          }
-        >
-          Sin ganador
-        </button>
-        <label className="text-[13px] leading-5 text-admin-muted">
-          Minutos
-          <NumberBox
-            value={minutes}
-            label="Minutos"
-            max={120}
-            onCommit={(next) =>
-              send({
-                type: "result",
-                winner: desk.result.winner,
-                durationSec: next * 60 + seconds,
-              })
-            }
-          />
-        </label>
-        <label className="text-[13px] leading-5 text-admin-muted">
-          Segundos
-          <NumberBox
-            value={seconds}
-            label="Segundos"
-            max={59}
-            onCommit={(next) =>
-              send({
-                type: "result",
-                winner: desk.result.winner,
-                durationSec: minutes * 60 + next,
-              })
-            }
-          />
-        </label>
-        {played > 0 && played !== desk.result.durationSec && (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => send({ type: "result", winner: desk.result.winner, durationSec: played })}
-          >
-            Usar el reloj, {formatClock(played * 1000)}
-          </Button>
-        )}
-      </div>
-      <div className="grid gap-6 lg:grid-cols-2">
-        {(["blue", "red"] as const).map((side) => (
-          <div key={side} className="space-y-2">
-            <h3 className="text-sm font-medium">
-              {desk.teams[side].name}
-            </h3>
-            <div className="grid grid-cols-[minmax(0,1fr)_3.25rem_3.25rem_3.25rem_2.75rem] gap-2 text-[13px] leading-5 text-admin-muted">
-              <span>Jugador</span>
-              <span className="text-center">K</span>
-              <span className="text-center">D</span>
-              <span className="text-center">A</span>
-              <span className="text-center">MVP</span>
-            </div>
-            {desk.teams[side].players.map((player) => {
-              const row = rowOf(player.id, side);
-              const hero = player.heroSlug
-                ? heroes.get(player.heroSlug)
-                : undefined;
-              return (
-                <div
-                  key={player.id}
-                  className="grid grid-cols-[minmax(0,1fr)_3.25rem_3.25rem_3.25rem_2.75rem] items-center gap-2"
-                >
-                  <span className="truncate text-sm">
-                    {player.nick || LANE_LABEL[player.lane]}
-                    {hero ? ` · ${hero.name}` : ""}
-                  </span>
-                  {(["kills", "deaths", "assists"] as const).map((stat) => (
-                    <NumberBox
-                      key={stat}
-                      value={row[stat]}
-                      label={stat}
-                      max={99}
-                      onCommit={(value) =>
-                        commit(player.id, side, { [stat]: value })
-                      }
-                    />
-                  ))}
-                  <button
-                    type="button"
-                    aria-label={`MVP: ${player.nick || LANE_LABEL[player.lane]}`}
-                    aria-pressed={desk.result.mvp === player.id}
-                    onClick={() => send({ type: "mvp", playerId: desk.result.mvp === player.id ? null : player.id })}
-                    className="mx-auto grid h-11 w-11 place-items-center rounded-md text-admin-muted transition-colors duration-150 hover:bg-admin-row focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-admin-accent aria-pressed:text-admin-warning md:h-9 md:w-9"
-                  >
-                    <Star className={`h-5 w-5 ${desk.result.mvp === player.id ? "fill-current" : ""}`} />
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        ))}
-      </div>
-    </div>
   );
 }

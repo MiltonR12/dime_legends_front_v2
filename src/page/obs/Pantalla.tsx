@@ -23,6 +23,8 @@ const SCREEN: Record<ScreenId, ComponentType<ScreenProps>> = {
   llave: LlaveCompleta,
 }
 
+const CALM: ReadonlySet<ScreenId> = new Set(["llave", "resultado", "mvp"])
+
 type Props = ScreenProps & {
   screen: ScreenId
   /** Otro diseño que el guardado, para verlo antes de usarlo. */
@@ -37,7 +39,7 @@ export function Pantalla({ screen, design, still, ...props }: Props) {
   if (base === "clasico" && Classic) return <Suspense fallback={null}><Classic {...props} /></Suspense>
   const Screen = SCREEN[screen]
   return (
-    <Lienzo look={{ ...look, base: base === "clasico" ? "altiplano" : base }} transparent={screen === "marcador"} still={still}>
+    <Lienzo look={{ ...look, base: base === "clasico" ? "altiplano" : base }} transparent={screen === "marcador"} calm={CALM.has(screen)} still={still}>
       <Screen {...props} />
     </Lienzo>
   )

@@ -23,7 +23,7 @@ export const SCREEN_LABEL: Record<OverlayId, string> = {
 export const SIDES = ["blue", "red"] as const satisfies readonly Side[];
 export const isScreen = (value: string | undefined): value is ScreenId => SCREENS.some((screen) => screen === value);
 
-export const BASES = ["altiplano", "nocturna", "valle", "minimal"] as const;
+export const BASES = ["altiplano", "nocturna", "valle", "minimal", "estadio", "templo", "historieta", "carnaval"] as const;
 export type Base = (typeof BASES)[number];
 export type DesignColors = { accent: string; blue: string; red: string; surface: string; ink: string };
 export type Backdrop = "base" | "none" | "custom";
@@ -72,6 +72,8 @@ export type DeskKda = {
   deaths: number;
   assists: number;
 };
+
+export type KdaStat = "kills" | "deaths" | "assists";
 
 /** Fila del resultado tal como sale en pantalla. */
 export type DeskRow = {
@@ -227,7 +229,7 @@ export type DeskEvent =
   | { type: "mvp"; playerId: string | null }
   | { type: "brand"; url: string }
   | { type: "design"; screens: ScreenId[]; look?: Look; designId?: string }
-  | { type: "wait"; title: string; until: string | null; battleId: string | null }
+  | { type: "wait"; title?: string; until?: string | null; battleId?: string | null }
   | {
       type: "slot";
       side: Side;
@@ -235,13 +237,13 @@ export type DeskEvent =
       index: number;
       heroSlug: string | null;
     }
-  | { type: "series"; bestOf: 1 | 3 | 5 | 7; blue: number; red: number }
+  | { type: "series"; bestOf: BestOf; blue?: number; red?: number }
   | { type: "clock"; action: "start" | "pause" | "reset" }
-  | { type: "kills"; blue: number; red: number }
-  | { type: "result"; winner: Side | null; durationSec: number }
+  | { type: "kills"; blue?: number; red?: number }
+  | { type: "result"; winner?: Side | null; durationSec?: number }
   | { type: "sponsors"; sponsors: DeskSponsor[] }
   | { type: "casters"; casters: DeskCaster[] }
-  | { type: "kda"; rows: DeskKda[] }
+  | { type: "stat"; playerId: string; stat: KdaStat; value: number }
   | { type: "stage"; stage: string }
   | { type: "overlay"; overlay: OverlayId }
   | { type: "clear" }

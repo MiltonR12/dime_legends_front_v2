@@ -1,15 +1,14 @@
 import { memo, type ReactNode } from "react"
+import type { TDesign } from "@/app/api/design/designApi"
 import { useHeroes } from "@/broadcast/feed"
 import { BASE_INFO, baseLook } from "@/broadcast/looks"
 import { SAMPLE_BATTLES, SAMPLE_DESK } from "@/broadcast/muestra"
-import { BASES, SCREEN_LABEL, SCREENS, type Look, type ScreenId } from "@/broadcast/types"
-import type { TDesign } from "@/app/api/design/designApi"
+import { BASES, type Look, type ScreenId } from "@/broadcast/types"
 import { Badge } from "@/components/ui/badge"
-import FilterTabs from "@/components/admin/FilterTabs"
 import { cn } from "@/lib/utils"
 import { Escenario, Pantalla } from "@/page/obs/Pantalla"
 
-/** Diseño que se puede elegir: un estilo de la casa o uno guardado. */
+/** Paquete de ocho pantallas que se puede elegir: un estilo de la casa o uno guardado. */
 export type Choice = { key: string; name: string; note: string; look: Look; design?: TDesign }
 
 export const BASE_CHOICES: Choice[] = BASES.map((base) => ({
@@ -27,66 +26,65 @@ export const choiceOf = (design: TDesign): Choice => ({
   design,
 })
 
+type PreviewProps = { look: Look; screen: ScreenId; className?: string; /** Con las animaciones de entrada. */ moving?: boolean }
+
 /** Pantalla con datos inventados, para ver cómo queda un diseño. */
-export const SamplePreview = memo(function SamplePreview({ look, screen, className }: { look: Look; screen: ScreenId; className?: string }) {
+export const SamplePreview = memo(function SamplePreview({ look, screen, className, moving = false }: PreviewProps) {
   const heroes = useHeroes()
   return (
-    <div aria-hidden className={cn("pointer-events-none aspect-video overflow-hidden bg-admin-input", className)}>
+    // El marcador va sin fondo sobre la partida: el gris hace de partida.
+    <div aria-hidden className={cn("pointer-events-none aspect-video overflow-hidden bg-[#4b5a5f]", className)}>
       <Escenario className="h-full w-full">
-        <Pantalla still screen={screen} design={look} state={SAMPLE_DESK} heroes={heroes.map} battles={SAMPLE_BATTLES} />
+        <Pantalla still={!moving} screen={screen} design={look} state={SAMPLE_DESK} heroes={heroes.map} battles={SAMPLE_BATTLES} />
       </Escenario>
     </div>
   )
 })
 
-const SCREEN_OPTIONS = SCREENS.map((screen) => ({ value: screen, label: SCREEN_LABEL[screen] }))
-
-export function ScreenTabs({ value, onChange }: { value: ScreenId; onChange: (screen: ScreenId) => void }) {
-  return <FilterTabs label="Pantalla de ejemplo" value={value} options={SCREEN_OPTIONS} onChange={onChange} />
-}
+/** Las que mejor muestran un diseño. Siempre las mismas, para poder comparar. */
+const COVER: ScreenId = "presentacion"
+const STRIP: ScreenId[] = ["draft", "resultado", "mvp"]
 
 type Props = {
   choices: Choice[]
-  screen: ScreenId
-  selected?: string | null
-  onSelect?: (choice: Choice) => void
+  /** El que usa el torneo ahora. */
+  used?: string | null
+  onOpen: (choice: Choice) => void
   actions?: (choice: Choice) => ReactNode
 }
 
-export function DesignGrid({ choices, screen, selected, onSelect, actions }: Props) {
+/** Paquetes de diseño. Al tocar uno se abre para verlo completo. */
+export function DesignGrid({ choices, used, onOpen, actions }: Props) {
   return (
-    <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-4">
       {choices.map((choice) => {
-        const chosen = selected === choice.key
-        const body = (
-          <>
-            <SamplePreview look={choice.look} screen={screen} />
-            <span className="block p-3">
-              <span className="flex items-center justify-between gap-2">
-                <span className="truncate text-sm font-medium text-admin-text">{choice.name}</span>
-                {chosen && <Badge>Elegido</Badge>}
-              </span>
-              <span className="mt-0.5 block truncate text-[13px] leading-5 text-admin-muted">{choice.note}</span>
-            </span>
-          </>
-        )
+        const inUse = used === choice.key
         return (
           <li
             key={choice.key}
-            className={cn("overflow-hidden rounded-lg border bg-admin-surface [contain-intrinsic-size:auto_280px] [content-visibility:auto]", chosen ? "border-admin-accent" : "border-admin-border")}
-          >
-            {onSelect ? (
-              <button
-                type="button"
-                aria-pressed={chosen}
-                onClick={() => onSelect(choice)}
-                className="block w-full text-left transition-colors duration-150 hover:bg-admin-row focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-admin-accent"
-              >
-                {body}
-              </button>
-            ) : (
-              body
+            className={cn(
+              "flex flex-col overflow-hidden rounded-lg border bg-admin-surface [contain-intrinsic-size:auto_290px] [content-visibility:auto]",
+              inUse ? "border-admin-accent" : "border-admin-border",
             )}
+          >
+            <button
+              type="button"
+              aria-label={`Ver ${choice.name}${inUse ? ", en uso" : ""}`}
+              onClick={() => onOpen(choice)}
+              className="group block w-full flex-1 text-left transition-colors duration-150 hover:bg-admin-row focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-admin-accent"
+            >
+              <SamplePreview look={choice.look} screen={COVER} />
+              <span className="mt-0.5 grid grid-cols-3 gap-0.5">
+                {STRIP.map((screen) => <SamplePreview key={screen} look={choice.look} screen={screen} />)}
+              </span>
+              <span className="block p-3">
+                <span className="flex items-center justify-between gap-2">
+                  <span className="truncate text-sm font-medium text-admin-text">{choice.name}</span>
+                  {inUse ? <Badge>En uso</Badge> : <span aria-hidden className="text-[13px] text-admin-muted group-hover:text-admin-text">Ver</span>}
+                </span>
+                <span className="mt-0.5 block truncate text-[13px] leading-5 text-admin-muted">{choice.note}</span>
+              </span>
+            </button>
             {actions && <div className="flex flex-wrap items-center gap-2 border-t border-admin-border p-3">{actions(choice)}</div>}
           </li>
         )

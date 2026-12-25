@@ -2,6 +2,20 @@ import type { Base, DesignColors, DeskDesign, Look } from "./types"
 import altiplano from "@/assets/transmision/altiplano.webp"
 import nocturna from "@/assets/transmision/nocturna.webp"
 import valle from "@/assets/transmision/valle.webp"
+import estadio from "@/assets/transmision/estadio.webp"
+import templo from "@/assets/transmision/templo.webp"
+import historieta from "@/assets/transmision/historieta.webp"
+import carnaval from "@/assets/transmision/carnaval.webp"
+
+/** Cómo acomoda sus piezas un estilo. */
+export type Layout = {
+  /** Jugadores de la presentación: enfrentados fila a fila, o una columna por equipo. */
+  roster: "filas" | "columnas"
+  /** Personajes del draft: debajo de los equipos o encima. */
+  picks: "abajo" | "arriba"
+  /** Lado del retrato del MVP, y de la llave en la espera. */
+  star: "izq" | "der"
+}
 
 type BaseInfo = {
   name: string
@@ -9,7 +23,10 @@ type BaseInfo = {
   colors: DesignColors
   /** Vacío: el fondo se dibuja solo con los colores. */
   image: string
+  layout: Layout
 }
+
+const CLASSIC_LAYOUT: Layout = { roster: "filas", picks: "abajo", star: "izq" }
 
 export const BASE_INFO: Record<Base, BaseInfo> = {
   altiplano: {
@@ -17,26 +34,61 @@ export const BASE_INFO: Record<Base, BaseInfo> = {
     description: "Montañas de noche y esquinas escalonadas.",
     colors: { accent: "#FFBE2E", blue: "#2F7BF6", red: "#F2404B", surface: "#07181D", ink: "#F6F1E7" },
     image: altiplano,
+    layout: CLASSIC_LAYOUT,
   },
   nocturna: {
     name: "Nocturna",
     description: "Cortes en diagonal y colores de neón.",
     colors: { accent: "#C9FF3D", blue: "#5B2BFF", red: "#FF1F7A", surface: "#0D0820", ink: "#FFFFFF" },
     image: nocturna,
+    layout: CLASSIC_LAYOUT,
   },
   valle: {
     name: "Valle",
     description: "Tela clara con tejido andino.",
     colors: { accent: "#E0A11B", blue: "#14573A", red: "#B9431F", surface: "#F4E9D3", ink: "#1E1A14" },
     image: valle,
+    layout: CLASSIC_LAYOUT,
   },
   minimal: {
     name: "Minimalista",
     description: "Líneas finas para que resalte la partida.",
     colors: { accent: "#FFFFFF", blue: "#4C8DFF", red: "#FF5A5F", surface: "#111214", ink: "#F4F4F5" },
     image: "",
+    layout: CLASSIC_LAYOUT,
+  },
+  estadio: {
+    name: "Estadio",
+    description: "Reflectores y placas de noche de final.",
+    colors: { accent: "#FFD91A", blue: "#1557FF", red: "#E3222F", surface: "#0A1230", ink: "#FFFFFF" },
+    image: estadio,
+    layout: { roster: "columnas", picks: "arriba", star: "der" },
+  },
+  templo: {
+    name: "Templo",
+    description: "Piedra tallada con filos de bronce.",
+    colors: { accent: "#D9A441", blue: "#1D6C86", red: "#A8392B", surface: "#0E1F17", ink: "#F3EBD2" },
+    image: templo,
+    layout: { roster: "columnas", picks: "abajo", star: "izq" },
+  },
+  historieta: {
+    name: "Historieta",
+    description: "Viñetas de cómic con contorno negro.",
+    colors: { accent: "#FFC400", blue: "#1C6FE8", red: "#E5252A", surface: "#FFFFFF", ink: "#141414" },
+    image: historieta,
+    layout: { roster: "filas", picks: "arriba", star: "der" },
+  },
+  carnaval: {
+    name: "Carnaval",
+    description: "Serpentinas y papel picado de Oruro.",
+    colors: { accent: "#FFC21F", blue: "#008C95", red: "#F0335F", surface: "#4A0B34", ink: "#FFF6E9" },
+    image: carnaval,
+    layout: { roster: "columnas", picks: "arriba", star: "izq" },
   },
 }
+
+/** Una pestaña de OBS sin actualizar puede recibir un estilo que todavía no conoce. */
+export const knownBase = (base: Base): Base => (base in BASE_INFO ? base : "altiplano")
 
 export const baseLook = (base: Base): Look => ({
   base,

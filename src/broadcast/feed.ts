@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { URL_API } from "@/config"
 import { queryKeys } from "@/hooks/queryKeys"
+import { withOwnArt } from "./heroArt"
 import { deskSocket } from "./socket"
 import type { DeskState, HeroCard, ScreenBattle } from "./types"
 
@@ -76,13 +77,14 @@ const byName = (rows: HeroCard[]) => ({
   list: [...rows].sort((a, b) => a.name.localeCompare(b.name)),
   map: new Map(rows.map((hero) => [hero.slug, hero])),
 })
+const ownArt = (rows: HeroCard[]) => byName(rows.map(withOwnArt))
 const NO_HEROES = byName([])
 
 export function useHeroes() {
   const { data = NO_HEROES } = useQuery({
     queryKey: queryKeys.broadcast.heroes,
     queryFn: () => read<HeroCard[]>("/broadcast/heroes"),
-    select: byName,
+    select: ownArt,
     staleTime: Infinity,
   })
   return data

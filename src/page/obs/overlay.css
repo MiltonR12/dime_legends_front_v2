@@ -21,7 +21,20 @@
 .ov[data-estilo="valle"] { --letra: "Zilla Slab", Georgia, serif; --peso: 700; --f: 1; --caja: none; }
 .ov[data-estilo="minimal"] { --letra: "Archivo", "Saira", sans-serif; --peso: 650; --f: 0.86; --caja: none; }
 
+.ov[data-estilo="estadio"] { --letra: "Barlow Condensed", "Arial Narrow", sans-serif; --peso: 800; --f: 1.1; --caja: uppercase; font-style: italic; }
+.ov[data-estilo="templo"] { --letra: "Cinzel", Georgia, serif; --peso: 700; --f: 0.76; --caja: uppercase; }
+.ov[data-estilo="historieta"] { --letra: "Bangers", "Arial Narrow", sans-serif; --peso: 400; --f: 1.06; --caja: uppercase; letter-spacing: 0.02em; }
+.ov[data-estilo="carnaval"] { --letra: "Lilita One", "Arial Rounded MT Bold", sans-serif; --peso: 400; --f: 0.94; --caja: none; }
+
 .ov-t { font-size: calc(var(--s) * var(--f) * 1px); }
+/* Las letras inclinadas se salen un poco de su caja: sin esto se corta la última */
+.ov[data-estilo="estadio"] .ov-t,
+.ov[data-estilo="historieta"] .ov-t { padding-right: 0.09em; }
+/* Baja el fondo del estilo donde hay texto fuera de los paneles */
+.ov-calma { position: absolute; inset: 0; background: var(--su); opacity: 0; }
+[data-estilo="templo"] .ov-calma { opacity: 0.6; }
+[data-estilo="carnaval"] .ov-calma { opacity: 0.72; }
+[data-estilo="historieta"] .ov-calma { opacity: 0.4; }
 .ov-num { font-variant-numeric: lining-nums tabular-nums; }
 .ov-suave { color: var(--mu); }
 .ov-acento { color: var(--ac-tx); }
@@ -79,10 +92,54 @@
 [data-estilo="minimal"] .ov-placa.ov-chica[data-tono="blue"] { box-shadow: inset 0 -4px 0 var(--az); }
 [data-estilo="minimal"] .ov-placa.ov-chica[data-tono="red"] { box-shadow: inset 0 -4px 0 var(--ro); }
 
+/* Estadio: placas inclinadas con un filo blanco del lado de afuera */
+[data-estilo="estadio"] .ov-placa { --k: 30px; clip-path: polygon(var(--k) 0, 100% 0, calc(100% - var(--k)) 100%, 0 100%); }
+[data-estilo="estadio"] .ov-placa[data-tono="blue"] { background-image: linear-gradient(100deg, #fff 44px, transparent 45px); }
+[data-estilo="estadio"] .ov-placa[data-tono="red"] { background-image: linear-gradient(-80deg, #fff 44px, transparent 45px); }
+[data-estilo="estadio"] .ov-placa[data-tono="blue"]:not(.ov-chica) { padding-left: 84px; }
+[data-estilo="estadio"] .ov-placa[data-tono="red"]:not(.ov-chica) { padding-right: 84px; }
+[data-estilo="estadio"] .ov-chica { --k: 12px; }
+[data-estilo="estadio"] .ov-placa.ov-chica[data-tono="blue"],
+[data-estilo="estadio"] .ov-placa.ov-chica[data-tono="red"] { background-image: none; }
+[data-estilo="estadio"] .ov-panel { border-bottom: 10px solid var(--ac); }
+[data-estilo="estadio"] .ov-panel.ov-chica { border-bottom-width: 5px; }
+
+/* Templo: esquinas cortadas y filo de bronce. El color va en una capa interior */
+[data-estilo="templo"] .ov-placa,
+[data-estilo="templo"] .ov-panel { --e: 24px; --g: 5px; isolation: isolate; background-color: var(--ac); clip-path: polygon(var(--e) 0, calc(100% - var(--e)) 0, 100% var(--e), 100% calc(100% - var(--e)), calc(100% - var(--e)) 100%, var(--e) 100%, 0 calc(100% - var(--e)), 0 var(--e)); }
+[data-estilo="templo"] .ov-chica { --e: 13px; --g: 3px; }
+[data-estilo="templo"] .ov-panel { --c: var(--su-a); }
+[data-estilo="templo"] .ov-placa[data-tono="accent"] { background-color: var(--tx); }
+[data-estilo="templo"] .ov-placa::before,
+[data-estilo="templo"] .ov-panel::before { content: ""; position: absolute; inset: var(--g); z-index: -1; background: var(--c); clip-path: polygon(var(--e) 0, calc(100% - var(--e)) 0, 100% var(--e), 100% calc(100% - var(--e)), calc(100% - var(--e)) 100%, var(--e) 100%, 0 calc(100% - var(--e)), 0 var(--e)); }
+
+/* Historieta: contorno grueso y sombra dura, como impreso */
+[data-estilo="historieta"] .ov-placa,
+[data-estilo="historieta"] .ov-panel { border: 7px solid var(--tx); box-shadow: 12px 12px 0 var(--tx); }
+[data-estilo="historieta"] .ov-chica { border-width: 5px; box-shadow: 6px 6px 0 var(--tx); }
+[data-estilo="historieta"] .ov-placa[data-tono="blue"],
+[data-estilo="historieta"] .ov-placa[data-tono="red"] { background-image: radial-gradient(rgba(0, 0, 0, 0.16) 30%, transparent 32%); background-size: 18px 18px; }
+
+/* Carnaval: papel picado al pie de las placas y banderines sobre los paneles */
+[data-estilo="carnaval"] .ov-placa {
+  --o: 13px;
+  border-radius: 22px 22px 0 0;
+  -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - var(--o)) no-repeat, radial-gradient(circle var(--o) at 50% 0, #000 96%, transparent) bottom / calc(var(--o) * 2) var(--o) round;
+  mask: linear-gradient(#000 0 0) top / 100% calc(100% - var(--o)) no-repeat, radial-gradient(circle var(--o) at 50% 0, #000 96%, transparent) bottom / calc(var(--o) * 2) var(--o) round;
+  -webkit-mask-repeat: no-repeat, repeat-x;
+  mask-repeat: no-repeat, repeat-x;
+}
+[data-estilo="carnaval"] .ov-placa.ov-chica { --o: 7px; border-radius: 12px 12px 0 0; }
+[data-estilo="carnaval"] .ov-panel { border-radius: 30px; overflow: hidden; background-image: repeating-linear-gradient(90deg, var(--ac) 0 48px, var(--az) 48px 96px, var(--ro) 96px 144px); background-size: 144px 12px; background-position: top left; background-repeat: repeat-x; }
+[data-estilo="carnaval"] .ov-panel.ov-chica { border-radius: 16px; background-size: 144px 6px; }
+
 /* Marcos de retratos e iconos */
 .ov-marco { overflow: hidden; background-color: var(--su2); }
 [data-estilo="valle"] .ov-marco { border-radius: 14px; }
 [data-estilo="nocturna"] .ov-marco { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%); }
+
+[data-estilo="historieta"] .ov-marco { box-shadow: 0 0 0 4px var(--tx); }
+[data-estilo="carnaval"] .ov-marco { border-radius: 50%; }
 
 .ov-linea { background-color: var(--li); }
 
@@ -94,6 +151,11 @@
 [data-estilo="nocturna"] .ov-entra { animation-duration: 0.38s; }
 [data-estilo="valle"] .ov-entra { animation-name: ov-abre; animation-duration: 0.6s; }
 [data-estilo="minimal"] .ov-entra { animation-name: ov-asoma; }
+[data-estilo="estadio"] .ov-entra { animation-name: ov-izq; animation-duration: 0.36s; }
+[data-estilo="estadio"] .ov-entra[data-de="der"] { animation-name: ov-der; }
+[data-estilo="templo"] .ov-entra { animation-name: ov-revela; animation-duration: 0.8s; }
+[data-estilo="historieta"] .ov-entra { animation-name: ov-golpe; animation-duration: 0.32s; }
+[data-estilo="carnaval"] .ov-entra { animation-name: ov-cae; animation-duration: 0.6s; }
 .ov-late { animation: ov-late 0.45s cubic-bezier(0.16, 1, 0.3, 1); }
 [data-quieto] *,
 [data-quieto] *::after { animation: none !important; transition: none !important; }
@@ -103,4 +165,7 @@
 @keyframes ov-der { from { opacity: 0; transform: translateX(140px); } to { opacity: 1; transform: none; } }
 @keyframes ov-abre { from { opacity: 0; transform: scaleX(0.7); } to { opacity: 1; transform: none; } }
 @keyframes ov-asoma { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ov-revela { from { opacity: 0; transform: scale(1.06); } to { opacity: 1; transform: none; } }
+@keyframes ov-golpe { from { opacity: 0; transform: scale(1.5) rotate(-3deg); } to { opacity: 1; transform: none; } }
+@keyframes ov-cae { from { opacity: 0; transform: translateY(-90px) rotate(1.5deg); } to { opacity: 1; transform: none; } }
 @keyframes ov-late { from { transform: scale(1.28); } to { transform: none; } }

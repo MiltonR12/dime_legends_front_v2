@@ -12,7 +12,7 @@ import {
   type Side,
 } from "@/broadcast/types"
 import { cn } from "@/lib/utils"
-import { Escudo, IconoHeroe, Panel, Placa, Texto } from "./Lienzo"
+import { Escudo, IconoHeroe, Panel, Placa, Texto, useLayout } from "./Lienzo"
 import { Llave } from "./Llave"
 import {
   Cabecera,
@@ -52,10 +52,11 @@ export function Espera({ state, battles }: ScreenProps) {
   const left = Number.isNaN(end) ? null : Math.max(0, end - now)
   const next = battles.find((battle) => battle.id === battleId)
   const bracket = battles.length > 1
+  const { star } = useLayout()
   return (
     <div className="flex h-full flex-col px-16 pb-12 pt-10">
       <Cabecera state={state} className="mx-auto w-[900px]" />
-      <div className="flex min-h-0 flex-1 items-center gap-14 py-8">
+      <div className={cn("flex min-h-0 flex-1 items-center gap-14 py-8", star === "der" && "flex-row-reverse")}>
         <div className="min-w-0 flex-1 text-center">
           <Texto size={92} align="center">{title}</Texto>
           {left !== null && (
@@ -85,8 +86,58 @@ export function Espera({ state, battles }: ScreenProps) {
   )
 }
 
+/** Un equipo con sus jugadores debajo. */
+function Columna({ state, side }: { state: DeskState; side: Side }) {
+  const red = side === "red"
+  return (
+    <div className="flex min-w-0 flex-1 flex-col gap-4">
+      <PlacaEquipo state={state} side={side} size={72} className="h-[168px]" />
+      <Panel turn={2} from={red ? "der" : "izq"} className="flex min-h-0 flex-1 flex-col px-12 py-5">
+        {state.teams[side].players.map((player, index) => (
+          <div
+            key={player.id}
+            className={cn("flex min-h-0 flex-1 items-center gap-6", red && "flex-row-reverse")}
+            style={{ borderTop: index ? "3px solid var(--li)" : undefined }}
+          >
+            <Texto size={28} align={red ? "right" : "left"} className="ov-acento w-[130px] shrink-0">{LANE_LABEL[player.lane]}</Texto>
+            <Texto size={54} align={red ? "right" : "left"} className="flex-1">{player.nick || "Por definir"}</Texto>
+          </div>
+        ))}
+      </Panel>
+    </div>
+  )
+}
+
+function Formato({ state, className }: { state: DeskState; className?: string }) {
+  return (
+    <Placa small tone="accent" turn={8} className={cn("h-[84px] justify-center px-10", className)}>
+      <Texto size={36} align="center">{state.series.bestOf === 1 ? "Partida única" : `Mejor de ${state.series.bestOf}`}</Texto>
+    </Placa>
+  )
+}
+
 export function Presentacion({ state }: ScreenProps) {
   const { blue, red } = state.teams
+  const { roster } = useLayout()
+  if (roster === "columnas") {
+    return (
+      <div className="flex h-full flex-col px-28 pb-12 pt-10">
+        <Cabecera state={state} className="mx-auto w-[900px]" />
+        <div className="mt-10 flex min-h-0 flex-1 items-stretch gap-8">
+          <Columna state={state} side="blue" />
+          <div className="flex w-[250px] shrink-0 flex-col items-center justify-center gap-10">
+            <span className="ov-t ov-acento ov-entra" style={{ "--s": 170, "--n": 2 } as React.CSSProperties}>VS</span>
+            <Formato state={state} className="w-full px-5" />
+          </div>
+          <Columna state={state} side="red" />
+        </div>
+        <div className="mt-8 flex items-center justify-center gap-5">
+          <Narradores casters={state.casters} />
+          <Patrocinador sponsors={state.sponsors} className="h-[84px] w-[300px]" />
+        </div>
+      </div>
+    )
+  }
   return (
     <div className="flex h-full flex-col px-16 pb-12 pt-10">
       <Cabecera state={state} className="mx-auto w-[900px]" />
@@ -105,9 +156,7 @@ export function Presentacion({ state }: ScreenProps) {
         ))}
       </div>
       <div className="mt-7 flex items-center justify-center gap-5">
-        <Placa small tone="accent" turn={8} className="h-[84px] px-10">
-          <Texto size={36}>{state.series.bestOf === 1 ? "Partida única" : `Mejor de ${state.series.bestOf}`}</Texto>
-        </Placa>
+        <Formato state={state} />
         <Narradores casters={state.casters} />
         <Patrocinador sponsors={state.sponsors} className="h-[84px] w-[300px]" />
       </div>
@@ -145,8 +194,9 @@ function Eleccion({ state, side, heroes }: { state: DeskState; side: Side; heroe
 
 export function Draft({ state, heroes }: ScreenProps) {
   const single = state.series.bestOf === 1
+  const { picks } = useLayout()
   return (
-    <div className="flex h-full flex-col px-12 pb-10 pt-8">
+    <div className={cn("flex h-full gap-6 px-12 pb-10 pt-8", picks === "arriba" ? "flex-col-reverse" : "flex-col")}>
       <div className="flex items-stretch gap-8">
         {SIDES.map((side) => (
           <div key={side} className={cn("flex min-w-0 flex-1 flex-col justify-end gap-5", side === "red" && "order-3")}>
@@ -166,7 +216,7 @@ export function Draft({ state, heroes }: ScreenProps) {
           </Placa>
         </div>
       </div>
-      <div className="mt-6 flex min-h-0 flex-1 gap-8">
+      <div className="flex min-h-0 flex-1 gap-8">
         <Eleccion state={state} side="blue" heroes={heroes} />
         <Eleccion state={state} side="red" heroes={heroes} />
       </div>
@@ -247,8 +297,9 @@ export function Resultado({ state, heroes }: ScreenProps) {
   const mvp = mvpOf(rows)
   const hero = heroOf(heroes, mvp?.heroSlug ?? null)
   const { winner, durationSec } = state.result
+  const { star } = useLayout()
   return (
-    <div className="flex h-full gap-8 px-12 py-10">
+    <div className={cn("flex h-full gap-8 px-12 py-10", star === "der" && "flex-row-reverse")}>
       {mvp && (
         <Panel turn={0} from="izq" className="flex w-[430px] shrink-0 flex-col">
           <div className="relative min-h-0 flex-1 overflow-hidden" style={{ background: "var(--su2)" }}>
@@ -289,6 +340,7 @@ export function Resultado({ state, heroes }: ScreenProps) {
 }
 
 export function Mvp({ state, heroes }: ScreenProps) {
+  const { star } = useLayout()
   const rows = resultRows(state)
   const mvp = mvpOf(rows)
   if (!mvp) {
@@ -307,7 +359,7 @@ export function Mvp({ state, heroes }: ScreenProps) {
     ...(mvp.gold ? [{ label: "Oro", value: thousands(mvp.gold) }] : []),
   ]
   return (
-    <div className="flex h-full items-center gap-16 px-20 py-14">
+    <div className={cn("flex h-full items-center gap-16 px-20 py-14", star === "der" && "flex-row-reverse")}>
       <Panel turn={0} from="izq" className="h-full w-[660px] shrink-0">
         {hero && <img src={hero.portraitUrl} alt="" className="absolute inset-0 h-full w-full object-cover object-top" />}
       </Panel>

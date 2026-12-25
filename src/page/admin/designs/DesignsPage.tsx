@@ -1,14 +1,12 @@
 import { useState } from "react"
 import { Palette, Plus } from "lucide-react"
 import type { DesignStatus, TDesign } from "@/app/api/design/designApi"
-import { baseLook } from "@/broadcast/looks"
-import type { ScreenId } from "@/broadcast/types"
 import EmptyState from "@/components/admin/EmptyState"
 import PageHeader from "@/components/admin/PageHeader"
 import PageLoading from "@/components/admin/PageLoading"
 import StatusBadge from "@/components/admin/StatusBadge"
-import DesignDialog, { type DesignDraft } from "@/components/broadcast/DesignDialog"
-import { BASE_CHOICES, choiceOf, DesignGrid, ScreenTabs } from "@/components/broadcast/DesignGallery"
+import DesignDialog, { NEW_DESIGN, type DesignView } from "@/components/broadcast/DesignDialog"
+import { BASE_CHOICES, choiceOf, DesignGrid } from "@/components/broadcast/DesignGallery"
 import ModalDelete from "@/components/modals/ModalDelete"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -35,8 +33,7 @@ function DesignsPage() {
   const { data: designs = NONE, isLoading } = useDesigns()
   const { data: pending = NONE } = usePendingDesigns(superAdmin)
   const { publish, withdraw, remove, review } = useDesignActions()
-  const [screen, setScreen] = useState<ScreenId>("presentacion")
-  const [draft, setDraft] = useState<DesignDraft | null>(null)
+  const [view, setView] = useState<DesignView | null>(null)
   const [deleting, setDeleting] = useState<TDesign | null>(null)
   const [rejecting, setRejecting] = useState<TDesign | null>(null)
   const [reason, setReason] = useState("")
@@ -46,7 +43,7 @@ function DesignsPage() {
   const mine = designs.filter((design) => design.mine)
   const shared = designs.filter((design) => design.status === "approved")
   const busy = publish.isPending || withdraw.isPending || review.isPending
-  const create = () => setDraft({ name: "", look: baseLook("altiplano") })
+  const create = () => setView(NEW_DESIGN)
 
   return (
     <div className="mx-auto max-w-6xl space-y-5">
@@ -61,22 +58,14 @@ function DesignsPage() {
           <TabsTrigger value="mios">Mis diseños{mine.length > 0 && ` (${mine.length})`}</TabsTrigger>
           {superAdmin && <TabsTrigger value="revisar">Por revisar{pending.length > 0 && ` (${pending.length})`}</TabsTrigger>}
         </TabsList>
-        <div className="mt-3"><ScreenTabs value={screen} onChange={setScreen} /></div>
 
         <TabsContent value="galeria" className="mt-3">
           <DesignGrid
             choices={[...BASE_CHOICES, ...shared.map(choiceOf)]}
-            screen={screen}
+            onOpen={(choice) => setView({ choice })}
             actions={(choice) => (
               <>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setDraft({ name: `${choice.name} propio`.slice(0, 40), look: choice.look })}
-                >
-                  Crear a partir de este
-                </Button>
+                <Button type="button" size="sm" variant="outline" onClick={() => setView({ choice, edit: true })}>Crear a partir de este</Button>
                 {choice.design && choice.design.uses > 0 && (
                   <span className="text-[13px] text-admin-muted">{choice.design.uses === 1 ? "Usado 1 vez" : `Usado ${choice.design.uses} veces`}</span>
                 )}
@@ -99,7 +88,7 @@ function DesignsPage() {
           ) : (
             <DesignGrid
               choices={mine.map(choiceOf)}
-              screen={screen}
+              onOpen={(choice) => setView({ choice })}
               actions={({ design }) =>
                 design && (
                   <>
@@ -107,14 +96,7 @@ function DesignsPage() {
                       <StatusBadge status={STATUS[design.status]} />
                       {design.reason && <p className="break-words text-[13px] leading-5 text-admin-muted">Motivo: {design.reason}</p>}
                     </div>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setDraft({ id: design._id, name: design.name, look: design.look, listed: design.status === "approved" || design.status === "pending" })}
-                    >
-                      Editar
-                    </Button>
+                    <Button type="button" size="sm" variant="outline" onClick={() => setView({ choice: choiceOf(design), edit: true })}>Editar</Button>
                     {design.status === "private" || design.status === "rejected" ? (
                       <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => publish.mutate(design._id)}>Enviar a la galería</Button>
                     ) : (
@@ -137,7 +119,7 @@ function DesignsPage() {
             ) : (
               <DesignGrid
                 choices={pending.map(choiceOf)}
-                screen={screen}
+                onOpen={(choice) => setView({ choice })}
                 actions={({ design }) =>
                   design && (
                     <>
@@ -163,7 +145,7 @@ function DesignsPage() {
         )}
       </Tabs>
 
-      <DesignDialog draft={draft} onClose={() => setDraft(null)} />
+      <DesignDialog view={view} onClose={() => setView(null)} canSave />
       <ModalDelete
         isOpen={deleting !== null}
         pending={remove.isPending}

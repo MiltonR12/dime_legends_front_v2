@@ -1,11 +1,11 @@
-import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react"
-import { BASE_INFO, contrast, mix, textOn } from "@/broadcast/looks"
+import { createContext, useContext, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react"
+import { BASE_INFO, contrast, knownBase, mix, textOn, type Layout } from "@/broadcast/looks"
 import { isVideoUrl, type DeskTeam, type HeroCard, type Look, type Side } from "@/broadcast/types"
 import { cn } from "@/lib/utils"
 import "./overlay.css"
 
 const FONTS =
-  "https://fonts.googleapis.com/css2?family=Archivo:wght@500;650;800&family=Chakra+Petch:wght@600;700&family=Zilla+Slab:wght@600;700&display=swap"
+  "https://fonts.googleapis.com/css2?family=Archivo:wght@500;650;800&family=Chakra+Petch:wght@600;700&family=Zilla+Slab:wght@600;700&family=Barlow+Condensed:ital,wght@1,700;1,800&family=Cinzel:wght@700;900&family=Bangers&family=Lilita+One&display=swap"
 
 /** Letras de la transmisión: solo se piden donde se dibuja una pantalla. */
 const loadFonts = () => {
@@ -34,7 +34,11 @@ const paint = ({ surface, ink, accent, blue, red }: Look["colors"]) => ({
   "--on-ro": textOn(red),
 })
 
-function Fondo({ look }: { look: Look }) {
+const LayoutContext = createContext<Layout>(BASE_INFO.altiplano.layout)
+/** Cómo acomoda sus piezas el estilo de esta pantalla. */
+export const useLayout = () => useContext(LayoutContext)
+
+function Fondo({ look, calm }: { look: Look; calm: boolean }) {
   if (look.backdrop === "none") return null
   const url = look.backdrop === "custom" ? look.backgroundUrl : BASE_INFO[look.base].image
   const fill = "absolute inset-0 h-full w-full object-cover"
@@ -45,6 +49,7 @@ function Fondo({ look }: { look: Look }) {
       ) : (
         <img src={url} alt="" className={fill} />
       )}
+      {calm && look.backdrop === "base" && <div className="ov-calma" />}
     </div>
   )
 }
@@ -53,13 +58,16 @@ type LienzoProps = {
   look: Look
   /** El marcador va sobre la partida: nunca lleva fondo. */
   transparent?: boolean
+  /** Pantalla con texto suelto sobre el fondo: lo suaviza para que se lea. */
+  calm?: boolean
   /** Sin animaciones, para miniaturas y capturas. */
   still?: boolean
   children: ReactNode
 }
 
 /** Hoja de 1920 x 1080 con los colores, la letra y el fondo del diseño. */
-export function Lienzo({ look, transparent = false, still = false, children }: LienzoProps) {
+export function Lienzo({ look: given, transparent = false, calm = false, still = false, children }: LienzoProps) {
+  const look = { ...given, base: knownBase(given.base) }
   useLayoutEffect(loadFonts, [])
   return (
     <div
@@ -68,8 +76,10 @@ export function Lienzo({ look, transparent = false, still = false, children }: L
       data-quieto={still || undefined}
       style={paint(look.colors) as CSSProperties}
     >
-      {!transparent && <Fondo look={look} />}
-      <div className="relative h-full w-full">{children}</div>
+      {!transparent && <Fondo look={look} calm={calm} />}
+      <LayoutContext.Provider value={BASE_INFO[look.base].layout}>
+        <div className="relative h-full w-full">{children}</div>
+      </LayoutContext.Provider>
     </div>
   )
 }

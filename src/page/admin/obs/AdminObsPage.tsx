@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { useParams } from "react-router-dom"
 import { openDeskApi, updateDeskApi } from "@/app/api/broadcast/broadcastApi"
 import type { TBattle } from "@/app/api/battle/battle.types"
 import type { Team } from "@/app/api/team/team.types"
 import { useDeskFeed, useHeroes, useScreenBattles } from "@/broadcast/feed"
-import type { DeskEvent, Look, ScreenId } from "@/broadcast/types"
+import type { DeskEvent, ScreenId } from "@/broadcast/types"
 import PageHeader from "@/components/admin/PageHeader"
 import PageLoading from "@/components/admin/PageLoading"
 import { Button } from "@/components/ui/button"
@@ -48,7 +48,7 @@ function Desk({ id }: { id: string }) {
   const heroes = useHeroes()
   const screenBattles = useScreenBattles(id, mobile)
   const [screen, setScreen] = useState<ScreenId>("presentacion")
-  const [trial, setTrial] = useState<Look | null>(null)
+  const sending = useRef(new Set<Promise<boolean>>())
 
   const open = useCallback(() => {
     setOpened("loading")
@@ -67,16 +67,21 @@ function Desk({ id }: { id: string }) {
 
   /** El cliente de red ya muestra el motivo si algo falla. */
   const send = useCallback(
-    async (event: DeskEvent) => {
-      try {
-        put(await updateDeskApi(id, event))
-        return true
-      } catch {
-        return false
-      }
+    (event: DeskEvent) => {
+      const task = updateDeskApi(id, event).then(
+        (state) => {
+          put(state)
+          return true
+        },
+        () => false,
+      )
+      sending.current.add(task)
+      void task.then(() => sending.current.delete(task))
+      return task
     },
     [id, put],
   )
+  const settled = useCallback(() => Promise.all(sending.current), [])
 
   if (isLoading) return <PageLoading />
   if (!mobile) return <p className="text-sm text-admin-muted">La transmisión está en los torneos de Mobile Legends.</p>
@@ -107,7 +112,6 @@ function Desk({ id }: { id: string }) {
             online={online}
             screen={screen}
             onScreen={setScreen}
-            trial={trial}
             send={send}
           />
         </div>
@@ -115,7 +119,6 @@ function Desk({ id }: { id: string }) {
           defaultValue="control"
           className="min-w-0"
           onValueChange={(tab) => {
-            setTrial(null)
             if (TAB_SCREEN[tab]) setScreen(TAB_SCREEN[tab])
           }}
         >
@@ -125,11 +128,11 @@ function Desk({ id }: { id: string }) {
           <TabsContent value="control"><ControlTab desk={desk} send={send} /></TabsContent>
           <TabsContent value="draft"><DraftTab desk={desk} teams={teams} heroes={heroes} send={send} /></TabsContent>
           <TabsContent value="cierre">
-            <CloseTab id={id} desk={desk} heroes={heroes.map} battles={battles} role={role} rosterOf={rosterOf} send={send} onDesk={put} />
+            <CloseTab id={id} desk={desk} heroes={heroes.map} battles={battles} role={role} rosterOf={rosterOf} send={send} settled={settled} onDesk={put} />
           </TabsContent>
           <TabsContent value="espera"><WaitTab desk={desk} battles={battles} send={send} /></TabsContent>
           <TabsContent value="diseno">
-            <DesignTab desk={desk} screen={screen} onScreen={setScreen} trial={trial} onTrial={setTrial} send={send} />
+            <DesignTab desk={desk} send={send} />
           </TabsContent>
           <TabsContent value="obs"><ObsTab id={id} heroes={heroes.list} send={send} /></TabsContent>
         </Tabs>

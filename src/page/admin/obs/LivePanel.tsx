@@ -5,7 +5,6 @@ import {
   type DeskEvent,
   type DeskState,
   type HeroCard,
-  type Look,
   type ScreenBattle,
   type ScreenId,
 } from "@/broadcast/types"
@@ -20,13 +19,11 @@ type Props = {
   online: boolean
   screen: ScreenId
   onScreen: (screen: ScreenId) => void
-  /** Diseño que se está probando y todavía no se guardó. */
-  trial: Look | null
   send: (event: DeskEvent) => Promise<boolean>
 }
 
 /** Vista previa de una pantalla y el botón que la pone al aire. Elegir una no cambia lo que sale en OBS. */
-function LivePanel({ desk, heroes, battles, online, screen, onScreen, trial, send }: Props) {
+function LivePanel({ desk, heroes, battles, online, screen, onScreen, send }: Props) {
   const live = desk.activeOverlay
   const onAir = live === screen
   return (
@@ -34,7 +31,7 @@ function LivePanel({ desk, heroes, battles, online, screen, onScreen, trial, sen
       <div className={cn("overflow-hidden rounded-lg border-2", onAir ? "border-admin-danger-fill" : "border-admin-border")}>
         <div className="flex h-9 items-center justify-between gap-3 bg-admin-surface px-3 text-[13px]">
           <span className="truncate font-medium text-admin-text">
-            {trial ? `${SCREEN_LABEL[screen]}, sin guardar` : SCREEN_LABEL[screen]}
+            {SCREEN_LABEL[screen]}
           </span>
           <span className={cn("shrink-0", online ? "text-admin-muted" : "font-medium text-admin-warning")}>
             {!online ? "Sin conexión, reintentando" : live === "nada" ? "Nada al aire" : `Al aire: ${SCREEN_LABEL[live]}`}
@@ -42,7 +39,7 @@ function LivePanel({ desk, heroes, battles, online, screen, onScreen, trial, sen
         </div>
         <div className="aspect-video bg-[#4b5a5f]" aria-hidden>
           <Escenario className="h-full w-full">
-            <Pantalla key={screen} still screen={screen} design={trial ?? undefined} state={desk} heroes={heroes} battles={battles} />
+            <Pantalla key={screen} still screen={screen} state={desk} heroes={heroes} battles={battles} />
           </Escenario>
         </div>
       </div>

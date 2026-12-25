@@ -48,7 +48,7 @@ function Cruce({ battle, current, width, tall }: { battle: ScreenBattle; current
     lost: Boolean(battle.winner && team && battle.winner !== team.id),
   })
   return (
-    <div className="flex flex-col gap-[3px]" style={{ width, outline: current ? "5px solid var(--ac)" : undefined, outlineOffset: 4 }}>
+    <div className="flex flex-col gap-[3px]" style={{ width, outline: current ? "5px solid var(--ac-tx)" : undefined, outlineOffset: 4 }}>
       <Fila {...side(battle.one, battle.score.one)} />
       <Fila {...side(battle.two, battle.score.two)} />
     </div>
