@@ -1,4 +1,4 @@
-import { LANE_LABEL, type DeskState, type HeroCard } from "@/broadcast/types";
+import { resultRows, type DeskState, type HeroCard } from "@/broadcast/types";
 import { heroOf, Shell, SponsorRow } from "./frame";
 
 export function ResultadoScreen({
@@ -37,25 +37,20 @@ export function ResultadoScreen({
                 </tr>
               </thead>
               <tbody>
-                {state.teams[side].players.map((player) => {
-                  const hero = heroOf(heroes, player.heroSlug);
-                  const row = (state.result.kda ?? []).find(
-                    (item) => item.playerId === player.id,
-                  );
+                {resultRows(state).filter((row) => row.side === side).map((row, index) => {
+                  const hero = heroOf(heroes, row.heroSlug);
                   return (
-                    <tr key={player.id}>
-                      <td className="py-2">
-                        {player.nick || LANE_LABEL[player.lane]}
-                      </td>
+                    <tr key={index}>
+                      <td className="py-2">{row.name}</td>
                       <td>{hero?.name ?? "—"}</td>
                       <td className="text-right tabular-nums">
-                        {row?.kills ?? 0}
+                        {row.kills}
                       </td>
                       <td className="text-right tabular-nums">
-                        {row?.deaths ?? 0}
+                        {row.deaths}
                       </td>
                       <td className="text-right tabular-nums">
-                        {row?.assists ?? 0}
+                        {row.assists}
                       </td>
                     </tr>
                   );

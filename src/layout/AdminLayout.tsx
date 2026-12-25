@@ -151,7 +151,8 @@ function AdminLayout() {
       <PanelSidebar links={links} userId={user._id} organizer={organizer} />
       <SidebarInset>
         <PanelHeader />
-        <div ref={content} id="contenido" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto p-4 outline-none md:p-6">
+        {/* relative: sin él, los campos ocultos de los formularios se salen y estiran la página. */}
+        <div ref={content} id="contenido" tabIndex={-1} className="relative min-h-0 flex-1 overflow-y-auto p-4 outline-none md:p-6">
           <Suspense fallback={<PageLoading />}>
             {tournament ? (
               <TournamentGate id={tournament.id} segment={tournament.segment}>

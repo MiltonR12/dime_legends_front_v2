@@ -8,6 +8,7 @@ import type { Team } from "@/app/api/team/team.types"
 import type { ListTournament, PublicOrganizer, TournamentOne } from "@/app/api/tournament/tournament.types"
 import { useAuth } from "@/hooks/auth"
 import { useBattles } from "@/hooks/battle"
+import { useGameHistory } from "@/hooks/broadcast"
 import { useTeamsByTournament } from "@/hooks/team"
 import { useTournament, useTournaments } from "@/hooks/tournament"
 import { usePageTitle } from "@/lib/pageTitle"
@@ -39,6 +40,7 @@ import Titular from "@/components/motion/Titular"
 import Cupos from "@/components/torneo/Cupos"
 import EscudoEquipo from "@/components/torneo/EscudoEquipo"
 import { Selector } from "@/components/torneo/Filtros"
+import EstadisticasTorneo from "@/components/torneo/EstadisticasTorneo"
 
 const SIN_TORNEOS: ListTournament[] = []
 const SIN_EQUIPOS: Team[] = []
@@ -68,6 +70,7 @@ function Detalle({ torneo, equipos, partidas, otros }: DetalleProps) {
   const { isAuthenticated } = useAuth()
   const inscribir = `/torneo/team/create/${torneo._id}`
   const enlaceInscribir = isAuthenticated ? inscribir : `/login?next=${encodeURIComponent(inscribir)}`
+  const { data: historial } = useGameHistory(torneo._id, torneo.game === "Mobile Legends")
   const estado = estadoTorneo(torneo, equipos.length)
   const abierta = inscripcionAbierta(torneo, equipos.length)
   const fecha = partesFecha(torneo.dateStart)
@@ -78,6 +81,7 @@ function Detalle({ torneo, equipos, partidas, otros }: DetalleProps) {
     { valor: "equipos", texto: `Equipos (${equipos.length})` },
     { valor: "partidas", texto: `Partidas (${partidas.length})` },
     ...(partidas.length ? [{ valor: "llaves", texto: "Llaves" }] : []),
+    ...(historial?.games.length ? [{ valor: "estadisticas", texto: "Estadísticas" }] : []),
   ]
 
   return (
@@ -127,6 +131,7 @@ function Detalle({ torneo, equipos, partidas, otros }: DetalleProps) {
             {seccion === "info" && <Informacion torneo={torneo} />}
             {seccion === "equipos" && <Equipos equipos={equipos} enlace={abierta ? enlaceInscribir : null} />}
             {seccion === "partidas" && <Partidas partidas={partidas} />}
+            {seccion === "estadisticas" && historial && <EstadisticasTorneo historial={historial} />}
             {seccion === "llaves" && (
               <div className="admin-theme escalon h-[70vh] min-h-[420px] overflow-hidden">
                 <BracketCanvas tournamentId={torneo._id} readOnly />

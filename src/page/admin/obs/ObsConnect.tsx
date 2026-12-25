@@ -2,42 +2,29 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { DeskSelect } from "./DeskSelect"
-import type { HeroCard, OverlayId } from "@/broadcast/types"
+import { SCREEN_LABEL, SCREENS, type HeroCard, type ScreenId } from "@/broadcast/types"
 import { TOURNAMENT_STEPS, defaultRects, guessesToSlots } from "@/broadcast/steps"
 import { captureSource, connectObs, listScenes, listSources, switchScene } from "@/ia/obs"
 import { rankSlots } from "@/ia/detect"
 
-const LABELS: { id: OverlayId; label: string }[] = [
-  { id: "presentacion", label: "Presentación" },
-  { id: "draft", label: "Draft" },
-  { id: "marcador", label: "Marcador" },
-  { id: "resultado", label: "Resultado" },
-]
-
 const SCENE_KEY = "dime-obs-scenes"
 const EMPTY = "__empty__"
 
-function sceneText(record: object, key: OverlayId): string {
+function sceneText(record: object, key: ScreenId): string {
   if (!(key in record)) return ""
   const value: unknown = Reflect.get(record, key)
   return typeof value === "string" ? value : ""
 }
 
-function readScenes(): Record<OverlayId, string> {
+function readScenes(): Record<ScreenId, string> {
+  let saved: object = {}
   try {
     const parsed: unknown = JSON.parse(localStorage.getItem(SCENE_KEY) ?? "")
-    if (typeof parsed !== "object" || parsed === null) {
-      return { presentacion: "", draft: "", marcador: "", resultado: "" }
-    }
-    return {
-      presentacion: sceneText(parsed, "presentacion"),
-      draft: sceneText(parsed, "draft"),
-      marcador: sceneText(parsed, "marcador"),
-      resultado: sceneText(parsed, "resultado"),
-    }
+    if (typeof parsed === "object" && parsed !== null) saved = parsed
   } catch {
-    return { presentacion: "", draft: "", marcador: "", resultado: "" }
+    // Sin escenas guardadas.
   }
+  return Object.fromEntries(SCREENS.map((screen) => [screen, sceneText(saved, screen)])) as Record<ScreenId, string>
 }
 
 function ObsConnect({
@@ -73,13 +60,13 @@ function ObsConnect({
     }
   }
 
-  function remember(id: OverlayId, scene: string) {
+  function remember(id: ScreenId, scene: string) {
     const next = { ...sceneMap, [id]: scene }
     setSceneMap(next)
     localStorage.setItem(SCENE_KEY, JSON.stringify(next))
   }
 
-  async function show(id: OverlayId) {
+  async function show(id: ScreenId) {
     const scene = sceneMap[id]
     if (!scene) return
     setError("")
@@ -135,22 +122,22 @@ function ObsConnect({
       {connected && (
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
-            {LABELS.map((item) => {
-              const current = sceneMap[item.id]
+            {SCREENS.map((screen) => {
+              const current = sceneMap[screen]
               const names = current && !scenes.includes(current) ? [current, ...scenes] : scenes
               return (
-                <div key={item.id} className="flex items-end gap-2">
+                <div key={screen} className="flex items-end gap-2">
                   <DeskSelect
-                    label={item.label}
+                    label={SCREEN_LABEL[screen]}
                     className="min-w-0 flex-1"
                     value={current || EMPTY}
-                    onChange={(next) => remember(item.id, next === EMPTY ? "" : next)}
+                    onChange={(next) => remember(screen, next === EMPTY ? "" : next)}
                     options={[
                       { value: EMPTY, label: "Escena" },
                       ...names.filter(Boolean).map((scene) => ({ value: scene, label: scene })),
                     ]}
                   />
-                  <Button type="button" variant="outline" onClick={() => show(item.id)}>
+                  <Button type="button" variant="outline" onClick={() => show(screen)}>
                     Mostrar
                   </Button>
                 </div>

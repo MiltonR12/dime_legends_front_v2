@@ -1,0 +1,106 @@
+/* Pantallas de la transmisión. Siempre miden 1920 x 1080 y se escalan enteras.
+   Los colores llegan como variables desde Lienzo.tsx. OBS puede traer un Chromium
+   viejo: aquí no va color-mix, ni anidado, ni container queries. */
+
+.ov {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  color: var(--tx);
+  font-family: var(--letra);
+  font-weight: var(--peso);
+  line-height: 1;
+  text-transform: var(--caja);
+  letter-spacing: 0;
+  font-variant-numeric: lining-nums;
+}
+
+.ov[data-estilo="altiplano"] { --letra: "Saira Extra Condensed", "Arial Narrow", sans-serif; --peso: 800; --f: 1.24; --caja: uppercase; }
+.ov[data-estilo="nocturna"] { --letra: "Chakra Petch", "Saira", sans-serif; --peso: 700; --f: 0.86; --caja: uppercase; }
+.ov[data-estilo="valle"] { --letra: "Zilla Slab", Georgia, serif; --peso: 700; --f: 1; --caja: none; }
+.ov[data-estilo="minimal"] { --letra: "Archivo", "Saira", sans-serif; --peso: 650; --f: 0.86; --caja: none; }
+
+.ov-t { font-size: calc(var(--s) * var(--f) * 1px); }
+.ov-num { font-variant-numeric: lining-nums tabular-nums; }
+.ov-suave { color: var(--mu); }
+.ov-acento { color: var(--ac-tx); }
+
+/* Placa: bloque lleno de color, para equipos y datos destacados */
+.ov-placa { --c: var(--su2); --on: var(--tx); position: relative; display: flex; align-items: center; background-color: var(--c); color: var(--on); }
+.ov-placa[data-tono="blue"] { --c: var(--az); --on: var(--on-az); }
+.ov-placa[data-tono="red"] { --c: var(--ro); --on: var(--on-ro); }
+.ov-placa[data-tono="accent"] { --c: var(--ac); --on: var(--on-ac); }
+
+/* Panel: superficie de lectura */
+.ov-panel { position: relative; background-color: var(--su-a); }
+
+[data-estilo="altiplano"] .ov-placa,
+[data-estilo="altiplano"] .ov-panel {
+  --p: 8px;
+  clip-path: polygon(
+    0 calc(var(--p) * 2), var(--p) calc(var(--p) * 2), var(--p) var(--p), calc(var(--p) * 2) var(--p), calc(var(--p) * 2) 0,
+    calc(100% - var(--p) * 2) 0, calc(100% - var(--p) * 2) var(--p), calc(100% - var(--p)) var(--p), calc(100% - var(--p)) calc(var(--p) * 2), 100% calc(var(--p) * 2),
+    100% calc(100% - var(--p) * 2), calc(100% - var(--p)) calc(100% - var(--p) * 2), calc(100% - var(--p)) calc(100% - var(--p)), calc(100% - var(--p) * 2) calc(100% - var(--p)), calc(100% - var(--p) * 2) 100%,
+    calc(var(--p) * 2) 100%, calc(var(--p) * 2) calc(100% - var(--p)), var(--p) calc(100% - var(--p)), var(--p) calc(100% - var(--p) * 2), 0 calc(100% - var(--p) * 2)
+  );
+}
+[data-estilo="altiplano"] .ov-chica { --p: 4px; }
+
+[data-estilo="nocturna"] .ov-placa { --k: 34px; clip-path: polygon(var(--k) 0, 100% 0, calc(100% - var(--k)) 100%, 0 100%); }
+[data-estilo="nocturna"] .ov-placa[data-tono="red"] { clip-path: polygon(0 0, calc(100% - var(--k)) 0, 100% 100%, var(--k) 100%); }
+[data-estilo="nocturna"] .ov-placa[data-tono="blue"],
+[data-estilo="nocturna"] .ov-placa[data-tono="red"] { background-image: linear-gradient(var(--ac), var(--ac)); background-size: 100% 8px; background-position: bottom; background-repeat: no-repeat; }
+[data-estilo="nocturna"] .ov-chica { --k: 14px; }
+[data-estilo="nocturna"] .ov-panel { clip-path: polygon(0 0, calc(100% - 40px) 0, 100% 40px, 100% 100%, 40px 100%, 0 calc(100% - 40px)); background-image: linear-gradient(90deg, var(--az), var(--ro)); background-size: 100% 5px; background-position: top; background-repeat: no-repeat; }
+[data-estilo="nocturna"] .ov-panel.ov-chica { clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px)); background-size: 100% 3px; }
+
+[data-estilo="valle"] .ov-placa,
+[data-estilo="valle"] .ov-panel { border-radius: 26px; overflow: hidden; }
+[data-estilo="valle"] .ov-chica { border-radius: 14px; }
+[data-estilo="valle"] .ov-panel { box-shadow: inset 0 0 0 4px var(--li); }
+/* Hilo de rombos al pie de las placas de equipo */
+[data-estilo="valle"] .ov-placa[data-tono="blue"]::after,
+[data-estilo="valle"] .ov-placa[data-tono="red"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 14px;
+  background: var(--ac);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14'%3E%3Cpath d='M0 7 7 0l7 7-7 7zM14 7l7-7 7 7-7 7z'/%3E%3C/svg%3E") repeat-x center;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14'%3E%3Cpath d='M0 7 7 0l7 7-7 7zM14 7l7-7 7 7-7 7z'/%3E%3C/svg%3E") repeat-x center;
+}
+[data-estilo="valle"] .ov-placa.ov-chica::after { display: none; }
+
+[data-estilo="minimal"] .ov-placa { background-color: var(--su-a); color: var(--tx); }
+[data-estilo="minimal"] .ov-placa[data-tono="blue"] { box-shadow: inset 0 -8px 0 var(--az); }
+[data-estilo="minimal"] .ov-placa[data-tono="red"] { box-shadow: inset 0 -8px 0 var(--ro); }
+[data-estilo="minimal"] .ov-placa[data-tono="accent"] { background-color: var(--ac); color: var(--on-ac); }
+[data-estilo="minimal"] .ov-placa.ov-chica[data-tono="blue"] { box-shadow: inset 0 -4px 0 var(--az); }
+[data-estilo="minimal"] .ov-placa.ov-chica[data-tono="red"] { box-shadow: inset 0 -4px 0 var(--ro); }
+
+/* Marcos de retratos e iconos */
+.ov-marco { overflow: hidden; background-color: var(--su2); }
+[data-estilo="valle"] .ov-marco { border-radius: 14px; }
+[data-estilo="nocturna"] .ov-marco { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%); }
+
+.ov-linea { background-color: var(--li); }
+
+/* Entradas. --n es el turno de cada pieza */
+.ov-entra { animation: ov-sube 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: calc(var(--n, 0) * 60ms); }
+.ov-entra[data-de="izq"] { animation-name: ov-izq; }
+.ov-entra[data-de="der"] { animation-name: ov-der; }
+[data-estilo="altiplano"] .ov-entra { animation-timing-function: steps(9, end); animation-duration: 0.42s; }
+[data-estilo="nocturna"] .ov-entra { animation-duration: 0.38s; }
+[data-estilo="valle"] .ov-entra { animation-name: ov-abre; animation-duration: 0.6s; }
+[data-estilo="minimal"] .ov-entra { animation-name: ov-asoma; }
+.ov-late { animation: ov-late 0.45s cubic-bezier(0.16, 1, 0.3, 1); }
+[data-quieto] *,
+[data-quieto] *::after { animation: none !important; transition: none !important; }
+
+@keyframes ov-sube { from { opacity: 0; transform: translateY(48px); } to { opacity: 1; transform: none; } }
+@keyframes ov-izq { from { opacity: 0; transform: translateX(-140px); } to { opacity: 1; transform: none; } }
+@keyframes ov-der { from { opacity: 0; transform: translateX(140px); } to { opacity: 1; transform: none; } }
+@keyframes ov-abre { from { opacity: 0; transform: scaleX(0.7); } to { opacity: 1; transform: none; } }
+@keyframes ov-asoma { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ov-late { from { transform: scale(1.28); } to { transform: none; } }

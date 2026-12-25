@@ -31,6 +31,7 @@ const TorneoAdminPage = lazy(() => import('./page/admin/TorneoAdminPage'))
 const AdminTeamPage = lazy(() => import('./page/admin/team/AdminTeamPage'))
 const AdminBattlePage = lazy(() => import('./page/admin/battle/AdminBattlePage'))
 const AdminBracketPage = lazy(() => import('./page/admin/bracket/AdminBracketPage'))
+const DesignsPage = lazy(() => import('./page/admin/designs/DesignsPage'))
 const AdminObsPage = lazy(() => import('./page/admin/obs/AdminObsPage'))
 const ObsOverlayPage = lazy(() => import('./page/obs/ObsOverlayPage'))
 
@@ -55,7 +56,7 @@ function App() {
           <Route path="equipo/:id" element={<TeamPublicPage />} />
           <Route path="organizador/:id" element={<OrganizerPublicPage />} />
         </Route>
-        <Route path="obs/:id/:screen" element={<Suspense fallback={null}><ObsOverlayPage /></Suspense>} />
+        <Route path="obs/:id/:screen?" element={<Suspense fallback={null}><ObsOverlayPage /></Suspense>} />
         <Route element={<AuthLayout />}>
           <Route path="login" element={<LoginPage />} />
           <Route path="register" element={<RegisterPage />} />
@@ -74,6 +75,7 @@ function App() {
             <Route path='torneo/equipos/:id' element={<AdminTeamPage />} />
             <Route path='torneo/versus/:id' element={<AdminBattlePage />} />
             <Route path="torneo/bracket/:id" element={<AdminBracketPage />} />
+            <Route path="disenos" element={<DesignsPage />} />
             <Route path="torneo/obs/:id" element={<AdminObsPage />} />
           </Route>
         </Route>

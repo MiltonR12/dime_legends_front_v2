@@ -19,6 +19,7 @@ const ROUTE_TITLES: [pattern: string, title: string][] = [
   ["/admin/perfil", "Mi perfil"],
   ["/admin/usuarios", "Usuarios"],
   ["/admin/equipos", "Mis equipos"],
+  ["/admin/disenos", "Diseños de transmisión"],
   ["/admin/organizador", "Página de organizador"],
   ["/admin/torneo/create", "Crear torneo"],
   ["/admin/torneo/:id", "Administrar torneo"],
@@ -28,7 +29,7 @@ const ROUTE_TITLES: [pattern: string, title: string][] = [
   ["/admin/torneo/obs/:id", "Transmisión OBS"],
 ]
 
-const DYNAMIC = ["/torneo/:id", "/equipo/:id", "/organizador/:id", "/obs/:id/:screen"]
+const DYNAMIC = ["/torneo/:id", "/equipo/:id", "/organizador/:id", "/obs/:id/:screen?"]
 
 /** Actualiza el título de la pestaña según la ruta. Va una sola vez, en `App`. */
 export function useRouteTitle() {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronsUpDown, ImagePlus, Plus, X } from "lucide-react";
+import { ChevronsUpDown, Plus, Star, X } from "lucide-react";
 import type { Team } from "@/app/api/team/team.types";
 import { uploadFile } from "@/app/api/upload/uploadApi";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import {
-  isVideoUrl,
   LANE_LABEL,
   type DeskCaster,
   type DeskEvent,
@@ -19,17 +18,19 @@ import {
   type DeskSponsor,
   type DeskState,
   type HeroCard,
+  clockMs,
+  formatClock,
   type Side,
 } from "@/broadcast/types";
 
 function Mark({ src, label }: { src?: string | null; label: string }) {
   if (src) {
     return (
-      <img src={src} alt="" className="h-8 w-8 rounded-full object-cover" />
+      <img src={src} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" />
     );
   }
   return (
-    <span className="grid h-8 w-8 place-items-center rounded-full bg-admin-row text-xs text-admin-muted">
+    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-admin-row text-xs text-admin-muted">
       {label.slice(0, 1).toUpperCase() || "?"}
     </span>
   );
@@ -73,82 +74,6 @@ export function TeamPicker({
   );
 }
 
-export function BackgroundField({
-  url,
-  onChange,
-  onError,
-}: {
-  url: string;
-  onChange: (url: string) => void;
-  onError: (message: string) => void;
-}) {
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
-  return (
-    <div className="flex flex-wrap items-center gap-4 rounded-lg border border-admin-border bg-admin-surface p-3">
-      <div className="grid h-20 w-36 place-items-center overflow-hidden rounded-sm bg-admin-input">
-        {url && isVideoUrl(url) ? (
-          <video
-            src={url}
-            muted
-            loop
-            autoPlay
-            playsInline
-            className="h-full w-full object-cover"
-          />
-        ) : url ? (
-          <img src={url} alt="" className="h-full w-full object-cover" />
-        ) : (
-          <ImagePlus className="h-5 w-5 text-admin-muted" />
-        )}
-      </div>
-      <div className="space-y-2">
-        <p className="text-sm text-admin-text">Fondo de Draft y Cierre</p>
-        <p className="text-[13px] leading-5 text-admin-muted">
-          {url
-            ? "Imagen o video. Presentación y marcador siguen transparentes."
-            : "Sin archivo, Draft y Cierre quedan transparentes."}
-        </p>
-        <div className="flex gap-2">
-          <Button
-            type="button"
-            disabled={busy}
-            variant="outline"
-            onClick={() => inputRef.current?.click()}
-          >
-            {busy ? "Subiendo" : url ? "Cambiar" : "Elegir imagen o video"}
-          </Button>
-          {url && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onChange("")}
-            >
-              Quitar
-            </Button>
-          )}
-        </div>
-      </div>
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"
-        className="hidden"
-        onChange={(event) => {
-          const file = event.target.files?.[0];
-          event.target.value = "";
-          if (!file) return;
-          setBusy(true);
-          uploadFile(file, "broadcast", { video: true })
-            .then(onChange)
-            .catch(() => onError("No se subió el fondo."))
-            .finally(() => setBusy(false));
-        }}
-      />
-    </div>
-  );
-}
-
 function NumberBox({
   value,
   label,
@@ -180,7 +105,7 @@ function NumberBox({
   );
 }
 
-function TextBox({
+export function TextBox({
   value,
   label,
   max,
@@ -209,11 +134,9 @@ function TextBox({
 export function DeskCredits({
   desk,
   send,
-  onError,
 }: {
   desk: DeskState;
   send: (event: DeskEvent) => void;
-  onError: (message: string) => void;
 }) {
   const sponsors = desk.sponsors ?? [];
   const casters = desk.casters ?? [];
@@ -247,7 +170,7 @@ export function DeskCredits({
         </div>
         {sponsors.length === 0 && (
           <p className="text-[13px] leading-5 text-admin-muted">
-            Aparecen en presentación, draft y resultado.
+            Salen en espera, presentación, marcador y resultado.
           </p>
         )}
         {sponsors.map((sponsor) => (
@@ -274,7 +197,6 @@ export function DeskCredits({
                   ),
                 )
               }
-              onError={onError}
             />
             <button
               type="button"
@@ -357,11 +279,9 @@ function mapCaster(
 function LogoButton({
   label,
   onUploaded,
-  onError,
 }: {
   label: string;
   onUploaded: (url: string) => void;
-  onError: (message: string) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   return (
@@ -384,13 +304,14 @@ function LogoButton({
           if (!file) return;
           uploadFile(file, "broadcast")
             .then(onUploaded)
-            .catch(() => onError("No se subió el logo."));
+            .catch(() => undefined);
         }}
       />
     </>
   );
 }
 
+/** Resultado escrito a mano: ganador, duración, K/D/A y MVP. */
 export function MatchClose({
   desk,
   heroes,
@@ -403,6 +324,7 @@ export function MatchClose({
   const minutes = Math.floor(desk.result.durationSec / 60);
   const seconds = desk.result.durationSec % 60;
   const rows = desk.result.kda ?? [];
+  const played = Math.floor(clockMs(desk.clock) / 1000);
 
   function rowOf(playerId: string, side: Side): DeskKda {
     return (
@@ -424,8 +346,7 @@ export function MatchClose({
   }
 
   return (
-    <section className="space-y-4">
-      <h2 className="text-sm font-semibold">Cierre de la partida</h2>
+    <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3">
         {(["blue", "red"] as const).map((side) => {
           const team = desk.teams[side];
@@ -442,7 +363,7 @@ export function MatchClose({
                   durationSec: desk.result.durationSec,
                 })
               }
-              className={`flex items-center gap-2 rounded-md border px-3 py-2 text-sm ${
+              className={`flex min-h-11 items-center gap-2 rounded-md border px-3 py-2 text-sm ${
                 chosen
                   ? "border-admin-accent bg-admin-accent/10"
                   : "border-admin-border-strong hover:bg-admin-row"
@@ -496,18 +417,28 @@ export function MatchClose({
             }
           />
         </label>
+        {played > 0 && played !== desk.result.durationSec && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => send({ type: "result", winner: desk.result.winner, durationSec: played })}
+          >
+            Usar el reloj, {formatClock(played * 1000)}
+          </Button>
+        )}
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
         {(["blue", "red"] as const).map((side) => (
           <div key={side} className="space-y-2">
-            <h3 className="text-sm" style={{ color: desk.teams[side].color }}>
+            <h3 className="text-sm font-medium">
               {desk.teams[side].name}
             </h3>
-            <div className="grid grid-cols-[1fr_4rem_4rem_4rem] gap-2 text-[13px] leading-5 text-admin-muted">
+            <div className="grid grid-cols-[minmax(0,1fr)_3.25rem_3.25rem_3.25rem_2.75rem] gap-2 text-[13px] leading-5 text-admin-muted">
               <span>Jugador</span>
               <span className="text-center">K</span>
               <span className="text-center">D</span>
               <span className="text-center">A</span>
+              <span className="text-center">MVP</span>
             </div>
             {desk.teams[side].players.map((player) => {
               const row = rowOf(player.id, side);
@@ -517,7 +448,7 @@ export function MatchClose({
               return (
                 <div
                   key={player.id}
-                  className="grid grid-cols-[1fr_4rem_4rem_4rem] items-center gap-2"
+                  className="grid grid-cols-[minmax(0,1fr)_3.25rem_3.25rem_3.25rem_2.75rem] items-center gap-2"
                 >
                   <span className="truncate text-sm">
                     {player.nick || LANE_LABEL[player.lane]}
@@ -534,12 +465,21 @@ export function MatchClose({
                       }
                     />
                   ))}
+                  <button
+                    type="button"
+                    aria-label={`MVP: ${player.nick || LANE_LABEL[player.lane]}`}
+                    aria-pressed={desk.result.mvp === player.id}
+                    onClick={() => send({ type: "mvp", playerId: desk.result.mvp === player.id ? null : player.id })}
+                    className="mx-auto grid h-11 w-11 place-items-center rounded-md text-admin-muted transition-colors duration-150 hover:bg-admin-row focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-admin-accent aria-pressed:text-admin-warning md:h-9 md:w-9"
+                  >
+                    <Star className={`h-5 w-5 ${desk.result.mvp === player.id ? "fill-current" : ""}`} />
+                  </button>
                 </div>
               );
             })}
           </div>
         ))}
       </div>
-    </section>
+    </div>
   );
 }

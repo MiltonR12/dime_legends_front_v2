@@ -1,124 +1,46 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { useParams } from "react-router-dom";
-import { deskSocket } from "@/broadcast/socket";
-import { fillDesk, type DeskState, type HeroCard, type OverlayId } from "@/broadcast/types";
-import { getDeskApi, getHeroesApi } from "@/app/api/broadcast/broadcastApi";
-import { DraftScreen } from "./DraftScreen";
-import { MarcadorScreen } from "./MarcadorScreen";
-import { PresentacionScreen } from "./PresentacionScreen";
-import { ResultadoScreen } from "./ResultadoScreen";
+import { useEffect } from "react"
+import { AnimatePresence, motion } from "framer-motion"
+import { useParams } from "react-router-dom"
+import { useDeskFeed, useHeroes, useScreenBattles } from "@/broadcast/feed"
+import { isScreen } from "@/broadcast/types"
+import { Escenario, Pantalla } from "./Pantalla"
 
-const SCREENS: readonly OverlayId[] = [
-  "draft",
-  "presentacion",
-  "marcador",
-  "resultado",
-];
-
-const isOverlay = (value: string | undefined): value is OverlayId =>
-  SCREENS.some((screen) => screen === value);
-
-function Stage({ children }: { children: ReactNode }) {
-  const [scale, setScale] = useState(1);
-  useEffect(() => {
-    const fit = () =>
-      setScale(Math.min(window.innerWidth / 1920, window.innerHeight / 1080));
-    fit();
-    window.addEventListener("resize", fit);
-    return () => window.removeEventListener("resize", fit);
-  }, []);
-  return (
-    <div className="flex h-screen w-screen items-center justify-center overflow-hidden bg-transparent">
-      <div style={{ width: 1920, height: 1080, transform: `scale(${scale})` }}>
-        {children}
-      </div>
-    </div>
-  );
-}
-
+/** Lo que se carga en OBS: sin `screen` sigue lo que la mesa pone al aire; con él, esa pantalla fija. */
 function ObsOverlayPage() {
-  const { id, screen } = useParams();
-  const kind = isOverlay(screen) ? screen : null;
-  const [state, setState] = useState<DeskState | null>(null);
-  const [missing, setMissing] = useState(false);
-  const [heroes, setHeroes] = useState<HeroCard[]>([]);
+  const { id = "", screen } = useParams()
+  const fixed = isScreen(screen) ? screen : null
+  const known = !screen || fixed !== null
+  const { state, missing } = useDeskFeed(id, known)
+  const heroes = useHeroes()
+  const battles = useScreenBattles(id, known)
 
   useEffect(() => {
-    const root = document.documentElement;
-    const mount = document.getElementById("root");
-    const previous = document.body.style.background;
-    const previousMount = mount?.style.background ?? "";
-    root.style.background = "transparent";
-    document.body.style.background = "transparent";
-    if (mount) mount.style.background = "transparent";
-    return () => {
-      root.style.background = "";
-      document.body.style.background = previous;
-      if (mount) mount.style.background = previousMount;
-    };
-  }, []);
+    const nodes = [document.documentElement, document.body, document.getElementById("root")]
+    nodes.forEach((node) => node?.style.setProperty("background", "transparent"))
+    return () => nodes.forEach((node) => node?.style.removeProperty("background"))
+  }, [])
 
-  useEffect(() => {
-    if (!id || !kind) return;
-    let alive = true;
-    getHeroesApi()
-      .then((rows) => {
-        if (alive) setHeroes(rows);
-      })
-      .catch(() => undefined);
-    getDeskApi(id)
-      .then((desk) => {
-        if (alive) setState(fillDesk(desk));
-      })
-      .catch(() => {
-        if (alive) setMissing(true);
-      });
-    const socket = deskSocket();
-    socket.connect();
-    socket.emit("desk:join", { tournamentId: id });
-    socket.on("desk:state", (desk: DeskState) => {
-      setState(fillDesk(desk));
-      setMissing(false);
-    });
-    return () => {
-      alive = false;
-      socket.disconnect();
-    };
-  }, [id, kind]);
-
-  const heroMap = useMemo(
-    () => new Map(heroes.map((hero) => [hero.slug, hero])),
-    [heroes],
-  );
-
-  if (!kind) {
+  if (!known || (missing && !state)) {
     return (
       <main className="grid h-screen place-items-center text-white">
-        Pantalla desconocida
+        {known ? "La mesa todavía no está abierta" : "Pantalla desconocida"}
       </main>
-    );
+    )
   }
-  if (missing && !state) {
-    return (
-      <main className="grid h-screen place-items-center bg-transparent text-white">
-        La mesa todavía no está abierta
-      </main>
-    );
-  }
-  if (!state) return null;
+  if (!state) return null
 
+  const shown = fixed ?? (state.activeOverlay === "nada" ? null : state.activeOverlay)
   return (
-    <Stage>
-      {kind === "presentacion" && (
-        <PresentacionScreen state={state} heroes={heroMap} />
-      )}
-      {kind === "draft" && <DraftScreen state={state} heroes={heroMap} />}
-      {kind === "marcador" && <MarcadorScreen state={state} />}
-      {kind === "resultado" && (
-        <ResultadoScreen state={state} heroes={heroMap} />
-      )}
-    </Stage>
-  );
+    <Escenario className="h-screen w-screen">
+      <AnimatePresence mode="wait" initial={false}>
+        {shown && (
+          <motion.div key={shown} className="h-full w-full" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
+            <Pantalla screen={shown} state={state} heroes={heroes.map} battles={battles} />
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </Escenario>
+  )
 }
 
-export default ObsOverlayPage;
+export default ObsOverlayPage

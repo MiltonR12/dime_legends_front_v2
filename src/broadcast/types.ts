@@ -1,7 +1,41 @@
 export const LANES = ["exp", "jungle", "mid", "gold", "roam"] as const;
 export type Lane = (typeof LANES)[number];
 export type Side = "blue" | "red";
-export type OverlayId = "draft" | "presentacion" | "marcador" | "resultado";
+
+/** Pantallas que se pueden mostrar en OBS, en el orden de una transmisión. */
+export const SCREENS = ["espera", "presentacion", "draft", "marcador", "resultado", "mvp", "serie", "llave"] as const;
+export type ScreenId = (typeof SCREENS)[number];
+/** "nada" deja ver solo lo que haya detrás en OBS. */
+export type OverlayId = ScreenId | "nada";
+
+export const SCREEN_LABEL: Record<OverlayId, string> = {
+  espera: "Espera",
+  presentacion: "Presentación",
+  draft: "Draft",
+  marcador: "Marcador",
+  resultado: "Resultado",
+  mvp: "MVP",
+  serie: "Serie",
+  llave: "Llave",
+  nada: "Sin pantalla",
+};
+
+export const SIDES = ["blue", "red"] as const satisfies readonly Side[];
+export const isScreen = (value: string | undefined): value is ScreenId => SCREENS.some((screen) => screen === value);
+
+export const BASES = ["altiplano", "nocturna", "valle", "minimal"] as const;
+export type Base = (typeof BASES)[number];
+export type DesignColors = { accent: string; blue: string; red: string; surface: string; ink: string };
+export type Backdrop = "base" | "none" | "custom";
+
+/** Estilo, colores y fondo: lo que se guarda en la galería. */
+export type Look = { base: Base; colors: DesignColors; backdrop: Backdrop; backgroundUrl: string };
+
+/** "clasico" es el aspecto anterior a la galería: no se puede elegir. */
+export type DeskDesign = Omit<Look, "base"> & {
+  base: Base | "clasico";
+  from: { id: string; name: string } | null;
+};
 
 export const isVideoUrl = (url: string) => /\.(mp4|webm)(\?|$)/i.test(url);
 
@@ -39,6 +73,32 @@ export type DeskKda = {
   assists: number;
 };
 
+/** Fila del resultado tal como sale en pantalla. */
+export type DeskRow = {
+  side: Side;
+  name: string;
+  heroSlug: string | null;
+  kills: number;
+  deaths: number;
+  assists: number;
+  gold: number;
+  level: number;
+  mvp: boolean;
+};
+
+/** Partida ya guardada de la serie. El ganador va por equipo: los lados cambian. */
+export type DeskGame = {
+  id: string;
+  winner: string;
+  blue: string;
+  red: string;
+  durationSec: number;
+  kills: { blue: number; red: number };
+  picks: { blue: string[]; red: string[] };
+};
+
+export type BestOf = 1 | 3 | 5 | 7;
+
 export type DeskClock = {
   running: boolean;
   startedAt: string | null;
@@ -60,7 +120,14 @@ export const formatClock = (ms: number) => {
 };
 
 export type DeskState = {
-  tournament: { name: string; logoUrl: string; stage: string };
+  tournament: {
+    name: string;
+    logoUrl: string;
+    stage: string;
+    /** Logo para la transmisión. logoUrl es el afiche del torneo. */
+    brandUrl: string;
+  };
+  designs: Record<ScreenId, DeskDesign>;
   theme: {
     accent: string;
     background: string;
@@ -71,37 +138,71 @@ export type DeskState = {
   casters: DeskCaster[];
   teams: { blue: DeskTeam; red: DeskTeam };
   bans: { blue: (string | null)[]; red: (string | null)[] };
-  series: { bestOf: 1 | 3 | 5 | 7; score: { blue: number; red: number } };
+  series: {
+    bestOf: BestOf;
+    score: { blue: number; red: number };
+    id: string;
+    battleId: string | null;
+    games: DeskGame[];
+  };
   clock: DeskClock;
   game: { kills: { blue: number; red: number } };
-  result: { winner: Side | null; durationSec: number; kda: DeskKda[] };
+  result: {
+    winner: Side | null;
+    durationSec: number;
+    kda: DeskKda[];
+    /** Jugador elegido a mano como el mejor. */
+    mvp: string | null;
+    /** Datos leídos con el Match ID. Vacío si se escribe a mano. */
+    rows: DeskRow[];
+    /** Partida del registro, cuando ya se guardó. */
+    gameId: string | null;
+  };
+  wait: { title: string; until: string | null; battleId: string | null };
   activeOverlay: OverlayId;
   updatedAt: string;
 };
 
-export function fillDesk(state: DeskState): DeskState {
-  const clock = state.clock;
-  const startedAt =
-    typeof clock?.startedAt === "string" ? clock.startedAt : null;
-  return {
-    ...state,
-    sponsors: state.sponsors ?? [],
-    casters: state.casters ?? [],
-    clock: {
-      running: clock?.running === true && !!startedAt,
-      startedAt: clock?.running === true ? startedAt : null,
-      elapsedMs:
-        typeof clock?.elapsedMs === "number" && Number.isFinite(clock.elapsedMs)
-          ? Math.max(0, clock.elapsedMs)
-          : 0,
-    },
-    result: {
-      winner: state.result?.winner ?? null,
-      durationSec: state.result?.durationSec ?? 0,
-      kda: state.result?.kda ?? [],
-    },
-  };
-}
+/** Filas del resultado: las leídas con el Match ID o, si no hay, las escritas a mano. */
+export const resultRows = ({ result, teams }: DeskState): DeskRow[] => {
+  if (result.rows.length) return result.rows;
+  return SIDES.flatMap((side) =>
+    teams[side].players.map((player) => {
+      const kda = result.kda.find((row) => row.playerId === player.id);
+      return {
+        side,
+        name: player.nick || LANE_LABEL[player.lane],
+        heroSlug: player.heroSlug,
+        kills: kda?.kills ?? 0,
+        deaths: kda?.deaths ?? 0,
+        assists: kda?.assists ?? 0,
+        gold: 0,
+        level: 0,
+        mvp: result.mvp === player.id,
+      };
+    }),
+  );
+};
+
+export const winsNeeded = (bestOf: BestOf) => Math.floor(bestOf / 2) + 1;
+
+/** Equipo que ya ganó la serie. */
+export const seriesWinner = ({ series }: DeskState): Side | null =>
+  SIDES.find((side) => series.score[side] >= winsNeeded(series.bestOf)) ?? null;
+
+/** Cruce de la llave, sin datos personales. */
+export type ScreenTeam = { id: string; name: string; image: string };
+export type ScreenBattle = {
+  id: string;
+  round: number;
+  group: "A" | "B" | null;
+  date: string;
+  one: ScreenTeam | null;
+  two: ScreenTeam | null;
+  score: { one: number; two: number };
+  winner: string | null;
+  next: string | null;
+};
 
 export type HeroCard = {
   slug: string;
@@ -118,7 +219,15 @@ export type HeroCard = {
 
 export type DeskEvent =
   | { type: "side"; side: Side; teamId: string }
-  | { type: "match"; blue: string; red: string }
+  | { type: "match"; blue: string; red: string; battleId?: string }
+  | { type: "nick"; side: Side; index: number; nick: string }
+  | { type: "nextGame" }
+  | { type: "score"; side: Side; step: 1 | -1 }
+  | { type: "kill"; side: Side; step: 1 | -1 }
+  | { type: "mvp"; playerId: string | null }
+  | { type: "brand"; url: string }
+  | { type: "design"; screens: ScreenId[]; look?: Look; designId?: string }
+  | { type: "wait"; title: string; until: string | null; battleId: string | null }
   | {
       type: "slot";
       side: Side;
@@ -133,7 +242,6 @@ export type DeskEvent =
   | { type: "sponsors"; sponsors: DeskSponsor[] }
   | { type: "casters"; casters: DeskCaster[] }
   | { type: "kda"; rows: DeskKda[] }
-  | { type: "background"; url: string }
   | { type: "stage"; stage: string }
   | { type: "overlay"; overlay: OverlayId }
   | { type: "clear" }

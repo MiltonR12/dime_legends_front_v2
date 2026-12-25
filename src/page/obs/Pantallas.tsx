@@ -1,0 +1,408 @@
+import {
+  LANE_LABEL,
+  resultRows,
+  seriesWinner,
+  SIDES,
+  clockMs,
+  formatClock,
+  type DeskRow,
+  type DeskState,
+  type HeroCard,
+  type ScreenTeam,
+  type Side,
+} from "@/broadcast/types"
+import { cn } from "@/lib/utils"
+import { Escudo, IconoHeroe, Panel, Placa, Texto } from "./Lienzo"
+import { Llave } from "./Llave"
+import {
+  Cabecera,
+  Ganadas,
+  minutes,
+  Narradores,
+  Patrocinador,
+  Patrocinadores,
+  PlacaEquipo,
+  thousands,
+  useNow,
+  type ScreenProps,
+} from "./partes"
+
+const heroOf = (heroes: Map<string, HeroCard>, slug: string | null) => (slug ? heroes.get(slug) : undefined)
+
+/** Partida que se está jugando: las guardadas más una, salvo que la actual ya esté guardada. */
+const gameNumber = ({ series, result }: DeskState) => Math.max(1, series.games.length + (result.gameId ? 0 : 1))
+
+const scoreText = ({ series }: DeskState) => `${series.score.blue} - ${series.score.red}`
+
+const hourOf = (date: string) => new Date(date).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })
+
+function ProximoCruce({ team, tone, turn }: { team: ScreenTeam | null; tone: Side; turn: number }) {
+  return (
+    <Placa tone={tone} turn={turn} className={cn("h-[116px] min-w-0 flex-1 gap-5 px-9", tone === "red" && "flex-row-reverse")}>
+      <Escudo team={{ name: team?.name ?? "", logoUrl: team?.image ?? "" }} size={74} />
+      <Texto size={42} align={tone === "red" ? "right" : "left"} className="flex-1">{team?.name ?? "Por definir"}</Texto>
+    </Placa>
+  )
+}
+
+export function Espera({ state, battles }: ScreenProps) {
+  const { title, until, battleId } = state.wait
+  const end = until ? Date.parse(until) : NaN
+  const now = useNow(!Number.isNaN(end))
+  const left = Number.isNaN(end) ? null : Math.max(0, end - now)
+  const next = battles.find((battle) => battle.id === battleId)
+  const bracket = battles.length > 1
+  return (
+    <div className="flex h-full flex-col px-16 pb-12 pt-10">
+      <Cabecera state={state} className="mx-auto w-[900px]" />
+      <div className="flex min-h-0 flex-1 items-center gap-14 py-8">
+        <div className="min-w-0 flex-1 text-center">
+          <Texto size={92} align="center">{title}</Texto>
+          {left !== null && (
+            <div className="ov-t ov-num ov-acento ov-entra" style={{ "--s": 250, "--n": 1 } as React.CSSProperties}>
+              {formatClock(left + (left > 0 ? 999 : 0))}
+            </div>
+          )}
+          {next && (
+            <div className="mt-10">
+              <Texto size={34} align="center" className="ov-suave mb-4">A continuación, {hourOf(next.date)}</Texto>
+              <div className="flex items-center gap-5">
+                <ProximoCruce team={next.one} tone="blue" turn={2} />
+                <span className="ov-t ov-acento" style={{ "--s": 54 } as React.CSSProperties}>VS</span>
+                <ProximoCruce team={next.two} tone="red" turn={2} />
+              </div>
+            </div>
+          )}
+        </div>
+        {bracket && (
+          <Panel turn={3} className="h-[660px] w-[840px] shrink-0 p-8">
+            <Llave battles={battles} width={776} height={596} current={battleId} compact />
+          </Panel>
+        )}
+      </div>
+      <Patrocinadores sponsors={state.sponsors} />
+    </div>
+  )
+}
+
+export function Presentacion({ state }: ScreenProps) {
+  const { blue, red } = state.teams
+  return (
+    <div className="flex h-full flex-col px-16 pb-12 pt-10">
+      <Cabecera state={state} className="mx-auto w-[900px]" />
+      <div className="mt-8 flex items-center gap-8">
+        <PlacaEquipo state={state} side="blue" size={76} className="h-[156px] min-w-0 flex-1" />
+        <span className="ov-t ov-acento ov-entra" style={{ "--s": 120, "--n": 2 } as React.CSSProperties}>VS</span>
+        <PlacaEquipo state={state} side="red" size={76} className="h-[156px] min-w-0 flex-1" />
+      </div>
+      <div className="mx-auto mt-9 flex min-h-0 w-[1420px] flex-1 flex-col gap-3">
+        {blue.players.map((player, index) => (
+          <Panel small key={player.id} turn={index + 3} className="grid max-h-[104px] flex-1 grid-cols-[1fr_220px_1fr] items-center px-10">
+            <Texto size={50} align="center">{player.nick || "Por definir"}</Texto>
+            <Texto size={28} align="center" className="ov-acento">{LANE_LABEL[player.lane]}</Texto>
+            <Texto size={50} align="center">{red.players[index]?.nick || "Por definir"}</Texto>
+          </Panel>
+        ))}
+      </div>
+      <div className="mt-7 flex items-center justify-center gap-5">
+        <Placa small tone="accent" turn={8} className="h-[84px] px-10">
+          <Texto size={36}>{state.series.bestOf === 1 ? "Partida única" : `Mejor de ${state.series.bestOf}`}</Texto>
+        </Placa>
+        <Narradores casters={state.casters} />
+        <Patrocinador sponsors={state.sponsors} className="h-[84px] w-[300px]" />
+      </div>
+    </div>
+  )
+}
+
+function Eleccion({ state, side, heroes }: { state: DeskState; side: Side; heroes: Map<string, HeroCard> }) {
+  return (
+    <div className={cn("flex min-w-0 flex-1 gap-2", side === "red" && "flex-row-reverse")}>
+      {state.teams[side].players.map((player, index) => {
+        const hero = heroOf(heroes, player.heroSlug)
+        return (
+          <Panel small key={player.id} className="flex min-w-0 flex-1 flex-col">
+            <div className="relative min-h-0 flex-1 overflow-hidden" style={{ background: "var(--su2)" }}>
+              {hero ? (
+                <img key={hero.slug} src={hero.portraitUrl} alt="" className="ov-entra absolute inset-0 h-full w-full object-cover object-top" />
+              ) : (
+                <div className="grid h-full place-items-center">
+                  <Texto size={36} align="center" className="ov-suave w-full px-2">{LANE_LABEL[player.lane]}</Texto>
+                </div>
+              )}
+              <span className="absolute inset-x-0 bottom-0 h-2" style={{ background: side === "blue" ? "var(--az)" : "var(--ro)" }} />
+            </div>
+            <div className="h-[116px] px-3 pt-4">
+              <Texto size={25} align="center" className="ov-acento h-[30px]">{hero?.name ?? ""}</Texto>
+              <Texto size={40} align="center" className="mt-1">{player.nick || `Jugador ${index + 1}`}</Texto>
+            </div>
+          </Panel>
+        )
+      })}
+    </div>
+  )
+}
+
+export function Draft({ state, heroes }: ScreenProps) {
+  const single = state.series.bestOf === 1
+  return (
+    <div className="flex h-full flex-col px-12 pb-10 pt-8">
+      <div className="flex items-stretch gap-8">
+        {SIDES.map((side) => (
+          <div key={side} className={cn("flex min-w-0 flex-1 flex-col justify-end gap-5", side === "red" && "order-3")}>
+            <PlacaEquipo state={state} side={side} size={66} className="h-[136px]" />
+            <div className={cn("flex gap-3 px-4", side === "red" && "flex-row-reverse")}>
+              {state.bans[side].slice(0, 5).map((slug, index) => (
+                <IconoHeroe key={index} hero={heroOf(heroes, slug)} size={92} off />
+              ))}
+            </div>
+          </div>
+        ))}
+        <div className="order-2 flex w-[430px] flex-col items-center gap-4">
+          <Cabecera state={state} className="w-full" />
+          {!single && <div className="ov-t ov-num" style={{ "--s": 116 } as React.CSSProperties}>{scoreText(state)}</div>}
+          <Placa small tone="accent" turn={2} className="justify-center px-9 py-1">
+            <Texto size={32} align="center">{single ? "Partida única" : `Partida ${gameNumber(state)} de ${state.series.bestOf}`}</Texto>
+          </Placa>
+        </div>
+      </div>
+      <div className="mt-6 flex min-h-0 flex-1 gap-8">
+        <Eleccion state={state} side="blue" heroes={heroes} />
+        <Eleccion state={state} side="red" heroes={heroes} />
+      </div>
+    </div>
+  )
+}
+
+/** Franja bajo el marcador del juego. Las kills y el reloj solo salen si se usan en la mesa. */
+export function Marcador({ state }: ScreenProps) {
+  const { clock, game, series } = state
+  const now = useNow(clock.running)
+  const ms = clockMs(clock, now)
+  const kills = game.kills.blue + game.kills.red > 0
+  return (
+    <div className="h-full">
+      <div className="absolute left-1/2 top-[112px] flex w-[1180px] -translate-x-1/2 items-stretch gap-3">
+        {SIDES.map((side) => {
+          const team = state.teams[side]
+          const red = side === "red"
+          return (
+            <Placa key={side} small tone={side} turn={0} from={red ? "der" : "izq"} className={cn("h-[72px] min-w-0 flex-1 gap-4 px-7", red && "order-3 flex-row-reverse")}>
+              <Escudo team={team} size={50} />
+              <Texto size={36} align={red ? "right" : "left"} className="flex-1">{team.name}</Texto>
+              {kills && (
+                <span key={game.kills[side]} className="ov-t ov-num ov-late" style={{ "--s": 46 } as React.CSSProperties}>{game.kills[side]}</span>
+              )}
+              <Ganadas state={state} side={side} size={20} />
+            </Placa>
+          )
+        })}
+        <Panel small turn={0} className="order-2 grid w-[190px] place-items-center px-4">
+          <Texto size={ms > 0 ? 40 : 32} align="center" className="ov-num w-full">
+            {ms > 0 ? formatClock(ms) : series.bestOf === 1 ? "Partida" : `Partida ${gameNumber(state)}`}
+          </Texto>
+        </Panel>
+      </div>
+      <div className="absolute right-6 top-[112px]">
+        <Patrocinador sponsors={state.sponsors} className="h-[90px] w-[260px]" />
+      </div>
+    </div>
+  )
+}
+
+const mvpOf = (rows: DeskRow[]) => rows.find((row) => row.mvp)
+
+function TablaEquipo({ state, side, rows, heroes, turn }: { state: DeskState; side: Side; rows: DeskRow[]; heroes: Map<string, HeroCard>; turn: number }) {
+  const gold = rows.some((row) => row.gold > 0)
+  const grid = { display: "grid", gridTemplateColumns: `68px 1fr repeat(3, 58px)${gold ? " 92px" : ""}`, columnGap: 10, alignItems: "center" }
+  return (
+    <Panel turn={turn} className="flex min-w-0 flex-1 flex-col">
+      <Placa tone={side} small className="mx-3 mt-3 h-[84px] px-6">
+        <div className="w-full" style={grid}>
+          <span className="ov-t ov-num" style={{ "--s": 46 } as React.CSSProperties}>{state.game.kills[side]}</span>
+          <Texto size={38}>{state.teams[side].name}</Texto>
+          {["K", "D", "A", ...(gold ? ["Oro"] : [])].map((label) => (
+            <Texto key={label} size={28} align="center">{label}</Texto>
+          ))}
+        </div>
+      </Placa>
+      <div className="flex min-h-0 flex-1 flex-col px-9 py-3">
+        {rows.slice(0, 5).map((row, index) => (
+          <div key={index} className="min-h-0 flex-1" style={{ ...grid, borderTop: index ? "3px solid var(--li)" : undefined }}>
+            <IconoHeroe hero={heroOf(heroes, row.heroSlug)} size={66} />
+            <Texto size={40}>{row.name}</Texto>
+            {[row.kills, row.deaths, row.assists].map((value, at) => (
+              <Texto key={at} size={40} align="center" className="ov-num">{value}</Texto>
+            ))}
+            {gold && <Texto size={30} align="center" className="ov-num ov-suave">{thousands(row.gold)}</Texto>}
+          </div>
+        ))}
+      </div>
+    </Panel>
+  )
+}
+
+export function Resultado({ state, heroes }: ScreenProps) {
+  const rows = resultRows(state)
+  const mvp = mvpOf(rows)
+  const hero = heroOf(heroes, mvp?.heroSlug ?? null)
+  const { winner, durationSec } = state.result
+  return (
+    <div className="flex h-full gap-8 px-12 py-10">
+      {mvp && (
+        <Panel turn={0} from="izq" className="flex w-[430px] shrink-0 flex-col">
+          <div className="relative min-h-0 flex-1 overflow-hidden" style={{ background: "var(--su2)" }}>
+            {hero && <img src={hero.portraitUrl} alt="" className="absolute inset-0 h-full w-full object-cover object-top" />}
+          </div>
+          <div className="px-8 pb-8 text-center">
+            <Placa tone="accent" small className="relative z-10 mx-auto -mt-8 h-[72px] w-[200px] justify-center">
+              <Texto size={48} align="center">MVP</Texto>
+            </Placa>
+            <Texto size={64} align="center" className="mt-4">{mvp.name}</Texto>
+            <Texto size={30} align="center" className="ov-acento">{hero?.name ?? ""}</Texto>
+            <Texto size={64} align="center" className="ov-num mt-2">{mvp.kills} / {mvp.deaths} / {mvp.assists}</Texto>
+          </div>
+        </Panel>
+      )}
+      <div className="flex min-w-0 flex-1 flex-col gap-7">
+        <div className="flex items-center gap-8">
+          <Placa tone={winner ?? "surface"} turn={1} className="h-[160px] min-w-0 flex-1 gap-8 px-16">
+            {winner && <Escudo team={state.teams[winner]} size={112} />}
+            <Texto size={82} className="flex-1" align={winner ? "left" : "center"}>
+              {winner ? `Gana ${state.teams[winner].name}` : "Resultado"}
+            </Texto>
+          </Placa>
+          <div className="w-[320px] shrink-0 text-center">
+            {state.series.bestOf > 1 && <div className="ov-t ov-num" style={{ "--s": 116 } as React.CSSProperties}>{scoreText(state)}</div>}
+            {durationSec > 0 && <Texto size={34} align="center" className="ov-suave ov-num">Duración {minutes(durationSec)}</Texto>}
+          </div>
+        </div>
+        <div className="flex min-h-0 flex-1 gap-6">
+          {SIDES.map((side, index) => (
+            <TablaEquipo key={side} state={state} side={side} heroes={heroes} turn={index + 2} rows={rows.filter((row) => row.side === side)} />
+          ))}
+        </div>
+        <Patrocinadores sponsors={state.sponsors.slice(0, 3)} />
+      </div>
+    </div>
+  )
+}
+
+export function Mvp({ state, heroes }: ScreenProps) {
+  const rows = resultRows(state)
+  const mvp = mvpOf(rows)
+  if (!mvp) {
+    return (
+      <div className="grid h-full place-items-center px-40">
+        <Texto size={90} align="center" className="w-full">Todavía no hay MVP</Texto>
+      </div>
+    )
+  }
+  const hero = heroOf(heroes, mvp.heroSlug)
+  const teamKills = rows.filter((row) => row.side === mvp.side).reduce((sum, row) => sum + row.kills, 0)
+  const kda = (mvp.kills + mvp.assists) / Math.max(1, mvp.deaths)
+  const facts = [
+    { label: "KDA", value: kda.toFixed(1) },
+    ...(teamKills ? [{ label: "Participación", value: `${Math.min(100, Math.round(((mvp.kills + mvp.assists) / teamKills) * 100))}%` }] : []),
+    ...(mvp.gold ? [{ label: "Oro", value: thousands(mvp.gold) }] : []),
+  ]
+  return (
+    <div className="flex h-full items-center gap-16 px-20 py-14">
+      <Panel turn={0} from="izq" className="h-full w-[660px] shrink-0">
+        {hero && <img src={hero.portraitUrl} alt="" className="absolute inset-0 h-full w-full object-cover object-top" />}
+      </Panel>
+      <div className="min-w-0 flex-1">
+        <Placa tone="accent" turn={1} className="h-[110px] w-fit px-14"><Texto size={66}>MVP de la partida</Texto></Placa>
+        <Texto size={170} className="mt-8">{mvp.name}</Texto>
+        <div className="mt-2 flex items-center gap-6">
+          <Escudo team={state.teams[mvp.side]} size={78} />
+          <Texto size={48} className="flex-1">{state.teams[mvp.side].name}{hero ? `, con ${hero.name}` : ""}</Texto>
+        </div>
+        <Panel turn={2} className="mt-12 grid grid-cols-3 px-6 py-9">
+          {([["Kills", mvp.kills], ["Muertes", mvp.deaths], ["Asistencias", mvp.assists]] as const).map(([label, value]) => (
+            <div key={label} className="text-center">
+              <Texto size={130} align="center" className="ov-num">{value}</Texto>
+              <Texto size={32} align="center" className="ov-suave">{label}</Texto>
+            </div>
+          ))}
+        </Panel>
+        <div className="mt-6 flex gap-6">
+          {facts.map((fact, index) => (
+            <Panel small key={fact.label} turn={index + 3} className="flex-1 px-6 py-5">
+              <Texto size={60} align="center" className="ov-num ov-acento">{fact.value}</Texto>
+              <Texto size={26} align="center" className="ov-suave">{fact.label}</Texto>
+            </Panel>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function Serie({ state, heroes }: ScreenProps) {
+  const { games, bestOf } = state.series
+  const champion = seriesWinner(state)
+  return (
+    <div className="flex h-full flex-col px-16 pb-12 pt-10">
+      <Cabecera state={state} className="mx-auto w-[900px]" />
+      <div className="mt-8 flex items-center gap-8">
+        <PlacaEquipo state={state} side="blue" size={66} className="h-[140px] min-w-0 flex-1" />
+        <div className="ov-t ov-num" style={{ "--s": 150 } as React.CSSProperties}>{scoreText(state)}</div>
+        <PlacaEquipo state={state} side="red" size={66} className="h-[140px] min-w-0 flex-1" />
+      </div>
+      <Texto size={40} align="center" className="ov-acento mt-6">
+        {champion ? `${state.teams[champion].name} gana la serie` : bestOf === 1 ? "Partida única" : `Mejor de ${bestOf}`}
+      </Texto>
+      <div className="mt-6 flex min-h-0 flex-1 flex-col justify-center gap-4">
+        {games.length === 0 && <Texto size={44} align="center" className="ov-suave">La serie está por comenzar</Texto>}
+        {games.slice(-5).map((game, index) => {
+          // Los equipos pueden haber jugado del otro lado: cada columna sigue a su equipo.
+          const flip = game.blue !== state.teams.blue.teamId
+          const left = flip ? "red" : "blue"
+          const right = flip ? "blue" : "red"
+          const won = (side: Side) => game.winner === state.teams[side].teamId
+          return (
+            <Panel small key={game.id} turn={index + 2} className="grid max-h-[136px] min-h-0 flex-1 grid-cols-[1fr_360px_1fr] items-center px-8">
+              <Escuadra slugs={game.picks[left]} heroes={heroes} won={won("blue")} />
+              <div className="text-center">
+                <Texto size={28} align="center" className="ov-suave ov-num">
+                  Partida {Math.max(0, games.length - 5) + index + 1}{game.durationSec ? `, ${minutes(game.durationSec)}` : ""}
+                </Texto>
+                <Texto size={56} align="center" className="ov-num">{game.kills[left]} - {game.kills[right]}</Texto>
+              </div>
+              <Escuadra slugs={game.picks[right]} heroes={heroes} won={won("red")} right />
+            </Panel>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+function Escuadra({ slugs, heroes, won, right = false }: { slugs: string[]; heroes: Map<string, HeroCard>; won: boolean; right?: boolean }) {
+  return (
+    <div className={cn("flex items-center gap-3", !right && "flex-row-reverse")}>
+      {slugs.slice(0, 5).map((slug) => <IconoHeroe key={slug} hero={heroes.get(slug)} size={82} />)}
+      {won && (
+        <Placa small tone="accent" className={cn("h-[56px] px-6", right ? "ml-auto" : "mr-auto")}>
+          <Texto size={30}>Ganó</Texto>
+        </Placa>
+      )}
+    </div>
+  )
+}
+
+export function LlaveCompleta({ state, battles }: ScreenProps) {
+  return (
+    <div className="flex h-full flex-col px-16 pb-10 pt-8">
+      <Cabecera state={state} className="mx-auto w-[900px]" />
+      <div className="mt-6 min-h-0 flex-1">
+        {battles.length ? (
+          <Llave battles={battles} width={1788} height={840} current={state.series.battleId} />
+        ) : (
+          <div className="grid h-full place-items-center"><Texto size={60} align="center" className="w-full">La llave todavía no está lista</Texto></div>
+        )}
+      </div>
+    </div>
+  )
+}

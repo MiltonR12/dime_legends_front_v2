@@ -1,0 +1,434 @@
+import { useState } from "react"
+import { Loader2, Search, TriangleAlert } from "lucide-react"
+import { useMutation } from "@tanstack/react-query"
+import { previewGameApi } from "@/app/api/broadcast/broadcastApi"
+import type { TBattle } from "@/app/api/battle/battle.types"
+import type { GamePreview, PreviewPlayer, StaffGame } from "@/app/api/broadcast/games.types"
+import { formatClock, seriesWinner, SIDES, type DeskEvent, type DeskState, type HeroCard, type Side } from "@/broadcast/types"
+import SocialImage from "@/components/broadcast/SocialImage"
+import ModalDelete from "@/components/modals/ModalDelete"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { useSetBattleWinner } from "@/hooks/battle"
+import { useGameActions, useGames } from "@/hooks/broadcast"
+import { canDo, type TournamentRole } from "@/lib/tournamentRoles"
+import { cn } from "@/lib/utils"
+import { MatchClose } from "./DeskPanels"
+import { DeskSelect } from "./DeskSelect"
+
+const UNSET = "none"
+const HIDDEN = "Perfil oculto en el juego"
+const keyOf = (row: { side: Side; name: string }) => `${row.side}:${row.name}`
+
+type HeroMap = Map<string, HeroCard>
+type Actions = ReturnType<typeof useGameActions>
+
+/** Nombre del juego que no está entre los inscritos: en rojo y con a quién asignarlo. */
+function UnknownPlayer({ name, roster, value, disabled, onAssign }: { name: string; roster: string[]; value?: string; disabled?: boolean; onAssign: (player: string) => void }) {
+  return (
+    <div className="space-y-2 rounded-md border border-admin-danger/60 bg-admin-danger/10 p-3">
+      <p className="flex items-start gap-2 text-sm font-medium text-admin-danger">
+        <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+        <span className="min-w-0 break-words">{name} no está inscrito con ese nombre</span>
+      </p>
+      <DeskSelect
+        label="¿Quién es del equipo?"
+        value={value ?? UNSET}
+        onChange={(player) => player !== UNSET && !disabled && onAssign(player)}
+        options={[{ value: UNSET, label: "Sin asignar" }, ...roster.map((player) => ({ value: player, label: player }))]}
+      />
+    </div>
+  )
+}
+
+function PlayerLine({ name, note, hero, stats, mvp }: { name: string; note?: string; hero?: HeroCard; stats: [number, number, number]; mvp: boolean }) {
+  return (
+    <div className="flex items-center gap-3 py-1.5 text-sm">
+      <span className="h-9 w-9 shrink-0 overflow-hidden rounded-sm bg-admin-input">{hero && <img src={hero.iconUrl} alt={hero.name} className="h-full w-full object-cover" />}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-admin-text">{name}{mvp && <span className="ml-2 text-[13px] font-medium text-admin-warning">MVP</span>}</span>
+        {note && <span className="block truncate text-[13px] leading-4 text-admin-muted">{note}</span>}
+      </span>
+      <span className="shrink-0 tabular-nums text-admin-text">{stats.join(" / ")}</span>
+    </div>
+  )
+}
+
+/** Partida encontrada: se revisa antes de guardarla. */
+function Review({ found, desk, heroes, busy, saving, onSwap, onSave, onCancel }: {
+  found: GamePreview
+  desk: DeskState
+  heroes: HeroMap
+  busy: boolean
+  saving: boolean
+  onSwap: (swap: boolean) => void
+  onSave: (payload: { assignments: { side: Side; name: string; player: string }[]; score: { blue: number; red: number }; swap: boolean }) => void
+  onCancel: () => void
+}) {
+  const [names, setNames] = useState<Record<string, string>>({})
+  const [sideSet, setSideSet] = useState(found.sure)
+  const { score } = desk.series
+  const [next, setNext] = useState({ ...score, [found.winner]: score[found.winner] + 1 })
+
+  const rosterFor = (row: PreviewPlayer) => {
+    const taken = new Set(
+      found.players.filter((other) => other.side === row.side && other !== row).map((other) => other.player ?? names[keyOf(other)]),
+    )
+    return found.rosters[row.side].players.filter((player) => !taken.has(player))
+  }
+  const missing = found.players.filter((row) => !row.player && !row.hidden && !names[keyOf(row)]).length
+
+  return (
+    <div className="space-y-5 rounded-lg border border-admin-border bg-admin-surface p-4">
+      <div>
+        <p className="text-base font-semibold text-admin-text">Ganó {desk.teams[found.winner].name}, {found.kills.blue} a {found.kills.red}</p>
+        <p className="text-[13px] leading-5 text-admin-muted">Duró {formatClock(found.durationSec * 1000)}. Todavía no se guardó nada.</p>
+      </div>
+
+      <div className={cn("space-y-2", !sideSet && "rounded-md border border-admin-warning/60 p-3")}>
+        <p className={cn("text-sm", sideSet ? "text-admin-muted" : "font-medium text-admin-warning")}>
+          {sideSet
+            ? `En el juego, ${desk.teams.blue.name} jugó del lado ${found.swap ? "rojo" : "azul"}.`
+            : `No reconocimos los nombres. ¿De qué lado jugó ${desk.teams.blue.name} en el juego?`}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {([[false, "Lado azul"], [true, "Lado rojo"]] as const).map(([swap, label]) => (
+            <Button
+              key={label}
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={busy}
+              aria-pressed={sideSet && found.swap === swap}
+              className="aria-pressed:border-admin-accent aria-pressed:bg-admin-accent/10"
+              onClick={() => {
+                setSideSet(true)
+                if (found.swap !== swap) onSwap(swap)
+              }}
+            >
+              {label}
+            </Button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid gap-5 sm:grid-cols-2">
+        {SIDES.map((side) => (
+          <div key={side} className="min-w-0">
+            <h3 className="mb-1 truncate text-sm font-semibold text-admin-text">{desk.teams[side].name}</h3>
+            {found.players.filter((row) => row.side === side).map((row, index) => {
+              const chosen = row.player ?? names[keyOf(row)]
+              return (
+                <div key={index}>
+                  <PlayerLine
+                    name={chosen ?? (row.hidden ? HIDDEN : row.name)}
+                    note={chosen && chosen !== row.name ? `En el juego: ${row.name}` : undefined}
+                    hero={row.heroSlug ? heroes.get(row.heroSlug) : undefined}
+                    stats={[row.kills, row.deaths, row.assists]}
+                    mvp={row.mvp}
+                  />
+                  {!row.player && !row.hidden && (
+                    <UnknownPlayer
+                      name={row.name}
+                      roster={rosterFor(row)}
+                      value={names[keyOf(row)]}
+                      onAssign={(player) => setNames({ ...names, [keyOf(row)]: player })}
+                    />
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        ))}
+      </div>
+
+      <fieldset className="space-y-1.5">
+        <legend className="text-[13px] leading-5 text-admin-muted">La serie queda</legend>
+        <div className="flex flex-wrap gap-4">
+          {SIDES.map((side) => (
+            <label key={side} className="flex items-center gap-2 text-sm text-admin-text">
+              {desk.teams[side].name}
+              <Input
+                type="number"
+                min={0}
+                max={7}
+                value={next[side]}
+                onChange={(event) => setNext({ ...next, [side]: Math.max(0, Math.min(7, Math.floor(Number(event.target.value) || 0))) })}
+                className="w-16 tabular-nums"
+              />
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      {missing > 0 && (
+        <p className="text-[13px] leading-5 text-admin-muted">
+          {missing === 1 ? "Hay 1 jugador sin asignar." : `Hay ${missing} jugadores sin asignar.`} Puedes guardar igual: su nombre del juego sale en la transmisión y no suma en el ranking hasta que lo asignes.
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          disabled={!sideSet || busy || saving}
+          onClick={() =>
+            onSave({
+              swap: found.swap,
+              score: next,
+              assignments: found.players.flatMap((row) => {
+                const player = names[keyOf(row)]
+                return !row.player && player ? [{ side: row.side, name: row.name, player }] : []
+              }),
+            })
+          }
+        >
+          {saving && <Loader2 className="animate-spin" />}
+          Guardar partida
+        </Button>
+        <Button type="button" variant="ghost" disabled={saving} onClick={onCancel}>Cancelar</Button>
+      </div>
+    </div>
+  )
+}
+
+/** La serie se decidió: avanzar en la llave siempre lo confirma una persona. */
+function BracketStep({ desk, battles, role }: { desk: DeskState; battles: TBattle[]; role: TournamentRole }) {
+  const setWinner = useSetBattleWinner()
+  const side = seriesWinner(desk)
+  const battle = battles.find((item) => item._id === desk.series.battleId)
+  const team = side && desk.teams[side]
+  if (!team?.teamId || !battle) return null
+  if (battle.winner === team.teamId) return <p className="text-sm text-admin-success">{team.name} ya avanzó en la llave.</p>
+  return (
+    <div className="space-y-3 rounded-lg border border-admin-accent bg-admin-accent/10 p-4">
+      <p className="text-sm font-medium text-admin-text">
+        {team.name} ganó la serie {desk.series.score.blue} a {desk.series.score.red}.
+        {battle.winner && " La llave tiene otro ganador."}
+      </p>
+      {canDo(role, "compete") ? (
+        <Button
+          type="button"
+          disabled={setWinner.isPending}
+          onClick={() => setWinner.mutate({ id: battle._id, winner: team.teamId ?? "" })}
+        >
+          {setWinner.isPending && <Loader2 className="animate-spin" />}
+          Avanzar a {team.name} en la llave
+        </Button>
+      ) : (
+        <p className="text-sm text-admin-muted">Pide a un árbitro o administrador que confirme el ganador en la llave.</p>
+      )}
+    </div>
+  )
+}
+
+function GameLog({ games, rosterOf, heroes, actions, onImage }: {
+  games: StaffGame[]
+  rosterOf: (teamId: string) => string[]
+  heroes: HeroMap
+  actions: Actions
+  onImage: (game: StaffGame) => void
+}) {
+  const [deleting, setDeleting] = useState<StaffGame | null>(null)
+  if (!games.length) return <p className="text-sm text-admin-muted">Las partidas que guardes aparecen aquí y en la página del torneo.</p>
+  return (
+    <ul className="divide-y divide-admin-border rounded-lg border border-admin-border bg-admin-surface">
+      {games.map((game) => {
+        const unknown = game.players.filter((row) => !row.registered && !row.hidden)
+        return (
+          <li key={game.id}>
+            <details>
+              <summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm hover:bg-admin-row focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-admin-accent">
+                <span className="min-w-0 flex-[1_1_14rem] truncate font-medium text-admin-text">{game.blue.name} {game.kills.blue} a {game.kills.red} {game.red.name}</span>
+                {unknown.length > 0 && (
+                  <span className="flex items-center gap-1 text-[13px] font-medium text-admin-danger">
+                    <TriangleAlert className="h-4 w-4" aria-hidden />
+                    {unknown.length === 1 ? "1 sin inscribir" : `${unknown.length} sin inscribir`}
+                  </span>
+                )}
+                <span className="text-[13px] text-admin-muted">Partida {game.number}, ganó {game[game.winner].name}</span>
+              </summary>
+              <div className="space-y-4 border-t border-admin-border px-4 py-4">
+                <p className="text-[13px] text-admin-muted">
+                  {new Date(game.playedAt).toLocaleString("es", { dateStyle: "medium", timeStyle: "short" })}
+                  {game.durationSec > 0 && `, duró ${formatClock(game.durationSec * 1000)}`}
+                  {game.matchId ? `, Match ID ${game.matchId}` : ", escrita a mano"}
+                </p>
+                <div className="grid gap-5 sm:grid-cols-2">
+                  {SIDES.map((side) => {
+                    const rows = game.players.filter((row) => row.side === side)
+                    const taken = new Set(rows.filter((row) => row.registered).map((row) => row.name))
+                    return (
+                      <div key={side} className="min-w-0">
+                        <h3 className="mb-1 truncate text-sm font-semibold text-admin-text">{game[side].name}</h3>
+                        {rows.map((row, index) => (
+                          <div key={index}>
+                            <PlayerLine
+                              name={row.hidden && !row.registered ? HIDDEN : row.name}
+                              note={row.registered && row.gameName && row.gameName !== row.name ? `En el juego: ${row.gameName}` : undefined}
+                              hero={row.heroSlug ? heroes.get(row.heroSlug) : undefined}
+                              stats={[row.kills, row.deaths, row.assists]}
+                              mvp={row.mvp}
+                            />
+                            {!row.registered && !row.hidden && (
+                              <UnknownPlayer
+                                name={row.gameName}
+                                roster={rosterOf(game[side].id).filter((player) => !taken.has(player))}
+                                disabled={actions.assign.isPending}
+                                onAssign={(player) => actions.assign.mutate({ teamId: game[side].id, name: row.gameName, player })}
+                              />
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )
+                  })}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" size="sm" variant="outline" onClick={() => onImage(game)}>Imagen para redes</Button>
+                  <Button type="button" size="sm" variant="ghost" onClick={() => setDeleting(game)}>Quitar del registro</Button>
+                </div>
+              </div>
+            </details>
+          </li>
+        )
+      })}
+      <ModalDelete
+        isOpen={deleting !== null}
+        pending={actions.remove.isPending}
+        title="¿Quitar esta partida del registro?"
+        description="Deja de contar en la serie y en el ranking. Si la llave ya avanzó, corrígela en Versus."
+        confirmLabel="Quitar partida"
+        onClose={() => setDeleting(null)}
+        onSuccess={() => deleting && actions.remove.mutate(deleting.id, { onSettled: () => setDeleting(null) })}
+      />
+    </ul>
+  )
+}
+
+type Props = {
+  id: string
+  desk: DeskState
+  heroes: HeroMap
+  battles: TBattle[]
+  role: TournamentRole
+  rosterOf: (teamId: string) => string[]
+  send: (event: DeskEvent) => Promise<boolean>
+  onDesk: (state: DeskState) => void
+}
+
+function CloseTab({ id, desk, heroes, battles, role, rosterOf, send, onDesk }: Props) {
+  const { data: games = [] } = useGames(id)
+  const actions = useGameActions(id, onDesk)
+  const [matchId, setMatchId] = useState("")
+  const [found, setFound] = useState<GamePreview | null>(null)
+  const [image, setImage] = useState<StaffGame | null>(null)
+  const search = useMutation({
+    mutationFn: (swap?: boolean) => previewGameApi(id, { matchId: matchId.trim(), swap }),
+    onSuccess: setFound,
+  })
+  const ready = Boolean(desk.teams.blue.teamId && desk.teams.red.teamId)
+  const saved = desk.result.gameId !== null
+  const savedGame = games.find((game) => game.id === desk.result.gameId)
+  const over = seriesWinner(desk) !== null
+
+  return (
+    <div className="space-y-8">
+      {saved ? (
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-semibold text-admin-text">Partida guardada</h2>
+              <p className="text-sm text-admin-muted">{desk.teams.blue.name} {desk.series.score.blue} a {desk.series.score.red} {desk.teams.red.name}</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {savedGame && <Button type="button" variant="outline" onClick={() => setImage(savedGame)}>Imagen para redes</Button>}
+              {!over && <Button type="button" onClick={() => send({ type: "nextGame" })}>Siguiente partida</Button>}
+            </div>
+          </div>
+          <BracketStep desk={desk} battles={battles} role={role} />
+        </section>
+      ) : (
+        <>
+          <section className="space-y-3">
+            <h2 className="text-sm font-semibold text-admin-text">Leer el resultado del juego</h2>
+            <form
+              className="flex flex-wrap items-end gap-3"
+              onSubmit={(event) => {
+                event.preventDefault()
+                setFound(null)
+                search.mutate(undefined)
+              }}
+            >
+              <label className="min-w-[min(100%,14rem)] flex-1 space-y-1.5 text-[13px] leading-5 text-admin-muted">
+                <span>Match ID</span>
+                <Input
+                  inputMode="numeric"
+                  autoComplete="off"
+                  value={matchId}
+                  maxLength={30}
+                  onChange={(event) => {
+                    setMatchId(event.target.value.replace(/\D/g, ""))
+                    setFound(null)
+                  }}
+                />
+              </label>
+              <Button type="submit" className="h-11 md:h-9" disabled={!ready || matchId.length < 4 || search.isPending}>
+                {search.isPending ? <Loader2 className="animate-spin" /> : <Search />}
+                Buscar partida
+              </Button>
+            </form>
+            <p className="text-[13px] leading-5 text-admin-muted">
+              {ready
+                ? "Funciona con salas creadas en la herramienta oficial de torneos de Mobile Legends, cuando la partida ya terminó."
+                : "Primero elige el cruce que está en la mesa."}
+            </p>
+            {found && (
+              <Review
+                // Al cambiar de lado cambian el ganador y los nombres: se empieza de nuevo.
+                key={`${found.matchId}-${found.swap}`}
+                found={search.variables === undefined ? found : { ...found, sure: true }}
+                desk={desk}
+                heroes={heroes}
+                busy={search.isPending}
+                saving={actions.save.isPending}
+                onSwap={(swap) => search.mutate(swap)}
+                onCancel={() => setFound(null)}
+                onSave={(payload) =>
+                  actions.save.mutate(
+                    { matchId: found.matchId, ...payload },
+                    {
+                      onSuccess: () => {
+                        setFound(null)
+                        setMatchId("")
+                      },
+                    },
+                  )
+                }
+              />
+            )}
+          </section>
+          <section className="space-y-4">
+            <div>
+              <h2 className="text-sm font-semibold text-admin-text">O escribirlo a mano</h2>
+              <p className="text-[13px] leading-5 text-admin-muted">Sale en Resultado y MVP a medida que lo escribes.</p>
+            </div>
+            <MatchClose desk={desk} heroes={heroes} send={send} />
+            <Button type="button" className="h-11 md:h-9" disabled={!ready || !desk.result.winner || actions.save.isPending} onClick={() => actions.save.mutate({})}>
+              {actions.save.isPending && <Loader2 className="animate-spin" />}
+              Guardar partida
+            </Button>
+          </section>
+          {over && <BracketStep desk={desk} battles={battles} role={role} />}
+        </>
+      )}
+
+      <section className="space-y-3">
+        <h2 className="text-sm font-semibold text-admin-text">Registro de partidas</h2>
+        <GameLog games={games} rosterOf={rosterOf} heroes={heroes} actions={actions} onImage={setImage} />
+      </section>
+
+      <SocialImage game={image} desk={desk} heroes={heroes} onClose={() => setImage(null)} />
+    </div>
+  )
+}
+
+export default CloseTab

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Dialog,
   DialogBody,
@@ -8,7 +8,13 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { HeroCard } from "@/broadcast/types";
+import FilterTabs from "@/components/admin/FilterTabs";
+import { LANE_LABEL, LANES, type HeroCard, type Lane } from "@/broadcast/types";
+
+const LANE_OPTIONS: { value: Lane | "all"; label: string }[] = [
+  { value: "all", label: "Todos" },
+  ...LANES.map((lane) => ({ value: lane, label: LANE_LABEL[lane] })),
+];
 
 function HeroPicker({
   open,
@@ -28,11 +34,22 @@ function HeroPicker({
   onPick: (slug: string | null) => void;
 }) {
   const [query, setQuery] = useState("");
+  const [lane, setLane] = useState<Lane | "all">("all");
   const visible = useMemo(() => {
     const text = query.trim().toLowerCase();
-    if (!text) return heroes;
-    return heroes.filter((hero) => hero.name.toLowerCase().includes(text));
-  }, [heroes, query]);
+    return heroes.filter(
+      (hero) =>
+        (lane === "all" || hero.lanes.includes(lane)) &&
+        hero.name.toLowerCase().includes(text),
+    );
+  }, [heroes, lane, query]);
+
+  // Cada vez que se abre empieza sin filtros.
+  useEffect(() => {
+    if (!open) return;
+    setQuery("");
+    setLane("all");
+  }, [open]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -54,7 +71,10 @@ function HeroPicker({
           </Button>
         )}
         </div>
-        <DialogBody className="pt-4">
+        <div className="shrink-0 px-5 pt-3">
+          <FilterTabs label="Línea" value={lane} options={LANE_OPTIONS} onChange={setLane} />
+        </div>
+        <DialogBody className="pt-3">
           <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
             {visible.map((hero) => {
               const blocked = taken.has(hero.slug) && hero.slug !== current;
@@ -95,7 +115,7 @@ function HeroPicker({
           </div>
         {visible.length === 0 && (
           <p className="text-sm text-admin-muted">
-            Ningún personaje con ese nombre.
+            Ningún personaje coincide.
           </p>
         )}
         </DialogBody>

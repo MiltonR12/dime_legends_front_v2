@@ -3,6 +3,7 @@ import {
   GitBranch,
   Info,
   LayoutDashboard,
+  Palette,
   Radio,
   Swords,
   UserCog,
@@ -31,6 +32,7 @@ export const NAV: NavItem[] = [
   { to: "/admin", label: "Resumen", icon: LayoutDashboard, access: "any", end: true },
   { to: "/admin/equipos", label: "Mis equipos", icon: UsersRound, access: "any" },
   { to: "/admin/organizador", label: "Página de organizador", icon: Contact, access: "any" },
+  { to: "/admin/disenos", label: "Diseños", icon: Palette, access: "organizer" },
   { to: "/admin/usuarios", label: "Usuarios", icon: UserCog, access: "superadmin" },
   { to: "/admin/perfil", label: "Mi perfil", icon: UserRound, access: "any", hidden: true },
 ]

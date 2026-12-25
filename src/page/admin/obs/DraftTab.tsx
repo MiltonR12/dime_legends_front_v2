@@ -1,0 +1,139 @@
+import { useState } from "react"
+import { ChevronsUpDown, Plus } from "lucide-react"
+import type { Team } from "@/app/api/team/team.types"
+import { LANE_LABEL, SIDES, type DeskEvent, type DeskState, type HeroCard, type Side } from "@/broadcast/types"
+import ModalDelete from "@/components/modals/ModalDelete"
+import { Button } from "@/components/ui/button"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import HeroPicker from "./HeroPicker"
+
+type Slot = { side: Side; kind: "ban" | "pick"; index: number; current: string | null }
+
+/** Largo máximo de un nombre en pantalla: el servidor lo corta igual. */
+const NICK = 24
+
+const takenHeroes = (desk: DeskState, current: string | null) => {
+  const taken = new Set<string>()
+  for (const side of SIDES) {
+    for (const slug of desk.bans[side]) if (slug) taken.add(slug)
+    for (const player of desk.teams[side].players) if (player.heroSlug) taken.add(player.heroSlug)
+  }
+  if (current) taken.delete(current)
+  return taken
+}
+
+type Props = {
+  desk: DeskState
+  teams: Team[]
+  heroes: { list: HeroCard[]; map: Map<string, HeroCard> }
+  send: (event: DeskEvent) => Promise<boolean>
+}
+
+function DraftTab({ desk, teams, heroes, send }: Props) {
+  const [slot, setSlot] = useState<Slot | null>(null)
+  const [askClear, setAskClear] = useState(false)
+
+  return (
+    <div className="space-y-5">
+      <div className="grid gap-7 sm:grid-cols-2">
+        {SIDES.map((side) => {
+          const team = desk.teams[side]
+          const roster = (teams.find((item) => item._id === team.teamId)?.players ?? []).filter(Boolean)
+          const playing = new Set(team.players.map((player) => player.nick))
+          const bench = roster.filter((name) => !playing.has(name.slice(0, NICK)))
+          return (
+            <section key={side} className="min-w-0 space-y-3">
+              <h2 className="truncate text-sm font-semibold text-admin-text">
+                <span className={side === "blue" ? "text-[#7fb0ff]" : "text-[#ff9aa1]"}>{side === "blue" ? "Azul" : "Rojo"}</span>
+                {team.name && `, ${team.name}`}
+              </h2>
+              <div className="grid grid-cols-5 gap-2">
+                {desk.bans[side].map((slug, index) => {
+                  const hero = slug ? heroes.map.get(slug) : undefined
+                  return (
+                    <button
+                      key={index}
+                      type="button"
+                      aria-label={hero ? `Ban ${index + 1}: ${hero.name}` : `Elegir ban ${index + 1}`}
+                      onClick={() => setSlot({ side, kind: "ban", index, current: slug })}
+                      className="grid aspect-square place-items-center overflow-hidden rounded-md border border-admin-border bg-admin-input text-admin-muted transition-colors duration-150 hover:border-admin-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-admin-accent"
+                    >
+                      {hero ? <img src={hero.iconUrl} alt="" className="h-full w-full object-cover grayscale" /> : <Plus className="h-4 w-4" />}
+                    </button>
+                  )
+                })}
+              </div>
+              <ul className="space-y-2">
+                {team.players.map((player, index) => {
+                  const hero = player.heroSlug ? heroes.map.get(player.heroSlug) : undefined
+                  return (
+                    <li key={player.id} className="flex items-stretch rounded-md border border-admin-border bg-admin-surface">
+                      <button
+                        type="button"
+                        onClick={() => setSlot({ side, kind: "pick", index, current: player.heroSlug })}
+                        className="flex min-w-0 flex-1 items-center gap-3 rounded-md p-2 text-left transition-colors duration-150 hover:bg-admin-row focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-admin-accent"
+                      >
+                        <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-sm bg-admin-input text-admin-muted">
+                          {hero ? <img src={hero.iconUrl} alt="" className="h-full w-full object-cover" /> : <Plus className="h-5 w-5" />}
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm text-admin-text">{player.nick || "Sin jugador"}</span>
+                          <span className="block truncate text-[13px] leading-5 text-admin-muted">
+                            {LANE_LABEL[player.lane]}{hero ? `, ${hero.name}` : ""}
+                          </span>
+                        </span>
+                      </button>
+                      {bench.length > 0 && (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button type="button" variant="ghost" size="icon" className="h-auto w-11 md:h-auto" aria-label={`Cambiar a ${player.nick || LANE_LABEL[player.lane]}`}>
+                              <ChevronsUpDown />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="max-h-72 overflow-y-auto">
+                            {bench.map((name) => (
+                              <DropdownMenuItem key={name} onSelect={() => send({ type: "nick", side, index, nick: name.slice(0, NICK) })}>
+                                {name}
+                              </DropdownMenuItem>
+                            ))}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+          )
+        })}
+      </div>
+      <Button type="button" variant="outline" onClick={() => setAskClear(true)}>Vaciar draft</Button>
+
+      <ModalDelete
+        isOpen={askClear}
+        onClose={() => setAskClear(false)}
+        onSuccess={() => {
+          setAskClear(false)
+          void send({ type: "clear" })
+        }}
+        title="¿Vaciar el draft?"
+        description="Se quitan los bans y los personajes elegidos. Si el draft está al aire, también desaparecen de la pantalla."
+        confirmLabel="Vaciar draft"
+      />
+      <HeroPicker
+        open={slot !== null}
+        title={slot?.kind === "ban" ? "Elegir ban" : "Elegir personaje"}
+        heroes={heroes.list}
+        current={slot?.current ?? null}
+        taken={takenHeroes(desk, slot?.current ?? null)}
+        onOpenChange={(open) => !open && setSlot(null)}
+        onPick={(heroSlug) => {
+          if (slot) void send({ type: "slot", side: slot.side, kind: slot.kind, index: slot.index, heroSlug })
+          setSlot(null)
+        }}
+      />
+    </div>
+  )
+}
+
+export default DraftTab

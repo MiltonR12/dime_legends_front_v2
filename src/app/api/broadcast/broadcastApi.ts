@@ -1,16 +1,7 @@
 import axios from "@/lib/axios"
 import type { ApiResponse } from "../response"
-import type { DeskEvent, DeskState, HeroCard } from "@/broadcast/types"
-
-export const getHeroesApi = async () => {
-  const { data } = await axios.get<ApiResponse<HeroCard[]>>("/broadcast/heroes")
-  return data.data
-}
-
-export const getDeskApi = async (id: string) => {
-  const { data } = await axios.get<ApiResponse<DeskState>>(`/broadcast/${id}`)
-  return data.data
-}
+import type { DeskEvent, DeskState } from "@/broadcast/types"
+import type { GameHistory, GamePreview, PSaveGame, StaffGame } from "./games.types"
 
 export const openDeskApi = async (id: string) => {
   const { data } = await axios.post<ApiResponse<DeskState>>(`/broadcast/${id}`)
@@ -19,5 +10,38 @@ export const openDeskApi = async (id: string) => {
 
 export const updateDeskApi = async (id: string, event: DeskEvent) => {
   const { data } = await axios.patch<ApiResponse<DeskState>>(`/broadcast/${id}`, event)
+  return data.data
+}
+
+/** Moonton puede tardar: estas esperan más que el resto. */
+const SLOW = { timeout: 15_000 }
+
+export const previewGameApi = async (id: string, payload: { matchId: string; swap?: boolean }) => {
+  const { data } = await axios.post<ApiResponse<GamePreview>>(`/broadcast/${id}/games/preview`, payload, SLOW)
+  return data.data
+}
+
+export const saveGameApi = async (id: string, payload: PSaveGame) => {
+  const { data } = await axios.post<ApiResponse<{ state: DeskState }>>(`/broadcast/${id}/games`, payload, SLOW)
+  return data.data.state
+}
+
+export const getGamesApi = async (id: string) => {
+  const { data } = await axios.get<ApiResponse<StaffGame[]>>(`/broadcast/${id}/games`)
+  return data.data
+}
+
+export const deleteGameApi = async (id: string, gameId: string) => {
+  const { data } = await axios.delete<ApiResponse<DeskState>>(`/broadcast/${id}/games/${gameId}`)
+  return data.data
+}
+
+export const assignPlayerApi = async (id: string, payload: { teamId: string; name: string; player: string | null }) => {
+  const { data } = await axios.put<ApiResponse<DeskState>>(`/broadcast/${id}/players`, payload)
+  return data.data
+}
+
+export const getHistoryApi = async (id: string) => {
+  const { data } = await axios.get<ApiResponse<GameHistory>>(`/broadcast/${id}/history`)
   return data.data
 }
