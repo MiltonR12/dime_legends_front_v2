@@ -61,7 +61,7 @@ function HomePage() {
               </dl>
             </div>
 
-            <ul className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <ul className="mt-14 grid gap-x-6 gap-y-11 md:grid-cols-2 lg:grid-cols-3">
               {cargando
                 ? Array.from({ length: 3 }, (_, i) => <li key={i}><CardTorneoSkeleton /></li>)
                 : torneos.slice(0, 3).map((torneo, i) => (

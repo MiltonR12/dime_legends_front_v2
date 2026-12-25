@@ -101,6 +101,13 @@ module.exports = {
           "0%, 100%": { transform: "translateY(0)" },
           "50%": { transform: "translateY(-14px)" },
         },
+        balanceo: {
+          "0%, 100%": { transform: "rotate(0deg)" },
+          "20%": { transform: "rotate(9deg)" },
+          "45%": { transform: "rotate(-6deg)" },
+          "70%": { transform: "rotate(3deg)" },
+          "88%": { transform: "rotate(-1deg)" },
+        },
         cargando: {
           "0%": { opacity: "0.15" },
           "35%": { opacity: "1" },
@@ -112,6 +119,7 @@ module.exports = {
         "accordion-up": "accordion-up 0.2s ease-out",
         cinta: "cinta 38s linear infinite",
         flotar: "flotar 6s ease-in-out infinite",
+        balanceo: "balanceo 1s ease-in-out",
         cargando: "cargando 1.1s steps(4) infinite",
       },
     },

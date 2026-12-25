@@ -20,6 +20,7 @@ function InputPhone({
   placeholder,
   className,
   required,
+  disabled,
   icon = <Users className="h-4 w-4 text-aji-400" />,
   variant = "default",
 }: Props) {
@@ -54,6 +55,7 @@ function InputPhone({
           value={value ? String(value) : ""}
           onChange={setValue}
           required={required}
+          disabled={disabled}
           className={cn(
             "text-xl w-full outline-none",
             variantClasses[variant],

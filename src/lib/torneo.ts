@@ -88,12 +88,12 @@ export const ordenarTorneos = <T extends TorneoBase>(torneos: T[]): T[] => {
   return [...vigentes, ...jugados]
 }
 
-type Arte = { portada: string; escena: string }
+type Arte = { portada: string; escena: string; /** Encuadre vertical de la portada, para no tapar caras */ foco?: string }
 
 const ARTE_POR_GENERO: [RegExp, Arte][] = [
   [/mobile legends|dota|league of legends|wild rift|honor of kings/i, { portada: moba, escena: escenaMoba }],
   [/free fire|fortnite|pubg|apex|warzone/i, { portada: royale, escena: escenaRoyale }],
-  [/counter|valorant|overwatch|call of duty|rainbow|left 4/i, { portada: shooter, escena: escenaShooter }],
+  [/counter|valorant|overwatch|call of duty|rainbow|left 4/i, { portada: shooter, escena: escenaShooter, foco: "14% 50%" }],
 ]
 
 const ARTE_GENERAL: Arte = { portada: generico, escena: escenaGeneral }
@@ -103,6 +103,8 @@ const arteTorneo = (torneo: TorneoBase) =>
 
 /** La imagen del organizador manda; si no subio ninguna, una portada segun el genero del juego. */
 export const portadaTorneo = (torneo: TorneoBase) => torneo.image || arteTorneo(torneo).portada
+
+export const focoPortada = (torneo: TorneoBase) => (torneo.image ? undefined : arteTorneo(torneo).foco)
 
 /** Fondo a pantalla completa, con aire a la izquierda para el titular. */
 export const escenaTorneo = (torneo: TorneoBase) => arteTorneo(torneo).escena

@@ -218,6 +218,34 @@ body {
 
   .greca-abajo { transform: scaleY(-1); }
 
+  .greca-sm {
+    height: 12px;
+    -webkit-mask-size: 28px 12px;
+    mask-size: 28px 12px;
+  }
+
+  /* Relleno a saltos cuando se apunta al .group que lo contiene */
+  .relleno {
+    --relleno: #FF5127;
+    background-image: linear-gradient(var(--relleno), var(--relleno));
+    background-repeat: no-repeat;
+    background-size: 0% 100%;
+    transition: background-size 0.32s steps(8), color 0.16s steps(2);
+  }
+
+  .relleno-maiz { --relleno: #FFBE2E; }
+
+  .group:hover .relleno,
+  .group:has(:focus-visible) .relleno { background-size: 100% 100%; }
+
+  /* Etiqueta colgante con la punta escalonada */
+  .banderin {
+    clip-path: polygon(
+      0 0, 100% 0, 100% calc(100% - 18px), 83.33% calc(100% - 18px), 83.33% calc(100% - 9px), 66.67% calc(100% - 9px),
+      66.67% 100%, 33.33% 100%, 33.33% calc(100% - 9px), 16.67% calc(100% - 9px), 16.67% calc(100% - 18px), 0 calc(100% - 18px)
+    );
+  }
+
   .sin-barra { scrollbar-width: none; }
   .sin-barra::-webkit-scrollbar { display: none; }
 }
@@ -226,7 +254,11 @@ body {
   .animate-cinta,
   .animate-flotar,
   .animate-cargando { animation: none; }
-  .btn { transition: none; }
+  /* Panel de los acordeones de Radix */
+  [role="region"][data-state] { animation: none !important; }
+  .banderin { animation: none !important; }
+  .btn,
+  .relleno { transition: none; }
 }
 
 @layer components {

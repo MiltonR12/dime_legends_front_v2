@@ -1,17 +1,18 @@
 import { motion } from "framer-motion"
 import { cn } from "@/lib/utils"
 
-const SEGMENTOS = 12
+const MAXIMO_BLOQUES = 16
 
 type Props = { equipos: number; maximo: number; className?: string }
 
-/** Barra de cupos por bloques, como una barra de vida. */
+/** Barra de cupos: un bloque por equipo, o por grupo de equipos si el torneo es grande. */
 function Cupos({ equipos, maximo, className }: Props) {
   if (!maximo) {
     return <p className={cn("text-noche-200", className)}>{equipos} {equipos === 1 ? "equipo" : "equipos"}, sin límite</p>
   }
 
-  const ocupados = Math.min(SEGMENTOS, Math.ceil((equipos / maximo) * SEGMENTOS))
+  const bloques = Math.min(maximo, MAXIMO_BLOQUES)
+  const ocupados = Math.min(bloques, Math.ceil((equipos / maximo) * bloques))
 
   return (
     <div className={className}>
@@ -20,7 +21,7 @@ function Cupos({ equipos, maximo, className }: Props) {
         <span className="font-marcador text-2xl leading-none text-sal">{equipos}/{maximo}</span>
       </p>
       <div aria-hidden className="mt-2 flex gap-1">
-        {Array.from({ length: SEGMENTOS }, (_, i) => (
+        {Array.from({ length: bloques }, (_, i) => (
           <span key={i} className="h-2.5 flex-1 bg-noche-700">
             {i < ocupados && (
               <motion.span

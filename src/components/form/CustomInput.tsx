@@ -11,6 +11,7 @@ interface Props extends React.HtmlHTMLAttributes<HTMLInputElement> {
   placeholder?: string
   disabled?: boolean
   required?: boolean
+  autoComplete?: string
   variant?: "default" | "error" | "success" | "warning" | "outline" | "dark"
   icon?: React.ReactNode
 }

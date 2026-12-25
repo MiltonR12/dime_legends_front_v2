@@ -3,7 +3,8 @@ import { PSendContact } from './contact';
 
 export const sendContactApi = async (data: PSendContact) => {
   try {
-    const res = await axios.post("/email/send", data);
+    // El correo sale por SMTP y puede pasar del limite general de 6 s
+    const res = await axios.post("/email/send", data, { timeout: 20000 });
     const body = res.data;
 
     if (res.status === 200) {

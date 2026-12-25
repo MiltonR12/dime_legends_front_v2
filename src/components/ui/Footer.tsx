@@ -1,28 +1,6 @@
 import { Link } from "react-router-dom"
-import { Facebook } from "lucide-react"
-import { FaDiscord, FaWhatsapp } from "react-icons/fa"
+import { COMUNIDAD } from "@/lib/comunidad"
 import Aparece from "../motion/Aparece"
-
-const COMUNIDAD = [
-  {
-    nombre: "WhatsApp",
-    texto: "Entérate primero de cada fecha",
-    url: "https://chat.whatsapp.com/LgwUb7ngTC5DYfjO5bOSyM",
-    icono: <FaWhatsapp className="h-7 w-7" />,
-  },
-  {
-    nombre: "Discord",
-    texto: "Encuentra equipo y rivales",
-    url: "https://discord.gg/hKjwBn7m",
-    icono: <FaDiscord className="h-7 w-7" />,
-  },
-  {
-    nombre: "Facebook",
-    texto: "Resultados y anuncios",
-    url: "https://www.facebook.com/DimeLegendsBolivia",
-    icono: <Facebook className="h-7 w-7" />,
-  },
-]
 
 const ENLACES = [
   { to: "/torneos", texto: "Torneos" },
@@ -37,7 +15,7 @@ function Footer() {
       <div className="mx-auto max-w-[1320px] px-4 pt-16 sm:px-6">
         <h2 className="titular text-4xl sm:text-5xl">Únete a la comunidad</h2>
         <ul className="mt-6 grid gap-3 sm:grid-cols-3">
-          {COMUNIDAD.map(({ nombre, texto, url, icono }, i) => (
+          {COMUNIDAD.map(({ nombre, texto, url, Icono }, i) => (
             <li key={nombre}>
               <Aparece retraso={i * 0.08}>
                 <a
@@ -46,7 +24,7 @@ function Footer() {
                   rel="noreferrer"
                   className="foco escalon group flex items-center gap-4 bg-noche-800 p-5 transition-colors duration-150 hover:bg-aji-500 hover:text-noche-950"
                 >
-                  <span className="text-aji-400 transition-transform duration-200 group-hover:scale-110 group-hover:text-noche-950">{icono}</span>
+                  <Icono aria-hidden className="h-7 w-7 shrink-0 text-aji-400 transition-transform duration-200 group-hover:scale-110 group-hover:text-noche-950" />
                   <span>
                     <span className="block text-lg font-bold">{nombre}</span>
                     <span className="block text-noche-200 group-hover:text-noche-950">{texto}</span>

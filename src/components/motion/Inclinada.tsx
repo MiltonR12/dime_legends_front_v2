@@ -33,7 +33,7 @@ function Inclinada({ children, className, grados = 7 }: Props) {
 
   return (
     <div className="h-full [perspective:1100px]" onPointerMove={mover} onPointerLeave={salir}>
-      <motion.div className={cn("relative h-full", className)} style={{ rotateX, rotateY }}>
+      <motion.div className={cn("relative h-full [transform-style:preserve-3d]", className)} style={{ rotateX, rotateY }}>
         {children}
         <motion.div aria-hidden className="pointer-events-none absolute inset-0 z-20" style={{ background: fondo, opacity: brillo }} />
       </motion.div>

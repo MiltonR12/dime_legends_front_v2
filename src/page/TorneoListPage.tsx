@@ -97,7 +97,7 @@ function TorneoListPage() {
 
       <section aria-label="Torneos" className="mx-auto max-w-[1320px] px-4 pb-24 pt-8 sm:px-6">
         {!cargando && (
-          <div className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+          <div className="mb-9 flex flex-wrap items-center gap-x-5 gap-y-3">
             <p aria-live="polite" className="text-lg text-noche-200">
               {visibles.length} {visibles.length === 1 ? "torneo" : "torneos"}
               {conFiltros && ` de ${torneos.length}`}
@@ -111,7 +111,7 @@ function TorneoListPage() {
           </div>
         )}
 
-        <ul className="relative grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <ul className="relative grid gap-x-6 gap-y-11 md:grid-cols-2 lg:grid-cols-3">
           {cargando ? (
             Array.from({ length: 6 }, (_, i) => <li key={i}><CardTorneoSkeleton /></li>)
           ) : (

@@ -137,7 +137,7 @@ function Detalle({ torneo, equipos, partidas, otros }: DetalleProps) {
         {otros.length > 0 && (
           <section className="mt-24">
             <Titular lineas={["Más torneos"]} className="text-[clamp(3rem,7vw,5.5rem)]" />
-            <ul className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <ul className="mt-12 grid gap-x-6 gap-y-11 md:grid-cols-2 lg:grid-cols-3">
               {ordenarTorneos(otros).slice(0, 3).map((otro, i) => (
                 <li key={otro._id} className={i === 2 ? "md:max-lg:hidden" : undefined}>
                   <Aparece retraso={i * 0.08} className="h-full"><CardTorneo torneo={otro} /></Aparece>
