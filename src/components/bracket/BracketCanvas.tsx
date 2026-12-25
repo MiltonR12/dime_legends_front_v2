@@ -550,7 +550,7 @@ function Canvas({ tournamentId, readOnly = false, className = "" }: Props) {
                       </>
                     )}
                   </span>
-                  <BracketHelp />
+                  <BracketHelp hasBattles={battles.length > 0} />
                 </>
               )}
             </div>

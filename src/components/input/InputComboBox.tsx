@@ -20,6 +20,8 @@ function InputComboBox({ label, name, required, list, placeholder = "Selecciona 
   const [open, setOpen] = useState(false)
   const [{ value }, , { setValue }] = useField<string>(name)
   const error = useFieldError(name)
+  // Un valor guardado que ya no está en la lista se muestra igual, en vez de parecer vacío.
+  const options = !value || list.some((item) => item.value === value) ? list : [{ label: value, value }, ...list]
 
   return (
     <FieldShell name={name} label={label} required={required}>
@@ -36,7 +38,7 @@ function InputComboBox({ label, name, required, list, placeholder = "Selecciona 
             className="w-full justify-between bg-admin-input px-3 font-normal hover:border-admin-muted/60 hover:bg-admin-input aria-[invalid=true]:border-admin-danger md:px-3"
           >
             <span className={cn("truncate", !value && "text-admin-muted")}>
-              {list.find((item) => item.value === value)?.label ?? placeholder}
+              {options.find((item) => item.value === value)?.label ?? placeholder}
             </span>
             <ChevronsUpDown className="text-admin-muted" />
           </Button>
@@ -47,7 +49,7 @@ function InputComboBox({ label, name, required, list, placeholder = "Selecciona 
             <CommandList>
               <CommandEmpty>Sin resultados.</CommandEmpty>
               <CommandGroup>
-                {list.map((item) => (
+                {options.map((item) => (
                   <CommandItem
                     key={item.value}
                     value={item.value}

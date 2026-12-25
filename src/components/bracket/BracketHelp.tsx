@@ -14,9 +14,10 @@ const TIPS = [
 
 const SEEN_KEY = "bracket-help-seen"
 
-/** La primera vez se abre sola; después queda en su botón. */
-function BracketHelp() {
-  const [open, setOpen] = useState(() => window.innerWidth >= 1024 && !localStorage.getItem(SEEN_KEY))
+/** La primera vez que hay versus se abre sola; con el bracket vacío taparía el botón para generarlo. */
+function BracketHelp({ hasBattles }: { hasBattles: boolean }) {
+  const [chosen, setOpen] = useState<boolean | null>(null)
+  const open = chosen ?? (hasBattles && window.innerWidth >= 1024 && !localStorage.getItem(SEEN_KEY))
 
   const change = (next: boolean) => {
     if (!next) localStorage.setItem(SEEN_KEY, "1")
