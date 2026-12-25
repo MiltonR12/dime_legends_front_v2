@@ -230,7 +230,7 @@ function TournamentSettings({ tournament }: { tournament: TournamentOne }) {
       </Formik>
 
       <div className="border-t border-admin-border pt-6 empty:hidden">
-        <TournamentStaff tournamentId={tournament._id} />
+        <TournamentStaff tournamentId={tournament._id} game={tournament.game} />
       </div>
 
       {staff?.isOwner && (

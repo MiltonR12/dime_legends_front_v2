@@ -1,5 +1,6 @@
 import { Link, useLocation } from "react-router-dom"
 import { Check, ChevronDown, ChevronRight, ExternalLink } from "lucide-react"
+import { useTournamentRole } from "@/hooks/staff"
 import { useTournament } from "@/hooks/tournament"
 import { Button } from "@/components/ui/button"
 import {
@@ -11,7 +12,7 @@ import {
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Hint } from "@/components/ui/tooltip"
-import { CREATE_PATH, NAV, isHere, openTournament, pagesFor, tournamentPath } from "./navigation"
+import { CREATE_PATH, NAV, isHere, openTournament, pagesFor, tournamentHome, tournamentPath } from "./navigation"
 
 const Divider = () => <ChevronRight className="h-3.5 w-3.5 shrink-0 text-admin-border-strong" aria-hidden />
 
@@ -19,14 +20,16 @@ const Divider = () => <ChevronRight className="h-3.5 w-3.5 shrink-0 text-admin-b
 function Trail() {
   const { pathname } = useLocation()
   const current = openTournament(pathname)
-  const { data: tournament, isLoading } = useTournament(current?.id)
+  const { role, isLoading: checking } = useTournamentRole(current?.id)
+  // Sin rol no se pide: al eliminar un torneo o salir de él, volver a pedirlo daría un error.
+  const { data: tournament, isLoading } = useTournament(role || checking ? current?.id : undefined)
 
   if (!current) {
     const label = pathname === CREATE_PATH ? "Crear torneo" : NAV.find((item) => isHere(pathname, item))?.label
     return <span aria-current="page" className="truncate text-sm font-medium text-admin-text">{label}</span>
   }
 
-  const pages = pagesFor(tournament?.game)
+  const pages = pagesFor(tournament?.game, role)
   const page = pages.find((item) => item.segment === current.segment)
 
   return (
@@ -42,7 +45,7 @@ function Trail() {
           <Skeleton className="h-4 w-32" />
         ) : (
           <Link
-            to={tournamentPath(current.id)}
+            to={tournamentHome({ _id: current.id, game: tournament?.game, myRole: role })}
             title={tournament?.name}
             className="truncate rounded text-admin-muted transition-colors duration-150 hover:text-admin-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-admin-accent"
           >

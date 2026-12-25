@@ -136,7 +136,9 @@ function OrganizerPage() {
   const resubmit = !organizer && (!page || review === "rejected")
   const { mutateAsync: createPage } = useCreateUserPage()
   const { mutateAsync: updatePage } = useUpdateUserPage()
-  const { data: tournaments = NO_TOURNAMENTS } = useMyTournaments(organizer)
+  const { data: mine = NO_TOURNAMENTS } = useMyTournaments(organizer)
+  // En la página pública salen los torneos propios y los que administra.
+  const tournaments = mine.filter((item) => (item.myRole ?? "owner") === "owner" || item.myRole === "admin")
 
   if (!user) return null
 

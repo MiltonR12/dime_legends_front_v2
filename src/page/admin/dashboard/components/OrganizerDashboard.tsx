@@ -11,9 +11,12 @@ import PageHeader from "@/components/admin/PageHeader"
 import StatusBadge from "@/components/admin/StatusBadge"
 import { Button } from "@/components/ui/button"
 import { useTournamentSummary } from "@/hooks/tournament"
-import { CREATE_PATH, tournamentPath } from "@/layout/admin/navigation"
+import { CREATE_PATH, tournamentHome, tournamentPath } from "@/layout/admin/navigation"
 import { formatDate } from "@/lib/date"
 import { PHASE, PHASES } from "@/lib/status"
+import { ROLE_INFO } from "@/lib/tournamentRoles"
+import HelpingTournaments from "./HelpingTournaments"
+import ReceivedInvites from "./ReceivedInvites"
 
 const columnHelper = createColumnHelper<SummaryTournament>()
 const NO_ROWS: SummaryTournament[] = []
@@ -27,12 +30,15 @@ const columns = [
     cell: ({ row: { original } }) => (
       <div className="min-w-0">
         <Link
-          to={tournamentPath(original._id)}
+          to={tournamentHome(original)}
           className="line-clamp-2 break-words font-medium underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-admin-accent"
         >
           {original.name}
         </Link>
-        <span className="block text-xs text-admin-muted">{original.game}</span>
+        <span className="block text-xs text-admin-muted">
+          {original.game}
+          {original.myRole && original.myRole !== "owner" && `. Tu rol: ${ROLE_INFO[original.myRole].label}`}
+        </span>
       </div>
     ),
   }),
@@ -101,7 +107,7 @@ function Upcoming({ items }: { items: SummaryTournament[] }) {
         </p>
       ) : (
         next.map((item) => (
-          <Link key={item._id} to={tournamentPath(item._id)} className={rowClass}>
+          <Link key={item._id} to={tournamentHome(item)} className={rowClass}>
             <span className="min-w-0 truncate text-sm text-admin-text">{item.name}</span>
             <span className="inline-block shrink-0 text-[13px] text-admin-muted first-letter:uppercase">{formatDate(item.dateStart, "short", "day")}</span>
           </Link>
@@ -148,6 +154,8 @@ function OrganizerDashboard() {
           </Button>
         }
       />
+
+      <ReceivedInvites />
 
       <Metrics
         loading={isLoading}
@@ -200,6 +208,7 @@ function OrganizerDashboard() {
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-1">
           <Pending pending={data?.pending ?? []} />
           <Upcoming items={data?.upcoming ?? NO_ROWS} />
+          <HelpingTournaments />
         </div>
       </div>
     </div>

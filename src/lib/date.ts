@@ -28,3 +28,12 @@ export function formatDate(
   if (part === "day") return date.toLocaleDateString("es", DAY[size])
   return date.toLocaleDateString("es", { ...DAY[size], ...TIME })
 }
+
+/** Cuánto le queda a una invitación: "Vence en 6 días". */
+export function expiresIn(value: Date | string) {
+  const hours = (new Date(value).getTime() - Date.now()) / 3_600_000
+  if (hours <= 0) return "Ya venció"
+  if (hours < 24) return hours < 1 ? "Vence en menos de una hora" : `Vence en ${Math.floor(hours)} ${Math.floor(hours) === 1 ? "hora" : "horas"}`
+  const days = Math.round(hours / 24)
+  return `Vence en ${days} ${days === 1 ? "día" : "días"}`
+}

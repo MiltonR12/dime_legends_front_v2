@@ -11,6 +11,7 @@ import {
   type LucideIcon,
 } from "lucide-react"
 import { matchPath } from "react-router-dom"
+import { canDo, type Area, type TournamentRole } from "@/lib/tournamentRoles"
 
 export type Access = "any" | "organizer" | "superadmin"
 
@@ -34,22 +35,34 @@ export const NAV: NavItem[] = [
   { to: "/admin/perfil", label: "Mi perfil", icon: UserRound, access: "any", hidden: true },
 ]
 
-export type TournamentPage = { segment: string; label: string; icon: LucideIcon }
+export type TournamentPage = { segment: string; label: string; icon: LucideIcon; area: Area }
 
 const TOURNAMENT_PAGES: TournamentPage[] = [
-  { segment: "", label: "Información", icon: Info },
-  { segment: "equipos", label: "Equipos", icon: UsersRound },
-  { segment: "versus", label: "Versus", icon: Swords },
-  { segment: "bracket", label: "Bracket", icon: GitBranch },
+  { segment: "", label: "Información", icon: Info, area: "manage" },
+  { segment: "equipos", label: "Equipos", icon: UsersRound, area: "compete" },
+  { segment: "versus", label: "Versus", icon: Swords, area: "compete" },
+  { segment: "bracket", label: "Bracket", icon: GitBranch, area: "compete" },
 ]
 
-const OBS_PAGE: TournamentPage = { segment: "obs", label: "Transmisión", icon: Radio }
+const OBS_PAGE: TournamentPage = { segment: "obs", label: "Transmisión", icon: Radio, area: "broadcast" }
 
-export const pagesFor = (game?: string) =>
-  game === "Mobile Legends" ? [...TOURNAMENT_PAGES, OBS_PAGE] : TOURNAMENT_PAGES
+/** Secciones del torneo que puede abrir ese rol. */
+export const pagesFor = (game?: string, role?: TournamentRole | null) =>
+  (game === "Mobile Legends" ? [...TOURNAMENT_PAGES, OBS_PAGE] : TOURNAMENT_PAGES).filter((page) =>
+    canDo(role ?? "owner", page.area)
+  )
+
+export const canOpen = (segment: string, role: TournamentRole) => {
+  const page = [...TOURNAMENT_PAGES, OBS_PAGE].find((item) => item.segment === segment)
+  return !page || canDo(role, page.area)
+}
 
 export const tournamentPath = (id: string, segment = "") =>
   segment ? `/admin/torneo/${segment}/${id}` : `/admin/torneo/${id}`
+
+/** Primera sección que puede abrir quien ayuda en el torneo. */
+export const tournamentHome = (item: { _id: string; game?: string; myRole?: TournamentRole | null }) =>
+  tournamentPath(item._id, pagesFor(item.game, item.myRole)[0]?.segment)
 
 export const canAccess = (access: Access, organizer: boolean, superAdmin: boolean) => {
   if (access === "organizer") return organizer

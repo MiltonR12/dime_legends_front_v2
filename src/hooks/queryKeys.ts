@@ -26,6 +26,8 @@ export const queryKeys = {
     summary: ["tournaments", "summary"] as const,
     detail: (id: string) => ["tournaments", id] as const,
     staff: (id: string) => ["tournaments", id, "staff"] as const,
+    myInvites: ["tournaments", "invites", "mine"] as const,
+    invite: (token: string) => ["tournaments", "invites", token] as const,
     creators: (query: string) => ["tournaments", "creators", query] as const,
     organizer: (id: string) => ["page", "public", id] as const,
   },

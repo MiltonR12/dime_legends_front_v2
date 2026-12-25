@@ -1,11 +1,17 @@
 import axios from "@/lib/axios";
+import type { StaffRole } from "@/lib/tournamentRoles";
 import type { ApiResponse } from "../response";
 import type {
-  CreatedInvite,
   CreatorHit,
   InvitePreview,
+  PInvite,
+  ReceivedInvite,
+  SentInvite,
   TournamentStaff,
 } from "./staff.types";
+
+/** El servidor responde cuando el correo ya salió, y eso puede tardar. */
+const MAIL_TIMEOUT = { timeout: 30000 };
 
 export const searchCreatorsApi = async (query: string) => {
   const { data } = await axios.get<ApiResponse<CreatorHit[]>>("/tournament/creators", {
@@ -21,16 +27,30 @@ export const getStaffApi = async (id: string) => {
   return data.data;
 };
 
-export const createInviteApi = async (id: string, userId: string) => {
-  const { data } = await axios.post<ApiResponse<CreatedInvite>>(
+export const createInviteApi = async (id: string, invite: PInvite) => {
+  const { data } = await axios.post<ApiResponse<SentInvite>>(
     `/tournament/${id}/invites`,
-    { userId },
+    invite,
+    MAIL_TIMEOUT,
+  );
+  return data.data;
+};
+
+export const resendInviteApi = async (id: string, inviteId: string) => {
+  const { data } = await axios.post<ApiResponse<SentInvite>>(
+    `/tournament/${id}/invites/${inviteId}/resend`,
+    undefined,
+    MAIL_TIMEOUT,
   );
   return data.data;
 };
 
 export const cancelInviteApi = async (id: string, inviteId: string) => {
   await axios.delete(`/tournament/${id}/invites/${inviteId}`);
+};
+
+export const changeStaffRoleApi = async (id: string, userId: string, role: StaffRole) => {
+  await axios.patch(`/tournament/${id}/organizers/${userId}`, { role });
 };
 
 export const removeOrganizerApi = async (id: string, userId: string) => {
@@ -41,6 +61,11 @@ export const leaveTournamentApi = async (id: string) => {
   await axios.delete(`/tournament/${id}/leave`);
 };
 
+export const getMyInvitesApi = async () => {
+  const { data } = await axios.get<ApiResponse<ReceivedInvite[]>>("/tournament/invites/mine");
+  return data.data ?? [];
+};
+
 export const previewInviteApi = async (token: string) => {
   const { data } = await axios.get<ApiResponse<InvitePreview>>(
     `/tournament/invite/${token}`,
@@ -49,7 +74,7 @@ export const previewInviteApi = async (token: string) => {
 };
 
 export const acceptInviteApi = async (token: string) => {
-  const { data } = await axios.post<ApiResponse<{ tournamentId: string }>>(
+  const { data } = await axios.post<ApiResponse<{ tournamentId: string; role: StaffRole }>>(
     `/tournament/invite/${token}/accept`,
   );
   return data.data;

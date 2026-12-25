@@ -11,6 +11,8 @@ import { useAuth } from "@/hooks/auth"
 import { useMyTeams } from "@/hooks/team"
 import { pageReview } from "@/lib/roles"
 import { REVIEW, TEAM_STATUS } from "@/lib/status"
+import HelpingTournaments from "./HelpingTournaments"
+import ReceivedInvites from "./ReceivedInvites"
 
 const NO_TEAMS: OwnedTeam[] = []
 
@@ -39,6 +41,9 @@ function PlayerDashboard() {
           </Button>
         }
       />
+
+      <ReceivedInvites />
+      <HelpingTournaments />
 
       {isError ? (
         <section className="rounded-lg border border-admin-border bg-admin-surface">

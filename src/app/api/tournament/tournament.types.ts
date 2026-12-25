@@ -1,3 +1,5 @@
+import type { TournamentRole } from "@/lib/tournamentRoles"
+
 export interface ListTournament {
   _id: string
   createdBy: CreatedBy | null
@@ -114,6 +116,7 @@ export interface SummaryTournament {
   phase: TournamentPhase
   dateStart: string
   accepted: number
+  myRole?: TournamentRole | null
 }
 
 export interface PendingTeam {
@@ -135,6 +138,7 @@ export interface TournamentSummary {
 
 export interface MyTournament {
   _id: string;
+  myRole?: TournamentRole | null;
   createdBy?: string;
   name: string;
   dateStart: string;

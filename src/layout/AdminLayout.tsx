@@ -3,9 +3,11 @@ import { Link, Navigate, Outlet, useLocation } from "react-router-dom"
 import { Plus } from "lucide-react"
 import logo from "@/assets/imgs/logos/logomandar.png"
 import { useAuth } from "@/hooks/auth"
+import { useMyInvites } from "@/hooks/staff"
 import { isOrganizer, isSuperAdmin } from "@/lib/roles"
 import { CardUser } from "@/components/card/CardUser"
 import PageLoading from "@/components/admin/PageLoading"
+import TournamentGate from "@/components/admin/TournamentGate"
 import { Button } from "@/components/ui/button"
 import {
   Sidebar,
@@ -24,12 +26,13 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import PanelHeader from "./admin/PanelHeader"
 import TournamentNav from "./admin/TournamentNav"
-import { CREATE_PATH, NAV, canAccess, isHere, type NavItem } from "./admin/navigation"
+import { CREATE_PATH, NAV, canAccess, isHere, openTournament, type NavItem } from "./admin/navigation"
 
 function PanelSidebar({ links, userId, organizer }: { links: NavItem[]; userId: string; organizer: boolean }) {
   const { pathname } = useLocation()
   const { state, isMobile, setOpenMobile } = useSidebar()
   const compact = state === "collapsed" && !isMobile
+  const { data: invites = [] } = useMyInvites()
 
   // En el celular el menú tapa la página: se cierra al elegir un destino.
   useEffect(() => {
@@ -79,12 +82,20 @@ function PanelSidebar({ links, userId, organizer }: { links: NavItem[]; userId: 
               .filter((item) => !item.hidden)
               .map((item) => {
                 const here = isHere(pathname, item)
+                const waiting = item.to === "/admin" ? invites.length : 0
+                const notice = `${waiting} ${waiting === 1 ? "invitación" : "invitaciones"}`
                 return (
                   <SidebarMenuItem key={item.to}>
-                    <SidebarMenuButton asChild tooltip={item.label} isActive={here}>
+                    <SidebarMenuButton asChild tooltip={waiting ? `${item.label}. ${notice}` : item.label} isActive={here} className="relative">
                       <Link to={item.to} aria-current={here ? "page" : undefined}>
                         <item.icon />
                         <span className="group-data-[collapsible=icon]:sr-only">{item.label}</span>
+                        {waiting > 0 && (
+                          <span className="ml-auto rounded bg-admin-accent/15 px-1.5 text-[11px] font-semibold tabular-nums leading-5 text-admin-accent-text group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:right-0.5 group-data-[collapsible=icon]:top-0.5 group-data-[collapsible=icon]:px-1 group-data-[collapsible=icon]:leading-4">
+                            <span aria-hidden>{waiting}</span>
+                            <span className="sr-only">, {notice}</span>
+                          </span>
+                        )}
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
@@ -93,7 +104,7 @@ function PanelSidebar({ links, userId, organizer }: { links: NavItem[]; userId: 
           </SidebarMenu>
         </SidebarGroup>
 
-        {organizer && <TournamentNav userId={userId} />}
+        <TournamentNav userId={userId} organizer={organizer} />
       </SidebarContent>
 
       <SidebarFooter className="border-t border-admin-border">
@@ -125,7 +136,9 @@ function AdminLayout() {
     )
   }
   if (!user) return <Navigate to="/" replace />
-  if (!organizer && !links.some((item) => isHere(pathname, item))) return <Navigate to="/admin" replace />
+
+  const tournament = openTournament(pathname)
+  if (!organizer && !tournament && !links.some((item) => isHere(pathname, item))) return <Navigate to="/admin" replace />
 
   return (
     <SidebarProvider className="admin-theme" defaultOpen={window.innerWidth >= 1024}>
@@ -140,7 +153,13 @@ function AdminLayout() {
         <PanelHeader />
         <div ref={content} id="contenido" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto p-4 outline-none md:p-6">
           <Suspense fallback={<PageLoading />}>
-            <Outlet />
+            {tournament ? (
+              <TournamentGate id={tournament.id} segment={tournament.segment}>
+                <Outlet />
+              </TournamentGate>
+            ) : (
+              <Outlet />
+            )}
           </Suspense>
         </div>
       </SidebarInset>

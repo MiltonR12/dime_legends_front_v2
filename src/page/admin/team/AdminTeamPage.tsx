@@ -20,9 +20,11 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Hint } from "@/components/ui/tooltip"
 import { useDeleteTeam, useTeamsByTournament } from "@/hooks/team"
+import { useTournamentRole } from "@/hooks/staff"
 import { useTournament } from "@/hooks/tournament"
 import { tournamentPath } from "@/layout/admin/navigation"
 import { CustomToast } from "@/lib/handleToast"
+import { canDo } from "@/lib/tournamentRoles"
 import { cn } from "@/lib/utils"
 
 const columnHelper = createColumnHelper<Team>()
@@ -74,6 +76,7 @@ function AdminTeamPage() {
   const { id = "" } = useParams()
   const { data: teams = NO_TEAMS, isLoading, isError, refetch } = useTeamsByTournament(id)
   const { data: tournament } = useTournament(id)
+  const { role } = useTournamentRole(id)
   const { mutateAsync: deleteTeam, isPending: deleting } = useDeleteTeam()
   const [expanded, setExpanded] = useState("")
   const [action, setAction] = useState<Action | null>(null)
@@ -189,12 +192,17 @@ function AdminTeamPage() {
         description={
           closed || full ? (
             <>
-              {closed
-                ? "Las inscripciones están cerradas. Para añadir equipos, cambia la fase en "
-                : `El torneo está lleno (${max} de ${max}). Para añadir equipos, sube el máximo en `}
-              <Link to={tournamentPath(id)} className="text-admin-accent-text underline-offset-4 hover:underline">
-                Información
-              </Link>
+              {closed ? "Las inscripciones están cerradas." : `El torneo está lleno (${max} de ${max}).`} Para añadir equipos,{" "}
+              {role && !canDo(role, "manage") ? (
+                `pide a quien administra el torneo que ${closed ? "cambie la fase" : "suba el máximo"}`
+              ) : (
+                <>
+                  {closed ? "cambia la fase" : "sube el máximo"} en{" "}
+                  <Link to={tournamentPath(id)} className="text-admin-accent-text underline-offset-4 hover:underline">
+                    Información
+                  </Link>
+                </>
+              )}
               .
             </>
           ) : (

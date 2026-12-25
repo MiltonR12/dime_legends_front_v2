@@ -26,7 +26,8 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar"
 import { cn } from "@/lib/utils"
-import { openTournament, pagesFor, tournamentPath } from "./navigation"
+import { ROLE_INFO } from "@/lib/tournamentRoles"
+import { openTournament, pagesFor, tournamentHome, tournamentPath } from "./navigation"
 
 /** A partir de esta cantidad hace falta buscar. */
 const SEARCH_FROM = 7
@@ -60,6 +61,9 @@ function PendingCount({ value }: { value: number }) {
   )
 }
 
+const sharedAs = ({ myRole }: MyTournament) =>
+  myRole && myRole !== "owner" ? `Tu rol: ${ROLE_INFO[myRole].label}` : "Compartido contigo"
+
 type ItemProps = {
   item: MyTournament
   pending: number
@@ -88,7 +92,7 @@ function CompactItem({ item, pending }: ItemProps) {
         </DropdownMenuTrigger>
         <DropdownMenuContent side="right" align="start" sideOffset={10} className="w-52">
           <DropdownMenuLabel className="truncate">{item.name}</DropdownMenuLabel>
-          {pagesFor(item.game).map((page) => {
+          {pagesFor(item.game, item.myRole).map((page) => {
             const here = current?.id === item._id && current.segment === page.segment
             return (
               <DropdownMenuItem key={page.label} asChild className={here ? "bg-admin-row/60" : undefined}>
@@ -120,13 +124,13 @@ function FullItem({ item, pending, shared }: ItemProps) {
     <Collapsible open={open} onOpenChange={setOpen}>
       <SidebarMenuItem>
         <SidebarMenuButton asChild className={cn("pr-9", active && "font-medium text-admin-text")}>
-          <Link to={tournamentPath(item._id)} title={item.name}>
+          <Link to={tournamentHome(item)} title={shared ? `${item.name}. ${sharedAs(item)}` : item.name}>
             <Thumb item={item} />
             <span className="min-w-0 flex-1 truncate">{item.name}</span>
             {shared && (
               <>
                 <UsersRound className="!size-3.5" aria-hidden />
-                <span className="sr-only">Compartido contigo</span>
+                <span className="sr-only">{sharedAs(item)}</span>
               </>
             )}
             {!open && <PendingCount value={pending} />}
@@ -140,7 +144,7 @@ function FullItem({ item, pending, shared }: ItemProps) {
         </CollapsibleTrigger>
         <CollapsibleContent>
           <SidebarMenuSub className="ml-[17px] mr-0 gap-0.5 pl-2.5 pr-0">
-            {pagesFor(item.game).map((page) => {
+            {pagesFor(item.game, item.myRole).map((page) => {
               const here = active && current?.segment === page.segment
               return (
                 <SidebarMenuSubItem key={page.label}>
@@ -160,10 +164,10 @@ function FullItem({ item, pending, shared }: ItemProps) {
   )
 }
 
-function TournamentNav({ userId }: { userId: string }) {
+function TournamentNav({ userId, organizer }: { userId: string; organizer: boolean }) {
   const { state, isMobile } = useSidebar()
   const { data: tournaments = NO_TOURNAMENTS, isLoading, isError } = useMyTournaments()
-  const { data: summary } = useTournamentSummary()
+  const { data: summary } = useTournamentSummary(organizer || tournaments.length > 0)
   const current = openTournament(useLocation().pathname)
   const [query, setQuery] = useState("")
   const [showFinished, setShowFinished] = useState(false)
@@ -193,6 +197,9 @@ function TournamentNav({ userId }: { userId: string }) {
     return compact ? <CompactItem key={item._id} {...props} /> : <FullItem key={item._id} {...props} />
   }
 
+  // A quien solo juega no le hace falta esta lista.
+  if (!organizer && tournaments.length === 0) return null
+
   if (compact) {
     return (
       <SidebarGroup>
@@ -214,7 +221,7 @@ function TournamentNav({ userId }: { userId: string }) {
                   <DropdownMenuLabel>Finalizados</DropdownMenuLabel>
                   {finished.map((item) => (
                     <DropdownMenuItem key={item._id} asChild>
-                      <Link to={tournamentPath(item._id)}>
+                      <Link to={tournamentHome(item)}>
                         <Thumb item={item} />
                         <span className="truncate">{item.name}</span>
                       </Link>
