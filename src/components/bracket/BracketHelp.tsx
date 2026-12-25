@@ -1,5 +1,7 @@
-import { X } from "lucide-react"
+import { useState } from "react"
+import { CircleHelp } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 
 const TIPS = [
   "Arrastra un versus para moverlo. Se guarda solo.",
@@ -10,28 +12,33 @@ const TIPS = [
   "Ctrl+Z deshace y Ctrl+Y rehace.",
 ]
 
-function BracketHelp({ onClose }: { onClose: () => void }) {
+const SEEN_KEY = "bracket-help-seen"
+
+/** La primera vez se abre sola; después queda en su botón. */
+function BracketHelp() {
+  const [open, setOpen] = useState(() => window.innerWidth >= 1024 && !localStorage.getItem(SEEN_KEY))
+
+  const change = (next: boolean) => {
+    if (!next) localStorage.setItem(SEEN_KEY, "1")
+    setOpen(next)
+  }
+
   return (
-    <div className="max-w-md rounded-lg border border-admin-border bg-admin-surface/95 p-4 text-sm text-admin-text shadow-xl backdrop-blur">
-      <div className="mb-2 flex items-center justify-between">
-        <h4 className="font-medium">Cómo usar el bracket</h4>
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          onClick={onClose}
-          aria-label="Cerrar ayuda"
-          className="h-6 w-6 text-admin-muted hover:bg-white/5"
-        >
-          <X className="h-4 w-4" />
+    <Popover open={open} onOpenChange={change}>
+      <PopoverTrigger asChild>
+        <Button type="button" size="sm" variant="ghost">
+          <CircleHelp /> Ayuda
         </Button>
-      </div>
-      <ul className="list-disc space-y-1 pl-5 text-admin-muted">
-        {TIPS.map((tip) => (
-          <li key={tip}>{tip}</li>
-        ))}
-      </ul>
-    </div>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-80 p-4">
+        <h2 className="mb-2 text-sm font-semibold">Cómo usar el bracket</h2>
+        <ul className="list-disc space-y-1.5 pl-4 text-[13px] leading-5 text-admin-muted">
+          {TIPS.map((tip) => (
+            <li key={tip}>{tip}</li>
+          ))}
+        </ul>
+      </PopoverContent>
+    </Popover>
   )
 }
 

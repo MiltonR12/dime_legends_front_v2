@@ -111,26 +111,24 @@ function ObsConnect({
     }
   }
 
-  const field = "h-10 rounded-md border-admin-border bg-admin-input text-sm text-admin-text"
-
   return (
-    <section className="space-y-4 border-t border-admin-border pt-6">
-      <h2 className="text-sm font-medium text-admin-text">OBS en esta computadora</h2>
+    <section className="space-y-4">
+      <h2 className="text-sm font-semibold text-admin-text">OBS en esta computadora</h2>
       <div className="flex flex-wrap items-end gap-3">
-        <label className="min-w-56 flex-1 text-xs text-admin-muted">
+        <label className="min-w-56 flex-1 text-[13px] leading-5 text-admin-muted">
           WebSocket
-          <Input value={url} onChange={(event) => setUrl(event.target.value)} className={`mt-1 ${field}`} />
+          <Input value={url} onChange={(event) => setUrl(event.target.value)} className="mt-1.5" />
         </label>
-        <label className="min-w-40 text-xs text-admin-muted">
+        <label className="min-w-40 text-[13px] leading-5 text-admin-muted">
           Contraseña
           <Input
             type="password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
-            className={`mt-1 ${field}`}
+            className="mt-1.5"
           />
         </label>
-        <Button type="button" onClick={connect} className="bg-admin-accent text-white hover:bg-admin-accent-hover">
+        <Button type="button" onClick={connect}>
           {connected ? "Reconectar" : "Conectar"}
         </Button>
       </div>
@@ -152,7 +150,7 @@ function ObsConnect({
                       ...names.filter(Boolean).map((scene) => ({ value: scene, label: scene })),
                     ]}
                   />
-                  <Button type="button" variant="outline" onClick={() => show(item.id)} className="border-admin-border">
+                  <Button type="button" variant="outline" onClick={() => show(item.id)}>
                     Mostrar
                   </Button>
                 </div>
@@ -173,14 +171,14 @@ function ObsConnect({
                   : [{ value: EMPTY, label: "Sin fuentes" }]
               }
             />
-            <Button type="button" variant="outline" onClick={detect} className="border-admin-border">
+            <Button type="button" variant="outline" onClick={detect}>
               Detectar héroes
             </Button>
           </div>
         </div>
       )}
-      {note && <p className="text-sm text-admin-muted">{note}</p>}
-      {error && <p className="text-sm text-red-400">{error}</p>}
+      {note && <p role="status" className="text-sm text-admin-muted">{note}</p>}
+      {error && <p role="alert" className="text-sm text-admin-danger">{error}</p>}
     </section>
   )
 }

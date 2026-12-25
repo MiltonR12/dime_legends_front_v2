@@ -1,126 +1,72 @@
-"use client"
-
-import { ChevronsUpDown, LogOut, User, Home, Trophy } from "lucide-react"
-
+import { Link } from "react-router-dom"
+import { ChevronsUpDown, Contact, Home, LogOut, UserRound } from "lucide-react"
+import { useAuth, useLogout } from "@/hooks/auth"
+import { roleLabel } from "@/lib/roles"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar"
-import { useAuth, useLogout } from "@/hooks/auth"
-import Image from "../ui/Image"
-import { Link } from "react-router-dom"
-import { Badge } from "@/components/ui/badge"
-import { roleLabel } from "@/lib/roles"
 
 export function CardUser() {
-  const { isMobile } = useSidebar()
+  const { isMobile, state } = useSidebar()
   const { user } = useAuth()
   const logout = useLogout()
 
   if (!user) return null
+
+  const name = `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim()
+  const initials = `${user.firstName?.[0] ?? ""}${user.lastName?.[0] ?? ""}`.toUpperCase()
 
   return (
     <SidebarMenu>
       <SidebarMenuItem>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <SidebarMenuButton
-              size="lg"
-              className="rounded-lg border border-transparent text-admin-text hover:border-admin-border hover:bg-admin-surface data-[state=open]:bg-admin-surface data-[state=open]:text-admin-text"
-            >
-              <div className="relative">
-                <Image
-                  src={user.image || "/placeholder.svg"}
-                  className="h-8 w-8 rounded-md border border-admin-border"
-                />
-                <div className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-admin-sidebar bg-emerald-500"></div>
-              </div>
-              <div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
-                <div className="flex items-center gap-2">
-                  <span className="truncate font-medium text-admin-text">{user.firstName}</span>
-                  <Badge variant="outline" className="border-admin-border px-1.5 py-0 text-xs text-admin-muted">
-                    {roleLabel(user.role?.name)}
-                  </Badge>
-                </div>
-                <span className="truncate text-xs text-admin-muted">{user.email}</span>
-              </div>
-              <ChevronsUpDown className="ml-auto size-4 text-admin-muted group-data-[collapsible=icon]:hidden" />
+            <SidebarMenuButton size="lg" aria-label={`Tu cuenta: ${name}`} className="data-[state=open]:bg-admin-row">
+              <Avatar className="h-8 w-8 rounded-md">
+                <AvatarImage src={user.image || undefined} alt="" className="object-cover" />
+                <AvatarFallback className="rounded-md">{initials}</AvatarFallback>
+              </Avatar>
+              <span className="grid min-w-0 flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
+                <span className="truncate text-sm font-medium text-admin-text">{name}</span>
+                <span className="truncate text-xs text-admin-muted">{roleLabel(user.role?.name)}</span>
+              </span>
+              <ChevronsUpDown className="ml-auto text-admin-muted group-data-[collapsible=icon]:hidden" />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent
-            className="min-w-56 rounded-lg border border-admin-border bg-admin-surface shadow-none"
-            side={isMobile ? "bottom" : "right"}
-            align="end"
-            sideOffset={4}
+            side={isMobile || state === "expanded" ? "top" : "right"}
+            align={isMobile || state === "expanded" ? "start" : "end"}
+            sideOffset={8}
+            className="w-60"
           >
-            {/* User Header */}
-            <DropdownMenuLabel className="p-0 font-normal">
-              <div className="flex items-center gap-3 border-b border-admin-border px-3 py-3">
-                <div className="relative">
-                  <Image
-                    src={user.image || "/placeholder.svg"}
-                    className="h-10 w-10 rounded-md border border-admin-border"
-                  />
-                  <div className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-admin-sidebar bg-emerald-500"></div>
-                </div>
-                <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-medium text-admin-text">{user.firstName}</span>
-                  <span className="truncate text-xs text-admin-muted">{user.email}</span>
-                </div>
-              </div>
-            </DropdownMenuLabel>
-
-            <DropdownMenuSeparator className="bg-admin-border" />
-
-            <DropdownMenuGroup className="p-1">
-              <DropdownMenuItem
-                asChild
-                className="cursor-pointer rounded-md text-admin-text hover:bg-admin-input hover:text-admin-text focus:bg-admin-input focus:text-admin-text"
-              >
-                <Link to="/" className="flex items-center gap-3 px-2 py-2">
-                  <Home className="h-4 w-4 text-admin-muted" />
-                  <span className="font-medium">Volver al sitio</span>
-                </Link>
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-
-            <DropdownMenuSeparator className="bg-admin-border" />
-
-            <div className="p-1">
-              <DropdownMenuItem
-                asChild
-                className="cursor-pointer rounded-md text-admin-text hover:bg-admin-input hover:text-admin-text focus:bg-admin-input focus:text-admin-text"
-              >
-                <Link to="/perfil" className="flex items-center gap-3 px-2 py-2">
-                  <User className="h-4 w-4 text-admin-muted" />
-                  <span className="font-medium">Editar perfil</span>
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                asChild
-                className="cursor-pointer rounded-md text-admin-text hover:bg-admin-input hover:text-admin-text focus:bg-admin-input focus:text-admin-text"
-              >
-                <Link to="/admin/organizador" className="flex items-center gap-3 px-2 py-2">
-                  <Trophy className="h-4 w-4 text-admin-muted" />
-                  <span className="font-medium">Editar perfil organizador</span>
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                className="cursor-pointer rounded-md text-red-400 hover:bg-red-500/10 hover:text-red-300 focus:bg-red-500/10 focus:text-red-300"
-                onClick={() => logout()}
-              >
-                <div className="flex items-center gap-3 px-2 py-2 w-full">
-                  <LogOut className="h-4 w-4" />
-                  <span className="font-medium">Cerrar sesión</span>
-                </div>
-              </DropdownMenuItem>
-            </div>
+            <DropdownMenuLabel className="truncate font-normal">{user.email}</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link to="/admin/perfil">
+                <UserRound /> Mi perfil
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link to="/admin/organizador">
+                <Contact /> Página de organizador
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link to="/">
+                <Home /> Ir al sitio
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => logout()}>
+              <LogOut /> Cerrar sesión
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </SidebarMenuItem>

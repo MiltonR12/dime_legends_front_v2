@@ -12,8 +12,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -89,17 +91,17 @@ function UploadStep({
   const inputRef = useRef<HTMLInputElement>(null);
 
   return (
-    <div className="space-y-4">
+    <DialogBody className="space-y-4">
       <button
         type="button"
         disabled={loading}
         onClick={() => inputRef.current?.click()}
-        className="flex w-full flex-col items-center gap-3 rounded-lg border border-dashed border-admin-border bg-admin-input px-6 py-10 text-center transition hover:border-admin-accent disabled:cursor-wait disabled:opacity-70"
+        className="flex w-full flex-col items-center gap-3 rounded-lg border border-dashed border-admin-border-strong bg-admin-input px-6 py-10 text-center transition-colors duration-150 hover:border-admin-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-admin-accent disabled:cursor-wait disabled:opacity-70"
       >
         {loading ? (
-          <Loader2 className="h-8 w-8 animate-spin text-admin-accent" />
+          <Loader2 className="h-6 w-6 animate-spin text-admin-accent-text" />
         ) : (
-          <Upload className="h-8 w-8 text-admin-muted" />
+          <Upload className="h-6 w-6 text-admin-muted" />
         )}
         <span className="text-sm font-medium text-admin-text">
           {loading
@@ -126,11 +128,11 @@ function UploadStep({
       />
 
       <p className="flex items-start gap-2 text-xs text-admin-muted">
-        <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-admin-accent" />
+        <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-admin-accent-text" />
         Antes de importar verás los equipos detectados para que los revises y
         corrijas.
       </p>
-    </div>
+    </DialogBody>
   );
 }
 
@@ -155,7 +157,8 @@ function ReviewStep({
   const ready = rows.filter((row) => row.include && !issueOf(row)).length;
 
   return (
-    <div className="space-y-4">
+    <>
+      <DialogBody className="space-y-4">
       <p className="text-sm text-admin-muted">
         Se detectaron{" "}
         <span className="font-medium text-admin-text">{rows.length}</span>{" "}
@@ -163,13 +166,13 @@ function ReviewStep({
         importar.
       </p>
 
-      <div className="max-h-[50vh] space-y-3 overflow-y-auto pr-1">
+      <div className="space-y-3">
         {rows.map((row) => {
           const issue = issueOf(row);
           return (
             <div
               key={row.key}
-              className={`rounded-lg border p-3 ${issue ? "border-red-500/40 bg-red-950/20" : "border-admin-border bg-admin-input"}`}
+              className={`rounded-lg border p-3 ${issue ? "border-admin-danger/40 bg-admin-danger/10" : "border-admin-border bg-admin-input"}`}
             >
               <div className="mb-2 flex items-center gap-2">
                 <input
@@ -180,10 +183,10 @@ function ReviewStep({
                   onChange={(event) =>
                     change(row.key, { include: event.target.checked })
                   }
-                  className="h-4 w-4 accent-purple-500"
+                  className="h-4 w-4 accent-[rgb(var(--admin-accent))]"
                 />
                 {issue ? (
-                  <span className="flex items-center gap-1 text-xs text-red-300">
+                  <span className="flex items-center gap-1 text-xs text-admin-danger">
                     <AlertTriangle className="h-3.5 w-3.5" /> {issue}
                   </span>
                 ) : (
@@ -201,8 +204,7 @@ function ReviewStep({
                   }
                   placeholder="Equipo"
                   aria-label="Nombre del equipo"
-                  className="border-admin-border bg-admin-bg text-admin-text"
-                />
+                                  />
                 <Input
                   value={row.captain}
                   onChange={(event) =>
@@ -213,8 +215,7 @@ function ReviewStep({
                   }
                   placeholder="Capitán"
                   aria-label="Capitán"
-                  className="border-admin-border bg-admin-bg text-admin-text"
-                />
+                                  />
                 <Input
                   value={row.phone}
                   onChange={(event) =>
@@ -225,8 +226,7 @@ function ReviewStep({
                   }
                   placeholder="Teléfono"
                   aria-label="Teléfono"
-                  className="border-admin-border bg-admin-bg text-admin-text"
-                />
+                                  />
               </div>
               <Input
                 value={row.players}
@@ -238,20 +238,20 @@ function ReviewStep({
                 }
                 placeholder="Jugadores separados por coma"
                 aria-label="Jugadores"
-                className="mt-2 border-admin-border bg-admin-bg text-admin-text"
+                className="mt-2"
               />
             </div>
           );
         })}
       </div>
 
-      <div className="flex justify-between gap-3 border-t border-admin-border pt-4">
+      </DialogBody>
+      <DialogFooter className="sm:justify-between">
         <Button
           type="button"
           variant="outline"
           disabled={pending}
           onClick={onBack}
-          className="border-admin-border bg-transparent text-admin-text hover:bg-admin-input"
         >
           Elegir otro archivo
         </Button>
@@ -259,7 +259,6 @@ function ReviewStep({
           type="button"
           disabled={pending || ready === 0}
           onClick={onCommit}
-          className="bg-admin-accent text-white hover:bg-admin-accent-hover"
         >
           {pending ? (
             <span className="flex items-center gap-2">
@@ -269,8 +268,8 @@ function ReviewStep({
             `Importar ${ready} ${ready === 1 ? "equipo" : "equipos"}`
           )}
         </Button>
-      </div>
-    </div>
+      </DialogFooter>
+    </>
   );
 }
 
@@ -282,9 +281,10 @@ function ResultStep({
   onClose: () => void;
 }) {
   return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-3 rounded-lg border border-admin-border bg-admin-input p-4">
-        <CheckCircle2 className="h-6 w-6 text-admin-accent" />
+    <>
+      <DialogBody className="space-y-4">
+      <div className="flex items-center gap-3">
+        <CheckCircle2 className="h-5 w-5 text-admin-success" />
         <p className="text-sm text-admin-text">
           {result.created.length}{" "}
           {result.created.length === 1
@@ -294,11 +294,11 @@ function ResultStep({
       </div>
 
       {result.skipped.length > 0 ? (
-        <div className="rounded-lg border border-red-500/40 bg-red-950/20 p-4">
-          <p className="mb-2 text-sm font-medium text-red-200">
+        <div className="rounded-lg border border-admin-danger/40 bg-admin-danger/10 p-4">
+          <p className="mb-2 text-sm font-medium text-admin-danger">
             No se importaron {result.skipped.length}:
           </p>
-          <ul className="space-y-1 text-sm text-red-200/90">
+          <ul className="space-y-1 text-sm text-admin-text">
             {result.skipped.map((item) => (
               <li key={item.name}>
                 <span className="font-medium">{item.name}</span> — {item.reason}
@@ -308,20 +308,20 @@ function ResultStep({
         </div>
       ) : null}
 
-      <div className="flex justify-end border-t border-admin-border pt-4">
+      </DialogBody>
+      <DialogFooter>
         <Button
           type="button"
           onClick={onClose}
-          className="bg-admin-accent text-white hover:bg-admin-accent-hover"
         >
           Listo
         </Button>
-      </div>
-    </div>
+      </DialogFooter>
+    </>
   );
 }
 
-function ModalImportTeams({ id }: { id: string }) {
+function ModalImportTeams({ id, disabled }: { id: string; disabled?: boolean }) {
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<Row[] | null>(null);
   const [result, setResult] = useState<ImportResult | null>(null);
@@ -383,21 +383,15 @@ function ModalImportTeams({ id }: { id: string }) {
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
       <DialogTrigger asChild>
-        <Button
-          variant="outline"
-          className="border-admin-border bg-transparent text-admin-text hover:bg-admin-input hover:text-admin-text"
-        >
-          <FileSpreadsheet className="mr-2 h-4 w-4" /> Importar Excel
+        <Button type="button" variant="outline" disabled={disabled}>
+          <FileSpreadsheet /> Importar Excel
         </Button>
       </DialogTrigger>
 
-      <DialogContent className="max-w-3xl border-admin-border bg-admin-surface">
+      <DialogContent className="max-w-3xl">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-xl text-admin-text">
-            <FileSpreadsheet className="h-5 w-5 text-admin-muted" /> Importar
-            equipos desde Excel
-          </DialogTitle>
-          <DialogDescription className="text-admin-muted">
+          <DialogTitle>Importar equipos desde Excel</DialogTitle>
+          <DialogDescription>
             La IA lee el archivo y propone los equipos. Tú decides cuáles
             importar.
           </DialogDescription>

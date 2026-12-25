@@ -1,98 +1,79 @@
-"use client"
-
-import type React from "react"
-
-import { ErrorMessage, useField } from "formik"
+import { useEffect, useState } from "react"
+import { useField } from "formik"
+import { Minus, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Plus, Minus } from "lucide-react"
-import type { ReactNode } from "react"
+import FieldShell, { useFieldError } from "./FieldShell"
 
 type Props = {
   label: string
   name: string
-  placeholder?: string
   required?: boolean
   disabled?: boolean
   min?: number
   max?: number
-  icon?: ReactNode
 }
 
-function InputNumber({ label, name, placeholder, required, disabled, min = 1, max = 50, icon, ...args }: Props) {
-  const [, meta, helpers] = useField(name)
-  const { value } = meta
-  const { setValue } = helpers
+function InputNumber({ label, name, required, disabled, min = 1, max = 50 }: Props) {
+  const [{ value }, , { setValue }] = useField<number>(name)
+  const error = useFieldError(name)
+  // Mientras se escribe se permite borrar o pasar por un número intermedio; al salir se ajusta al rango.
+  const [text, setText] = useState(String(value ?? ""))
 
-  const handleIncrement = () => {
-    if (value < max) {
-      setValue(Number.parseInt(value) + 1)
-    }
-  }
+  useEffect(() => {
+    setText(String(value ?? ""))
+  }, [value])
 
-  const handleDecrement = () => {
-    if (value > min) {
-      setValue(Number.parseInt(value) - 1)
-    }
-  }
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newValue = Number.parseInt(e.target.value)
-    if (!isNaN(newValue) && newValue >= min && newValue <= max) {
-      setValue(newValue)
-    }
+  const commit = (next: number) => {
+    const valid = Number.isFinite(next) ? Math.min(max, Math.max(min, Math.trunc(next))) : value
+    setValue(valid)
+    setText(String(valid))
   }
 
   return (
-    <div className="space-y-2">
-      <div className="flex items-center gap-2">
-        {icon}
-        <label htmlFor={name} className="text-sm font-medium text-admin-text">
-          {label} {required && <span className="text-red-500">*</span>}
-        </label>
-      </div>
-
-      <div className="flex items-center">
+    <FieldShell name={name} label={label} required={required}>
+      <div className="flex">
         <Button
           type="button"
           variant="outline"
           size="icon"
-          disabled={disabled || value <= min}
-          onClick={handleDecrement}
-          className="rounded-r-none border-admin-border bg-admin-input text-admin-muted hover:bg-admin-surface hover:text-admin-text"
+          aria-label={`Restar uno a ${label.toLowerCase()}`}
+          disabled={disabled || Number(value) <= min}
+          onClick={() => commit(Number(value) - 1)}
+          className="rounded-r-none border-r-0"
         >
-          <Minus className="h-4 w-4" />
+          <Minus />
         </Button>
-
         <Input
           id={name}
           name={name}
-          type="text"
-          value={value}
-          onChange={handleChange}
+          inputMode="numeric"
+          autoComplete="off"
+          value={text}
           disabled={disabled}
-          className="w-16 rounded-none border-x-0 border-admin-border bg-admin-input text-center text-sm text-admin-text"
-          {...args}
+          aria-invalid={!!error}
+          onChange={(event) => {
+            const typed = event.target.value.replace(/\D/g, "")
+            setText(typed)
+            const next = Number(typed)
+            if (typed && next >= min && next <= max) setValue(next)
+          }}
+          onBlur={() => commit(text ? Number(text) : NaN)}
+          className="w-20 min-w-0 flex-1 rounded-none text-center tabular-nums focus-visible:z-10 sm:flex-none"
         />
-
         <Button
           type="button"
           variant="outline"
           size="icon"
-          disabled={disabled || value >= max}
-          onClick={handleIncrement}
-          className="rounded-l-none border-admin-border bg-admin-input text-admin-muted hover:bg-admin-surface hover:text-admin-text"
+          aria-label={`Sumar uno a ${label.toLowerCase()}`}
+          disabled={disabled || Number(value) >= max}
+          onClick={() => commit(Number(value) + 1)}
+          className="rounded-l-none border-l-0"
         >
-          <Plus className="h-4 w-4" />
+          <Plus />
         </Button>
       </div>
-
-      {meta.touched && meta.error && (
-        <div className="text-red-500 text-sm mt-1">
-          <ErrorMessage name={name} />
-        </div>
-      )}
-    </div>
+    </FieldShell>
   )
 }
 

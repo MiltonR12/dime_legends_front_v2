@@ -1,39 +1,10 @@
 import { toast } from "@/components/ui/use-toast";
 
+// El mensaje va como título: el icono ya dice si salió bien o mal.
 export const CustomToast = {
-  success: (message: string) => {
-    toast({
-      title: "Proceso Exitoso",
-      description: message,
-      className: "bg-green-500 text-white",
-    });
-  },
-  error: (message: string) => {
-    toast({
-      title: "Ocurrió un error",
-      description: message,
-      className: "bg-red-500 text-white",
-    });
-  },
-  warning: (message: string) => {
-    toast({
-      title: "Advertencia",
-      description: message,
-      className: "bg-yellow-500 text-white",
-    });
-  },
-  info: (message: string) => {
-    toast({
-      title: "Información",
-      description: message,
-      className: "bg-blue-500 text-white",
-    });
-  },
-  default: (message: string) => {
-    toast({
-      title: "Información",
-      description: message,
-      className: "bg-gray-500 text-white",
-    });
-  },
+  success: (message: string) => toast({ title: message, variant: "success" }),
+  error: (message: string) => toast({ title: message, variant: "destructive", duration: 8000 }),
+  warning: (message: string) => toast({ title: message, variant: "warning" }),
+  info: (message: string) => toast({ title: message }),
+  default: (message: string) => toast({ title: message }),
 };

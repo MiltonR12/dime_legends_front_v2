@@ -1,10 +1,12 @@
 import { useMemo, useState } from "react";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { HeroCard } from "@/broadcast/types";
 
@@ -34,21 +36,26 @@ function HeroPicker({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl border-admin-border bg-admin-surface text-admin-text">
+      <DialogContent className="max-w-3xl" aria-describedby={undefined}>
         <DialogHeader>
-          <DialogTitle className="text-lg font-medium text-admin-text">
-            {title}
-          </DialogTitle>
+          <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
+        <div className="flex shrink-0 gap-2 px-5 pt-4">
         <Input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Buscar personaje"
-          className="border-admin-border bg-admin-input text-admin-text"
+          aria-label="Buscar personaje"
           autoFocus
         />
-        <div className="min-h-0 max-h-[60vh] overflow-y-auto pr-1">
-          <div className="grid grid-cols-6 gap-2 sm:grid-cols-8">
+        {current && (
+          <Button type="button" variant="outline" onClick={() => onPick(null)}>
+            Quitar personaje
+          </Button>
+        )}
+        </div>
+        <DialogBody className="pt-4">
+          <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
             {visible.map((hero) => {
               const blocked = taken.has(hero.slug) && hero.slug !== current;
               return (
@@ -58,8 +65,8 @@ function HeroPicker({
                 title={blocked ? `${hero.name} ya está en el draft` : hero.name}
                 disabled={blocked}
                 onClick={() => onPick(hero.slug)}
-                className={`overflow-hidden rounded-md border text-left ${
-                  blocked ? "cursor-not-allowed" : ""
+                className={`overflow-hidden rounded-md border text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-admin-accent ${
+                  blocked ? "cursor-not-allowed" : "hover:border-admin-muted"
                 } ${
                   hero.slug === current
                     ? "border-admin-accent"
@@ -70,12 +77,13 @@ function HeroPicker({
                   <img
                     src={hero.iconUrl}
                     alt=""
+                    loading="lazy"
                     className={`absolute inset-0 h-full w-full object-cover ${
                       blocked ? "grayscale" : ""
                     }`}
                   />
                   {blocked ? (
-                    <span className="absolute inset-0 bg-black/55" />
+                    <span className="absolute inset-0 bg-admin-bg/60" />
                   ) : null}
                 </span>
                 <span className="block truncate px-1 py-1 text-[11px] text-admin-muted">
@@ -85,21 +93,12 @@ function HeroPicker({
               );
             })}
           </div>
-        </div>
         {visible.length === 0 && (
           <p className="text-sm text-admin-muted">
             Ningún personaje con ese nombre.
           </p>
         )}
-        {current && (
-          <button
-            type="button"
-            onClick={() => onPick(null)}
-            className="text-sm text-admin-muted underline-offset-2 hover:text-admin-text hover:underline"
-          >
-            Quitar personaje
-          </button>
-        )}
+        </DialogBody>
       </DialogContent>
     </Dialog>
   );

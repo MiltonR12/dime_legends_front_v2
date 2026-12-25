@@ -1,43 +1,56 @@
+import type { ReactNode } from "react"
+import { MoreHorizontal, Pencil, Trash2, type LucideIcon } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import {
-  Menubar,
-  MenubarContent,
-  MenubarItem,
-  MenubarMenu,
-  MenubarTrigger,
-} from "@/components/ui/menubar"
-import { FaEllipsisV } from "react-icons/fa"
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 
 type Props = {
+  /** De qué fila es el menú, para lectores de pantalla. */
+  label?: string
   onEdit?: () => void
   onDelete?: () => void
   options?: {
     onClick: () => void
-    text: string
+    text: ReactNode
+    icon?: LucideIcon
   }[]
 }
 
-function MenuTable({ onEdit, onDelete, options }: Props) {
+function MenuTable({ label = "esta fila", onEdit, onDelete, options = [] }: Props) {
   return (
-    <Menubar className="p-0 border-none bg-transparent" >
-      <MenubarMenu>
-        <MenubarTrigger className="cursor-pointer text-admin-muted data-[state=open]:bg-admin-input data-[state=open]:text-admin-text" >
-          <FaEllipsisV />
-        </MenubarTrigger>
-        <MenubarContent className="border-admin-border bg-admin-surface text-admin-text" >
-          {options?.map((option, index) => (
-            <MenubarItem key={index} onClick={option.onClick} >
-              {option.text}
-            </MenubarItem>
-          ))}
-          <MenubarItem onClick={onEdit} >
-            Editar
-          </MenubarItem>
-          <MenubarItem onClick={onDelete} className="text-red-600" >
-            Eliminar
-          </MenubarItem>
-        </MenubarContent>
-      </MenubarMenu>
-    </Menubar>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button type="button" variant="ghost" size="icon-sm" aria-label={`Acciones de ${label}`}>
+          <MoreHorizontal />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {onEdit && (
+          <DropdownMenuItem onSelect={onEdit}>
+            <Pencil /> Editar
+          </DropdownMenuItem>
+        )}
+        {options.map(({ onClick, text, icon: Icon }, index) => (
+          <DropdownMenuItem key={index} onSelect={onClick}>
+            {Icon && <Icon />}
+            {text}
+          </DropdownMenuItem>
+        ))}
+        {onDelete && (
+          <>
+            {(onEdit || options.length > 0) && <DropdownMenuSeparator />}
+            <DropdownMenuItem onSelect={onDelete} className="text-admin-danger focus:bg-admin-danger/10 focus:text-admin-danger [&>svg]:text-admin-danger">
+              <Trash2 /> Eliminar
+            </DropdownMenuItem>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 

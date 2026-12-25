@@ -15,7 +15,7 @@ const Command = React.forwardRef<
   <CommandPrimitive
     ref={ref}
     className={cn(
-      "flex h-full w-full flex-col overflow-hidden rounded-md bg-noche-900 text-white dark:bg-noche-950 dark:text-noche-50",
+      "flex h-full w-full flex-col overflow-hidden rounded-md bg-admin-raised text-admin-text",
       className
     )}
     {...props}
@@ -51,12 +51,12 @@ const CommandInput = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive.Input>,
   React.ComponentPropsWithoutRef<typeof CommandPrimitive.Input>
 >(({ className, ...props }, ref) => (
-  <div className="flex items-center border-b px-3" cmdk-input-wrapper="">
-    <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
+  <div className="flex items-center border-b border-admin-border px-3" cmdk-input-wrapper="">
+    <Search className="mr-2 h-4 w-4 shrink-0 text-admin-muted" />
     <CommandPrimitive.Input
       ref={ref}
       className={cn(
-        "flex h-11 w-full rounded-md bg-transparent py-3 text-sm outline-none placeholder:text-noche-400 disabled:cursor-not-allowed disabled:opacity-50 dark:placeholder:text-noche-400",
+        "flex h-10 w-full bg-transparent text-base outline-none placeholder:text-admin-muted disabled:cursor-not-allowed disabled:opacity-50 md:text-sm",
         className
       )}
       {...props}
@@ -72,7 +72,7 @@ const CommandList = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <CommandPrimitive.List
     ref={ref}
-    className={cn("max-h-[300px] overflow-y-auto overflow-x-hidden", className)}
+    className={cn("max-h-72 overflow-y-auto overflow-x-hidden", className)}
     {...props}
   />
 ))
@@ -85,7 +85,7 @@ const CommandEmpty = React.forwardRef<
 >((props, ref) => (
   <CommandPrimitive.Empty
     ref={ref}
-    className="py-6 text-center text-sm"
+    className="py-6 text-center text-sm text-admin-muted"
     {...props}
   />
 ))
@@ -99,7 +99,7 @@ const CommandGroup = React.forwardRef<
   <CommandPrimitive.Group
     ref={ref}
     className={cn(
-      "overflow-hidden p-1 text-noche-950 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-noche-400 dark:text-noche-50 dark:[&_[cmdk-group-heading]]:text-noche-300",
+      "overflow-hidden p-1 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-admin-muted",
       className
     )}
     {...props}
@@ -114,7 +114,7 @@ const CommandSeparator = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <CommandPrimitive.Separator
     ref={ref}
-    className={cn("-mx-1 h-px bg-noche-200 dark:bg-noche-800", className)}
+    className={cn("-mx-1 h-px bg-admin-border", className)}
     {...props}
   />
 ))
@@ -127,7 +127,7 @@ const CommandItem = React.forwardRef<
   <CommandPrimitive.Item
     ref={ref}
     className={cn(
-      "relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none data-[disabled=true]:pointer-events-none data-[selected=true]:bg-noche-100 data-[selected=true]:text-noche-900 data-[disabled=true]:opacity-50 dark:data-[selected=true]:bg-noche-800 dark:data-[selected=true]:text-noche-50",
+      "relative flex cursor-pointer select-none items-center rounded px-2 py-2 text-sm outline-none data-[disabled=true]:pointer-events-none data-[selected=true]:bg-admin-row data-[disabled=true]:opacity-50 md:py-1.5",
       className
     )}
     {...props}
@@ -143,7 +143,7 @@ const CommandShortcut = ({
   return (
     <span
       className={cn(
-        "ml-auto text-xs tracking-widest text-noche-400 dark:text-noche-300",
+        "ml-auto text-xs tracking-widest text-admin-muted",
         className
       )}
       {...props}

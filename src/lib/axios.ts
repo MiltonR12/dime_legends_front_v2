@@ -17,6 +17,9 @@ instance.interceptors.request.use((config) => {
   return config;
 });
 
+// Fallos internos del servidor que llegan sin traducir (red, certificados, almacenamiento de imágenes).
+const TECHNICAL = /\b(E[A-Z]{4,}|SSL|socket|getaddrinfo)\b/;
+
 const messageOf = (data: unknown) =>
   typeof data === "object" && data !== null && "message" in data && typeof data.message === "string"
     ? data.message
@@ -39,7 +42,8 @@ instance.interceptors.response.use(
         CustomToast.error("Tu sesión expiró. Inicia sesión de nuevo");
         window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
       } else if (status >= 400) {
-        CustomToast.error(messageOf(data) ?? "Ocurrió un error");
+        const message = messageOf(data);
+        CustomToast.error(message && !TECHNICAL.test(message) ? message : "El servidor no pudo completar la acción. Inténtalo de nuevo");
       }
     } else {
       CustomToast.error(error.message || "No se pudo conectar con el servidor");

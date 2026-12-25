@@ -1,180 +1,138 @@
-import { useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import type { OwnedTeam } from "@/app/api/team/team.types";
-import { useMyTeams } from "@/hooks/team";
-import TeamRosterForm from "@/components/form/TeamRosterForm";
-import { Button } from "@/components/ui/button";
-import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Plus, Users, X } from "lucide-react";
+import { useState } from "react"
+import { Link, useNavigate, useSearchParams } from "react-router-dom"
+import { Pencil, Plus, TriangleAlert, UsersRound } from "lucide-react"
+import type { OwnedTeam } from "@/app/api/team/team.types"
+import EmptyState from "@/components/admin/EmptyState"
+import FormPanel from "@/components/admin/FormPanel"
+import PageHeader from "@/components/admin/PageHeader"
+import StatusBadge from "@/components/admin/StatusBadge"
+import TeamRosterForm from "@/components/form/TeamRosterForm"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
+import { useMyTeams } from "@/hooks/team"
+import { TEAM_STATUS } from "@/lib/status"
 
-const NO_TEAMS: OwnedTeam[] = [];
+const NO_TEAMS: OwnedTeam[] = []
 
-const INSCRIPTION_LABEL: Record<string, string> = {
-  pending: "Pendiente",
-  active: "Aceptado",
-  inactive: "Rechazado",
-};
-
-const INSCRIPTION_COLOR: Record<string, string> = {
-  pending: "text-admin-muted",
-  active: "text-green-400",
-  inactive: "text-red-400",
-};
-
-function MyTeamsPage() {
-  const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const rawNext = searchParams.get("next");
-  const next =
-    rawNext && rawNext.startsWith("/") && !rawNext.startsWith("//")
-      ? rawNext
-      : null;
-  const { data: teams = NO_TEAMS, isLoading } = useMyTeams();
-  const [editing, setEditing] = useState<OwnedTeam | "new" | null>(
-    searchParams.get("nuevo") === "1" ? "new" : null,
-  );
-  const selected = editing === "new" ? null : editing;
-
-  const close = () => setEditing(null);
-
-  const finish = () => {
-    if (editing === "new" && next) {
-      navigate(next);
-      return;
-    }
-    close();
-  };
+function TeamItem({ team, onEdit }: { team: OwnedTeam; onEdit: () => void }) {
+  const inscriptions = team.inscriptions ?? []
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-semibold text-admin-text">
-            Mis equipos
-          </h2>
-          <p className="text-sm text-admin-muted">
-            Arma tu equipo y después inscríbelo en un torneo.
+    <li className="border-b border-admin-border last:border-0">
+      <div className="flex flex-wrap items-center gap-3 px-4 py-3">
+        <Avatar className="h-10 w-10 rounded-md">
+          <AvatarImage src={team.image || undefined} alt="" className="object-cover" />
+          <AvatarFallback className="rounded-md">{team.name.slice(0, 2).toUpperCase()}</AvatarFallback>
+        </Avatar>
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-sm font-medium text-admin-text">{team.name}</h2>
+          <p className="truncate text-[13px] text-admin-muted">
+            {team.players.length} {team.players.length === 1 ? "jugador" : "jugadores"}. Capitán: {team.captain}
           </p>
         </div>
-        <Button
-          type="button"
-          onClick={() => setEditing("new")}
-          className="bg-admin-accent text-white shadow-none hover:bg-admin-accent-hover"
-        >
-          <Plus className="mr-2 h-4 w-4" /> Crear equipo
-        </Button>
+        <div className="flex gap-2 max-sm:w-full max-sm:[&>*]:flex-1">
+          <Button type="button" variant="ghost" size="sm" onClick={onEdit} aria-label={`Editar ${team.name}`}>
+            <Pencil /> Editar
+          </Button>
+          <Button asChild variant="outline" size="sm">
+            <Link to="/torneos">Inscribir en un torneo</Link>
+          </Button>
+        </div>
       </div>
+      {inscriptions.length > 0 && (
+        <ul className="space-y-1 px-4 pb-3 sm:pl-[4.25rem]">
+          {inscriptions.map(({ tournament, status }) => (
+            <li key={tournament._id} className="flex items-center justify-between gap-3 text-sm">
+              <Link to={`/torneo/${tournament._id}`} className="truncate py-1 text-admin-text underline-offset-4 hover:underline">
+                {tournament.name}
+              </Link>
+              <StatusBadge status={TEAM_STATUS[status]} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </li>
+  )
+}
 
-      <div className="overflow-hidden rounded-lg border border-admin-border">
+function MyTeamsPage() {
+  const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const rawNext = searchParams.get("next")
+  const next = rawNext && rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : null
+  const { data: teams = NO_TEAMS, isLoading, isError, refetch } = useMyTeams()
+  const [open, setOpen] = useState(searchParams.get("nuevo") === "1")
+  // Se conserva al cerrar para que el título no cambie durante la salida.
+  const [selected, setSelected] = useState<OwnedTeam | null>(null)
+
+  const edit = (team: OwnedTeam | null) => {
+    setSelected(team)
+    setOpen(true)
+  }
+
+  const finish = () => {
+    if (!selected && next) {
+      navigate(next)
+      return
+    }
+    setOpen(false)
+  }
+
+  return (
+    <div className="pagina-corta space-y-5">
+      <PageHeader
+        title="Mis equipos"
+        description="Arma tu equipo una vez e inscríbelo en los torneos que quieras."
+        actions={
+          <Button type="button" onClick={() => edit(null)}>
+            <Plus /> Crear equipo
+          </Button>
+        }
+      />
+
+      <section aria-label="Equipos" className="overflow-hidden rounded-lg border border-admin-border bg-admin-surface">
         {isLoading ? (
-          <p className="px-4 py-6 text-sm text-admin-muted">
-            Cargando equipos...
-          </p>
+          <div role="status" aria-label="Cargando equipos" className="space-y-4 p-4">
+            {[0, 1, 2].map((n) => (
+              <div key={n} className="flex items-center gap-3">
+                <Skeleton className="h-10 w-10" />
+                <Skeleton className="h-4 w-40" />
+              </div>
+            ))}
+          </div>
+        ) : isError ? (
+          <EmptyState
+            icon={TriangleAlert}
+            title="No se pudieron cargar tus equipos"
+            text="Revisa tu conexión y vuelve a intentarlo."
+            action={
+              <Button type="button" variant="outline" size="sm" onClick={() => refetch()}>
+                Reintentar
+              </Button>
+            }
+          />
         ) : teams.length === 0 ? (
-          <p className="px-4 py-6 text-sm text-admin-muted">
-            Todavía no tienes un equipo.
-          </p>
+          <EmptyState icon={UsersRound} title="Todavía no tienes un equipo" text="Crea uno con su logo y sus jugadores. Después lo inscribes sin volver a llenar los datos." />
         ) : (
           <ul>
             {teams.map((team) => (
-              <li
-                key={team._id}
-                className="flex items-center justify-between gap-4 border-t border-admin-border px-4 py-3 first:border-t-0"
-              >
-                <div className="flex min-w-0 items-center gap-3">
-                  {team.image ? (
-                    <img
-                      src={team.image}
-                      alt=""
-                      className="h-10 w-10 rounded-md object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-10 w-10 items-center justify-center rounded-md bg-admin-surface text-sm text-admin-text">
-                      <Users className="h-4 w-4 text-admin-muted" />
-                    </div>
-                  )}
-                  <div className="min-w-0">
-                    <p className="truncate font-medium text-admin-text">
-                      {team.name}
-                    </p>
-                    <p className="text-sm text-admin-muted">
-                      {team.captain} · {team.players.length} jugadores
-                    </p>
-                    {(team.inscriptions ?? []).length > 0 && (
-                      <ul className="mt-1 space-y-0.5">
-                        {team.inscriptions?.map((item) => (
-                          <li key={item.tournament._id} className="text-xs">
-                            <Link to={`/torneo/${item.tournament._id}`} className="text-admin-text hover:underline">
-                              {item.tournament.name}
-                            </Link>
-                            <span className={`ml-2 ${INSCRIPTION_COLOR[item.status] ?? "text-admin-muted"}`}>
-                              {INSCRIPTION_LABEL[item.status] ?? item.status}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setEditing(team)}
-                    className="border-admin-border bg-transparent text-admin-text hover:bg-admin-input"
-                  >
-                    Editar
-                  </Button>
-                  <Button
-                    asChild
-                    size="sm"
-                    className="bg-admin-accent text-white shadow-none hover:bg-admin-accent-hover"
-                  >
-                    <Link to="/torneos">Inscribir</Link>
-                  </Button>
-                </div>
-              </li>
+              <TeamItem key={team._id} team={team} onEdit={() => edit(team)} />
             ))}
           </ul>
         )}
-      </div>
+      </section>
 
-      <AlertDialog
-        open={editing !== null}
-        onOpenChange={(open) => !open && close()}
+      <FormPanel
+        open={open}
+        onOpenChange={setOpen}
+        title={selected ? `Editar ${selected.name}` : "Crear equipo"}
+        description="El capitán es tu cuenta."
       >
-        <AlertDialogContent className="max-w-2xl border-admin-border bg-admin-surface p-0">
-          <AlertDialogHeader className="border-b border-admin-border px-6 py-4">
-            <div className="flex items-center justify-between">
-              <AlertDialogTitle className="text-xl text-admin-text">
-                {editing === "new" ? "Crear equipo" : "Editar equipo"}
-              </AlertDialogTitle>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                onClick={close}
-                className="h-8 w-8 rounded-full text-admin-muted hover:bg-admin-input hover:text-admin-text"
-              >
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
-            <AlertDialogDescription className="text-admin-muted">
-              El capitán es tu cuenta.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <TeamRosterForm team={selected} onDone={finish} />
-        </AlertDialogContent>
-      </AlertDialog>
+        <TeamRosterForm key={selected?._id ?? "nuevo"} team={selected} onDone={finish} />
+      </FormPanel>
     </div>
-  );
+  )
 }
 
-export default MyTeamsPage;
+export default MyTeamsPage

@@ -18,7 +18,6 @@ import { useIsMutating } from "@tanstack/react-query";
 import {
   AlertTriangle,
   Check,
-  CircleHelp,
   Copy,
   Link2Off,
   Loader2,
@@ -54,16 +53,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import ModalDelete from "@/components/modals/ModalDelete";
+import { Hint, TooltipProvider } from "@/components/ui/tooltip";
 import CreateBattleModal from "@/components/modals/CreateBattleModal";
 import UpdateBattleDialog from "@/components/modals/UpdateBattleDialog";
 import { BracketContext, type BracketContextValue } from "./BracketContext";
@@ -87,6 +78,12 @@ import { useBracketHistory } from "./useBracketHistory";
 import type { Team } from "@/app/api/team/team.types";
 
 const nodeTypes = { versus: VersusNode };
+
+/** Al encuadrar deja libre la derecha, donde están el panel de equipos y el minimapa: tapaban la final. */
+const framePadding = (readOnly: boolean, width = 0) =>
+  width < 900
+    ? 0.1
+    : ({ x: "32px", y: "32px", right: readOnly ? "232px" : "272px" } as const);
 const NO_BATTLES: TBattle[] = [];
 const NO_TEAMS: Team[] = [];
 const NODE_W = 288;
@@ -114,7 +111,6 @@ function Canvas({ tournamentId, readOnly = false, className = "" }: Props) {
   const [editing, setEditing] = useState<TBattle | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [generateOpen, setGenerateOpen] = useState(false);
-  const [helpOpen, setHelpOpen] = useState(false);
   const [selectedTeam, setSelectedTeam] = useState<string | null>(null);
 
   const move = useMoveBattles();
@@ -135,10 +131,10 @@ function Canvas({ tournamentId, readOnly = false, className = "" }: Props) {
   const fitSoon = useCallback(
     () =>
       setTimeout(
-        () => rf.fitView({ padding: 0.2, duration: 300, maxZoom: 1 }),
+        () => rf.fitView({ padding: framePadding(readOnly, wrapper.current?.clientWidth), duration: 300, maxZoom: 1 }),
         80,
       ),
-    [rf],
+    [rf, readOnly],
   );
 
   // El servidor es la fuente de verdad: los nodos se rehacen cuando cambian los versus.
@@ -416,57 +412,9 @@ function Canvas({ tournamentId, readOnly = false, className = "" }: Props) {
   return (
     <BracketContext.Provider value={context}>
       <div
-        ref={wrapper}
-        className={`relative h-full min-h-[480px] w-full overflow-hidden rounded-lg border border-admin-border bg-admin-bg ${className}`}
+        className={`flex h-full min-h-[480px] w-full flex-col overflow-hidden rounded-lg border border-admin-border bg-admin-bg ${className}`}
       >
-        <ReactFlow
-          nodes={nodes}
-          edges={edges}
-          nodeTypes={nodeTypes}
-          onNodesChange={onNodesChange}
-          onConnect={onConnect}
-          onEdgesDelete={onEdgesDelete}
-          onBeforeDelete={async ({ edges: toDelete }) => ({
-            nodes: [],
-            edges: toDelete,
-          })}
-          isValidConnection={isValidConnection}
-          onNodeDragStart={onNodeDragStart}
-          onNodeDragStop={onNodeDragStop}
-          onNodeContextMenu={onNodeContextMenu}
-          onPaneClick={() => setMenu(null)}
-          onMoveStart={() => setMenu(null)}
-          colorMode="dark"
-          snapToGrid
-          snapGrid={[20, 20]}
-          minZoom={0.1}
-          maxZoom={1.5}
-          nodesDraggable={!readOnly}
-          nodesConnectable={!readOnly}
-          elementsSelectable={!readOnly}
-          edgesFocusable={!readOnly}
-          zoomOnScroll={!readOnly}
-          preventScrolling={!readOnly}
-          zoomOnDoubleClick={false}
-          deleteKeyCode={readOnly ? null : ["Backspace", "Delete"]}
-        >
-          <Background
-            variant={BackgroundVariant.Dots}
-            gap={20}
-            size={1}
-            color="#2c2c3a"
-          />
-          <Controls showInteractive={false} />
-          <MiniMap
-            pannable
-            zoomable
-            className="!bg-admin-surface"
-            maskColor="rgba(0,0,0,0.5)"
-            nodeColor="#7c3aed"
-          />
-
-          <Panel position="top-left" className="!m-3">
-            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-admin-border bg-admin-surface/95 p-2 shadow-lg backdrop-blur">
+            <div className="sin-barra flex shrink-0 items-center gap-2 overflow-x-auto border-b border-admin-border bg-admin-surface px-3 py-2 md:flex-wrap">
               {!readOnly && (
                 <>
                   <CreateBattleModal compact getPosition={getCenter} />
@@ -474,9 +422,8 @@ function Canvas({ tournamentId, readOnly = false, className = "" }: Props) {
                     type="button"
                     variant="outline"
                     onClick={() => setGenerateOpen(true)}
-                    className="border-admin-border bg-transparent text-admin-text hover:bg-white/5"
                   >
-                    <Wand2 className="mr-2 h-4 w-4" /> Autogenerar
+                    <Wand2 /> Autogenerar
                   </Button>
                   <Button
                     type="button"
@@ -484,50 +431,49 @@ function Canvas({ tournamentId, readOnly = false, className = "" }: Props) {
                     onClick={arrange}
                     disabled={battles.length === 0}
                     title="Ordena los versus por capas según sus conexiones"
-                    className="border-admin-border bg-transparent text-admin-text hover:bg-white/5"
                   >
-                    <Workflow className="mr-2 h-4 w-4" /> Ordenar
+                    <Workflow /> Ordenar
                   </Button>
                   <span className="mx-1 h-6 w-px bg-admin-border" />
-                  <Button
+                  <Hint label="Deshacer" keys="Ctrl Z" side="bottom">
+                    <Button
                     type="button"
                     size="icon"
                     variant="ghost"
                     onClick={history.undo}
                     disabled={!history.canUndo}
                     aria-label="Deshacer (Ctrl+Z)"
-                    title="Deshacer (Ctrl+Z)"
-                    className="text-admin-text hover:bg-white/5"
                   >
                     <Undo2 className="h-4 w-4" />
                   </Button>
-                  <Button
+                  </Hint>
+                  <Hint label="Rehacer" keys="Ctrl Y" side="bottom">
+                    <Button
                     type="button"
                     size="icon"
                     variant="ghost"
                     onClick={history.redo}
                     disabled={!history.canRedo}
                     aria-label="Rehacer (Ctrl+Y)"
-                    title="Rehacer (Ctrl+Y)"
-                    className="text-admin-text hover:bg-white/5"
                   >
                     <Redo2 className="h-4 w-4" />
                   </Button>
+                  </Hint>
                 </>
               )}
-              <Button
+              <Hint label="Encuadrar todo" side="bottom">
+                    <Button
                 type="button"
                 size="icon"
                 variant="ghost"
                 onClick={() =>
-                  rf.fitView({ padding: 0.2, duration: 300, maxZoom: 1 })
+                  rf.fitView({ padding: framePadding(readOnly, wrapper.current?.clientWidth), duration: 300, maxZoom: 1 })
                 }
                 aria-label="Encuadrar todo"
-                title="Encuadrar todo"
-                className="text-admin-text hover:bg-white/5"
               >
                 <Maximize className="h-4 w-4" />
               </Button>
+                  </Hint>
               <BracketShare
                 tournamentId={tournamentId}
                 disabled={battles.length === 0}
@@ -535,12 +481,12 @@ function Canvas({ tournamentId, readOnly = false, className = "" }: Props) {
 
               {battles.length > 0 && (
                 <div
-                  className="flex items-center gap-2 px-1 text-sm text-admin-muted"
+                  className="flex shrink-0 items-center gap-2 px-1 text-sm text-admin-muted"
                   role="status"
                 >
-                  <div className="h-2 w-24 overflow-hidden rounded-full bg-white/10">
+                  <div className="h-1.5 w-24 overflow-hidden rounded-full bg-admin-row">
                     <div
-                      className="h-full bg-green-500 transition-all"
+                      className="h-full bg-admin-success transition-[width] duration-300"
                       style={{
                         width: `${Math.round((decided / battles.length) * 100)}%`,
                       }}
@@ -560,13 +506,14 @@ function Canvas({ tournamentId, readOnly = false, className = "" }: Props) {
                         <Button
                           type="button"
                           variant="ghost"
-                          className="gap-1.5 px-2 text-amber-300 hover:bg-amber-500/10 hover:text-amber-200"
+                          aria-label={`${warnings.length} ${warnings.length === 1 ? "aviso" : "avisos"} en el bracket`}
+                          className="gap-1.5 px-2 text-admin-warning hover:bg-admin-warning/10 hover:text-admin-warning md:px-2"
                         >
                           <AlertTriangle className="h-4 w-4" />{" "}
                           {warnings.length}
                         </Button>
                       </PopoverTrigger>
-                      <PopoverContent className="w-80 border-admin-border bg-admin-surface p-2 text-admin-text">
+                      <PopoverContent className="w-80 p-2">
                         <p className="px-2 py-1 text-xs text-admin-muted">
                           Haz clic para ir al versus
                         </p>
@@ -576,7 +523,7 @@ function Canvas({ tournamentId, readOnly = false, className = "" }: Props) {
                               <button
                                 type="button"
                                 onClick={() => focusBattle(warning.battleId)}
-                                className="w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-admin-accent"
+                                className="w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-admin-row focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-admin-accent"
                               >
                                 {warning.message}
                               </button>
@@ -587,7 +534,7 @@ function Canvas({ tournamentId, readOnly = false, className = "" }: Props) {
                     </Popover>
                   )}
                   <span
-                    className="flex items-center gap-1.5 px-1 text-xs text-admin-muted"
+                    className="flex shrink-0 items-center gap-1.5 px-1 text-xs text-admin-muted"
                     role="status"
                     aria-live="polite"
                   >
@@ -598,26 +545,63 @@ function Canvas({ tournamentId, readOnly = false, className = "" }: Props) {
                       </>
                     ) : (
                       <>
-                        <Check className="h-3.5 w-3.5 text-green-400" />{" "}
+                        <Check className="h-3.5 w-3.5 text-admin-success" />{" "}
                         Guardado
                       </>
                     )}
                   </span>
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="ghost"
-                    onClick={() => setHelpOpen((value) => !value)}
-                    aria-label="Cómo usar el bracket"
-                    aria-expanded={helpOpen}
-                    className="text-admin-text hover:bg-white/5"
-                  >
-                    <CircleHelp className="h-4 w-4" />
-                  </Button>
+                  <BracketHelp />
                 </>
               )}
             </div>
-          </Panel>
+        <div ref={wrapper} className="relative min-h-0 flex-1">
+        <ReactFlow
+          nodes={nodes}
+          edges={edges}
+          nodeTypes={nodeTypes}
+          onNodesChange={onNodesChange}
+          onConnect={onConnect}
+          onEdgesDelete={onEdgesDelete}
+          onBeforeDelete={async ({ edges: toDelete }) => ({
+            nodes: [],
+            edges: toDelete,
+          })}
+          isValidConnection={isValidConnection}
+          onNodeDragStart={onNodeDragStart}
+          onNodeDragStop={onNodeDragStop}
+          onNodeContextMenu={onNodeContextMenu}
+          onPaneClick={() => setMenu(null)}
+          onMoveStart={() => setMenu(null)}
+          colorMode="dark"
+          className="bracket-lienzo"
+          snapToGrid
+          snapGrid={[20, 20]}
+          minZoom={0.1}
+          maxZoom={1.5}
+          nodesDraggable={!readOnly}
+          nodesConnectable={!readOnly}
+          elementsSelectable={!readOnly}
+          edgesFocusable={!readOnly}
+          zoomOnScroll={!readOnly}
+          preventScrolling={!readOnly}
+          zoomOnDoubleClick={false}
+          deleteKeyCode={readOnly ? null : ["Backspace", "Delete"]}
+        >
+          <Background
+            variant={BackgroundVariant.Dots}
+            gap={20}
+            size={1}
+            color="rgb(var(--admin-border))"
+          />
+          <Controls showInteractive={false} fitViewOptions={{ padding: framePadding(readOnly, wrapper.current?.clientWidth), maxZoom: 1 }} />
+          <MiniMap
+            pannable
+            zoomable
+            className="!hidden !bg-admin-surface md:!block"
+            maskColor="rgb(var(--admin-bg) / 0.6)"
+            nodeColor="rgb(var(--admin-border-strong))"
+          />
+
 
           {!readOnly && (
             <Panel position="top-right" className="!m-3">
@@ -630,24 +614,10 @@ function Canvas({ tournamentId, readOnly = false, className = "" }: Props) {
             </Panel>
           )}
 
-          {!readOnly &&
-            (helpOpen ||
-              (!isLoading &&
-                battles.length > 0 &&
-                !localStorage.getItem("bracket-help-seen"))) && (
-              <Panel position="bottom-center" className="!mb-3">
-                <BracketHelp
-                  onClose={() => {
-                    localStorage.setItem("bracket-help-seen", "1");
-                    setHelpOpen(false);
-                  }}
-                />
-              </Panel>
-            )}
 
           {!readOnly && unorganized && (
-            <Panel position="top-center" className="!mt-24">
-              <div className="flex items-center gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+            <Panel position="top-center" className="!mt-4">
+              <div className="flex items-center gap-3 rounded-lg border border-admin-warning/40 bg-admin-raised px-4 py-3 text-sm text-admin-text shadow-lg shadow-black/30">
                 Estos versus aún no tienen posición ni conexiones.
                 <Button
                   type="button"
@@ -659,7 +629,6 @@ function Canvas({ tournamentId, readOnly = false, className = "" }: Props) {
                       .then(() => fitSoon())
                       .catch(() => undefined)
                   }
-                  className="bg-admin-accent text-white hover:bg-admin-accent-hover"
                 >
                   {migrate.isPending
                     ? "Organizando..."
@@ -679,7 +648,7 @@ function Canvas({ tournamentId, readOnly = false, className = "" }: Props) {
 
         {empty && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-4">
-            <div className="pointer-events-auto max-w-sm rounded-lg border border-dashed border-admin-border bg-admin-surface/95 p-6 text-center">
+            <div className="pointer-events-auto max-w-sm rounded-lg border border-admin-border bg-admin-raised p-6 text-center">
               <p className="font-medium text-admin-text">
                 {readOnly
                   ? "El bracket aún no está disponible"
@@ -694,9 +663,9 @@ function Canvas({ tournamentId, readOnly = false, className = "" }: Props) {
                   <Button
                     type="button"
                     onClick={() => setGenerateOpen(true)}
-                    className="mt-4 bg-admin-accent text-white hover:bg-admin-accent-hover"
+                    className="mt-4"
                   >
-                    <Wand2 className="mr-2 h-4 w-4" /> Autogenerar bracket
+                    <Wand2 /> Autogenerar bracket
                   </Button>
                 </>
               )}
@@ -708,7 +677,8 @@ function Canvas({ tournamentId, readOnly = false, className = "" }: Props) {
           <div
             role="menu"
             style={{ left: menu.x, top: menu.y }}
-            className="absolute z-50 w-52 rounded-md border border-admin-border bg-admin-surface p-1 text-sm text-admin-text shadow-xl"
+            onKeyDown={(event) => event.key === "Escape" && setMenu(null)}
+            className="absolute z-50 w-52 rounded-md border border-admin-border bg-admin-raised p-1 text-sm text-admin-text shadow-lg shadow-black/30"
           >
             {[
               {
@@ -732,17 +702,18 @@ function Canvas({ tournamentId, readOnly = false, className = "" }: Props) {
                 run: () => setDeleting(menuBattle._id),
                 danger: true,
               },
-            ].map(({ label, icon: Icon, run, danger }) => (
+            ].map(({ label, icon: Icon, run, danger }, index) => (
               <button
                 key={label}
                 type="button"
                 role="menuitem"
+                autoFocus={index === 0}
                 onClick={() => {
                   setMenu(null);
                   run();
                 }}
-                className={`flex w-full items-center gap-2 rounded px-2 py-1.5 text-left hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-admin-accent ${
-                  danger ? "text-red-400" : ""
+                className={`flex w-full items-center gap-2 rounded px-2 py-1.5 text-left hover:bg-admin-row focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-admin-accent ${
+                  danger ? "text-admin-danger" : ""
                 }`}
               >
                 <Icon className="h-4 w-4" /> {label}
@@ -750,6 +721,7 @@ function Canvas({ tournamentId, readOnly = false, className = "" }: Props) {
             ))}
           </div>
         )}
+        </div>
       </div>
 
       {!readOnly && (
@@ -776,37 +748,18 @@ function Canvas({ tournamentId, readOnly = false, className = "" }: Props) {
             }}
           />
 
-          <AlertDialog
-            open={!!deleting}
-            onOpenChange={(open) => !open && setDeleting(null)}
-          >
-            <AlertDialogContent className="border-admin-border bg-admin-surface">
-              <AlertDialogHeader>
-                <AlertDialogTitle className="text-admin-text">
-                  Eliminar versus
-                </AlertDialogTitle>
-                <AlertDialogDescription className="text-admin-muted">
-                  Se quitarán también sus conexiones y los huecos que alimentaba
-                  quedarán vacíos. Esta acción no se puede deshacer.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel className="border-admin-border bg-transparent text-admin-text hover:bg-white/5">
-                  Cancelar
-                </AlertDialogCancel>
-                <AlertDialogAction
-                  onClick={() => {
-                    const id = deleting;
-                    setDeleting(null);
-                    if (id) remove.mutate(id);
-                  }}
-                  className="bg-red-600 text-white hover:bg-red-700"
-                >
-                  Eliminar
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+          <ModalDelete
+            isOpen={!!deleting}
+            onClose={() => setDeleting(null)}
+            onSuccess={() => {
+              const id = deleting;
+              setDeleting(null);
+              if (id) remove.mutate(id);
+            }}
+            title="¿Eliminar este versus?"
+            description="Se quitan también sus conexiones, y los huecos que alimentaba quedan vacíos. No se puede deshacer."
+            confirmLabel="Eliminar versus"
+          />
         </>
       )}
     </BracketContext.Provider>
@@ -816,7 +769,10 @@ function Canvas({ tournamentId, readOnly = false, className = "" }: Props) {
 function BracketCanvas(props: Props) {
   return (
     <ReactFlowProvider>
-      <Canvas {...props} />
+      {/* También se usa en la página pública del torneo, donde no está el proveedor del panel. */}
+      <TooltipProvider delayDuration={300} skipDelayDuration={200}>
+        <Canvas {...props} />
+      </TooltipProvider>
     </ReactFlowProvider>
   );
 }

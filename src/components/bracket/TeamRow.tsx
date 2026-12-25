@@ -75,7 +75,7 @@ function TeamRow({
           <button
             type="button"
             onClick={onAssign}
-            className="flex w-full items-center gap-2 rounded-md border border-dashed border-admin-accent px-2 py-1.5 text-sm text-admin-accent hover:bg-admin-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-admin-accent"
+            className="flex w-full items-center gap-2 rounded-md border border-dashed border-admin-accent px-2 py-1.5 text-sm text-admin-accent-text hover:bg-admin-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-admin-accent"
           >
             <Plus className="h-4 w-4" /> Poner aquí el equipo elegido
           </button>
@@ -107,13 +107,13 @@ function TeamRow({
         aria-pressed={isWinner}
         aria-label={`${label}: ${team.name}`}
         title={readOnly ? team.name : label}
-        className={`nodrag nopan group flex h-[52px] w-full items-center gap-3 px-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-admin-accent disabled:cursor-default ${
-          isWinner ? "bg-green-500/15" : readOnly ? "" : "hover:bg-white/5"
+        className={`nodrag nopan group flex h-[52px] w-full items-center gap-3 px-3 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-admin-accent disabled:cursor-default ${
+          isWinner ? "bg-admin-success/10" : readOnly ? "" : "hover:bg-admin-row"
         } ${isLoser ? "opacity-45" : ""}`}
       >
         <Avatar className="h-8 w-8 shrink-0 border border-admin-border">
           <AvatarImage src={team.image || undefined} alt="" />
-          <AvatarFallback className="bg-admin-row text-xs text-white">{initials(team.name)}</AvatarFallback>
+          <AvatarFallback className="text-xs">{initials(team.name)}</AvatarFallback>
         </Avatar>
 
         <span
@@ -127,7 +127,7 @@ function TeamRow({
         {locked && <Link2 className="h-3.5 w-3.5 shrink-0 text-admin-muted" aria-label="Llega de otro versus" />}
 
         {isWinner ? (
-          <span className="flex shrink-0 items-center gap-1 rounded-full bg-green-500 px-2 py-0.5 text-xs font-semibold text-white">
+          <span className="flex shrink-0 items-center gap-1 rounded-full bg-admin-success/15 px-2 py-0.5 text-xs font-medium text-admin-success">
             <Crown className="h-3 w-3" /> Ganador
           </span>
         ) : !readOnly ? (

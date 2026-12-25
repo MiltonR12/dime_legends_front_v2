@@ -33,19 +33,18 @@ export function DeskSelect({
     : undefined;
 
   return (
-    <div className={cn("flex flex-col gap-1", className)}>
-      {label ? <span className="text-sm text-admin-muted">{label}</span> : null}
+    <div className={cn("flex flex-col gap-1.5", className)}>
+      {label ? <span className="text-[13px] leading-5 text-admin-muted">{label}</span> : null}
       <Select value={current} onValueChange={onChange}>
-        <SelectTrigger className="border-admin-border bg-admin-input text-admin-text shadow-none">
+        <SelectTrigger aria-label={label}>
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
-        <SelectContent className="border-admin-border bg-admin-surface text-admin-text">
+        <SelectContent>
           <SelectGroup>
             {options.map((option) => (
               <SelectItem
                 key={option.value}
                 value={option.value}
-                className="focus:bg-admin-row focus:text-admin-text"
               >
                 {option.label}
               </SelectItem>

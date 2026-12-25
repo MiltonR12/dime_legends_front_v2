@@ -94,18 +94,18 @@ function BannerGallery({ name = "bannerSlots", disabled = false }: Props) {
     <div className="space-y-3">
       <div>
         <p className="text-sm font-medium text-admin-text">Banner</p>
-        <p className="text-sm text-admin-muted">
+        <p className="text-[13px] leading-5 text-admin-muted">
           La primera imagen es la portada. Puedes subir hasta {MAX_BANNERS}.
         </p>
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {slots.map((slot, index) => (
-          <div key={slot.id} className="overflow-hidden rounded-lg border border-admin-border bg-admin-input">
+          <div key={slot.id} className="overflow-hidden rounded-lg border border-admin-border-strong bg-admin-input">
             <div className="relative aspect-video">
               <SlotImage slot={slot} />
               {index === 0 && (
-                <span className="absolute left-2 top-2 rounded bg-admin-accent px-2 py-0.5 text-xs text-white">
+                <span className="absolute left-2 top-2 rounded bg-admin-bg/85 px-1.5 py-0.5 text-xs font-medium text-admin-text">
                   Portada
                 </span>
               )}
@@ -115,32 +115,30 @@ function BannerGallery({ name = "bannerSlots", disabled = false }: Props) {
                 <Button
                   type="button"
                   variant="ghost"
-                  size="icon"
+                  size="icon-sm"
                   aria-label="Mover a la izquierda"
                   disabled={index === 0}
                   onClick={() => move(index, -1)}
-                  className="h-8 w-8 text-admin-muted hover:bg-admin-surface hover:text-admin-text"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </Button>
                 <Button
                   type="button"
                   variant="ghost"
-                  size="icon"
+                  size="icon-sm"
                   aria-label="Quitar imagen"
                   onClick={() => update(slots.filter((item) => item.id !== slot.id))}
-                  className="h-8 w-8 text-red-300 hover:bg-red-950/40 hover:text-red-200"
+                  className="hover:text-admin-danger"
                 >
                   <X className="h-4 w-4" />
                 </Button>
                 <Button
                   type="button"
                   variant="ghost"
-                  size="icon"
+                  size="icon-sm"
                   aria-label="Mover a la derecha"
                   disabled={index === slots.length - 1}
                   onClick={() => move(index, 1)}
-                  className="h-8 w-8 text-admin-muted hover:bg-admin-surface hover:text-admin-text"
                 >
                   <ChevronRight className="h-4 w-4" />
                 </Button>
@@ -153,7 +151,7 @@ function BannerGallery({ name = "bannerSlots", disabled = false }: Props) {
           <button
             type="button"
             onClick={() => inputRef.current?.click()}
-            className="flex aspect-video flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-admin-border bg-admin-input text-admin-muted hover:border-admin-accent hover:text-admin-text"
+            className="flex aspect-video flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-admin-border-strong bg-admin-input text-admin-muted transition-colors duration-150 hover:border-admin-accent hover:text-admin-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-admin-accent"
           >
             <ImageIcon className="h-5 w-5" />
             <span className="text-sm">Añadir imagen</span>
@@ -170,9 +168,9 @@ function BannerGallery({ name = "bannerSlots", disabled = false }: Props) {
         onChange={(event) => addFiles(event.target.files)}
       />
 
-      {notice && <p className="text-sm text-red-400">{notice}</p>}
+      {notice && <p className="text-[13px] leading-5 text-admin-danger">{notice}</p>}
       {meta.touched && typeof meta.error === "string" && (
-        <p className="text-sm text-red-400">{meta.error}</p>
+        <p className="text-[13px] leading-5 text-admin-danger">{meta.error}</p>
       )}
     </div>
   )

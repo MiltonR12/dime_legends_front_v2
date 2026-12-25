@@ -15,54 +15,60 @@ body {
   @apply bg-aji-500 text-noche-950;
 }
 
+/* Panel: superficies petroleo neutras y tres papeles de color separados.
+   primary = accion principal, accent = seleccion y foco, danger = destructivo.
+   Van como canales RGB para que Tailwind pueda aplicar transparencia (bg-admin-accent/10),
+   y en :root porque dialogos, menus y tooltips se dibujan fuera del panel. */
 :root {
-  --admin-bg: #0c0c14;
-  --admin-sidebar: #0e0e16;
-  --admin-surface: #16161f;
-  --admin-input: #101018;
-  --admin-border: #2c2c3a;
-  --admin-text: #f5f5f7;
-  --admin-muted: #9b9baa;
-  --admin-accent: #7c3aed;
-  --admin-accent-hover: #6d28d9;
-  --admin-row: #3b2f66;
+  --admin-bg: 11 19 22;
+  --admin-sidebar: 14 24 28;
+  --admin-surface: 17 29 34;
+  --admin-raised: 22 36 42;
+  --admin-input: 9 17 20;
+  --admin-row: 27 45 52;
+  --admin-border: 34 52 59;
+  --admin-border-strong: 74 101 110;
+  --admin-text: 232 238 239;
+  --admin-muted: 150 171 176;
+  --admin-primary: 246 241 231;
+  --admin-primary-hover: 222 215 201;
+  --admin-on-primary: 11 19 22;
+  --admin-accent: 72 156 163;
+  --admin-accent-text: 134 203 208;
+  --admin-success: 116 194 146;
+  --admin-warning: 232 182 84;
+  --admin-danger: 242 134 118;
+  --admin-danger-fill: 184 56 46;
 }
 
 .admin-theme {
-  --sidebar-background: 240 18% 7%;
-  --sidebar-foreground: 240 6% 96%;
-  --sidebar-primary: 263 84% 58%;
-  --sidebar-primary-foreground: 0 0% 100%;
-  --sidebar-accent: 240 12% 14%;
-  --sidebar-accent-foreground: 0 0% 100%;
-  --sidebar-border: 240 12% 20%;
-  --sidebar-ring: 263 84% 58%;
-  background-color: var(--admin-bg);
-  color: var(--admin-text);
+  @apply bg-admin-bg text-admin-text;
+  scrollbar-color: rgb(var(--admin-border-strong)) transparent;
 }
 
-@layer base {
-  :root {
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
-  }
+/* Páginas de lectura y formularios: más angostas, pero su título empieza donde empieza el de las tablas (72rem). */
+.pagina-corta {
+  max-width: 56rem;
+  margin-left: max(0px, calc((100% - 72rem) / 2));
+}
 
-  .dark {
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
-  }
+/* La "x" de los buscadores del panel: la del navegador sale azul. */
+.buscador::-webkit-search-cancel-button {
+  appearance: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  cursor: pointer;
+  background: rgb(var(--admin-muted));
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.bracket-lienzo.react-flow {
+  --xy-background-color: rgb(var(--admin-bg));
+  --xy-controls-button-background-color: rgb(var(--admin-raised));
+  --xy-controls-button-background-color-hover: rgb(var(--admin-row));
+  --xy-controls-button-border-color: rgb(var(--admin-border));
+  --xy-minimap-background-color: rgb(var(--admin-surface));
+  --xy-attribution-background-color: transparent;
 }
 
 .fondo_portada {
@@ -285,6 +291,11 @@ body {
   .banderin { animation: none !important; }
   .btn,
   .relleno { transition: none; }
+  /* Dialogos, menus y paneles: aparecen sin desplazarse */
+  [data-state][role="dialog"],
+  [data-state][role="alertdialog"],
+  [data-radix-popper-content-wrapper] > * { animation-duration: 1ms !important; }
+  .admin-theme * { transition-duration: 1ms !important; }
 }
 
 @layer components {

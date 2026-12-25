@@ -7,16 +7,17 @@ import {
 import { toPng } from "html-to-image";
 import { Download, Link as LinkIcon, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Hint } from "@/components/ui/tooltip";
 import { CustomToast } from "@/lib/handleToast";
 
 const MAX_SIDE = 4096;
 const MIN_SIDE = 800;
-const BACKGROUND = "#0b0b14";
+const BACKGROUND = "#0B1316";
 // El CDN de las fotos no permite leerlas desde aquí. Si una imagen falla, se usa este recuadro.
 const IMAGE_FALLBACK =
   "data:image/svg+xml," +
   encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#3b2f66"/></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#16242A"/></svg>',
   );
 
 type Props = {
@@ -101,6 +102,7 @@ function BracketShare({ tournamentId, disabled = false }: Props) {
 
   return (
     <>
+      <Hint label="Descargar imagen">
       <Button
         type="button"
         size="icon"
@@ -108,8 +110,6 @@ function BracketShare({ tournamentId, disabled = false }: Props) {
         disabled={disabled || exporting}
         onClick={download}
         aria-label="Descargar bracket como imagen"
-        title="Descargar imagen"
-        className="text-admin-text hover:bg-white/5"
       >
         {exporting ? (
           <Loader2 className="h-4 w-4 animate-spin" />
@@ -117,17 +117,18 @@ function BracketShare({ tournamentId, disabled = false }: Props) {
           <Download className="h-4 w-4" />
         )}
       </Button>
+      </Hint>
+      <Hint label="Compartir enlace">
       <Button
         type="button"
         size="icon"
         variant="ghost"
         onClick={share}
         aria-label="Compartir enlace del torneo"
-        title="Compartir enlace"
-        className="text-admin-text hover:bg-white/5"
       >
         <LinkIcon className="h-4 w-4" />
       </Button>
+      </Hint>
     </>
   );
 }

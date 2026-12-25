@@ -6,7 +6,8 @@ function AdminBracketPage() {
   if (!id) return null
 
   return (
-    <div className="h-[calc(100vh-6rem)] min-h-[520px] w-full">
+    <div className="h-[calc(100svh-5.5rem)] min-h-[32rem] w-full md:h-[calc(100svh-6.5rem)]">
+      <h1 className="sr-only">Bracket</h1>
       <BracketCanvas tournamentId={id} />
     </div>
   )

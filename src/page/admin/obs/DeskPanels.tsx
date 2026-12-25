@@ -1,8 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { ImagePlus, Plus, X } from "lucide-react";
+import { ChevronsUpDown, ImagePlus, Plus, X } from "lucide-react";
 import type { Team } from "@/app/api/team/team.types";
 import { uploadFile } from "@/app/api/upload/uploadApi";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import {
   isVideoUrl,
@@ -16,9 +22,6 @@ import {
   type Side,
 } from "@/broadcast/types";
 
-const field =
-  "h-10 rounded-md border border-admin-border bg-admin-input px-2 text-sm text-admin-text";
-
 function Mark({ src, label }: { src?: string | null; label: string }) {
   if (src) {
     return (
@@ -26,7 +29,7 @@ function Mark({ src, label }: { src?: string | null; label: string }) {
     );
   }
   return (
-    <span className="grid h-8 w-8 place-items-center rounded-full bg-admin-input text-xs text-admin-muted">
+    <span className="grid h-8 w-8 place-items-center rounded-full bg-admin-row text-xs text-admin-muted">
       {label.slice(0, 1).toUpperCase() || "?"}
     </span>
   );
@@ -41,54 +44,32 @@ export function TeamPicker({
   teamId: string | null;
   onPick: (teamId: string) => void;
 }) {
-  const [open, setOpen] = useState(false);
   const current = teams.find((team) => team._id === teamId);
-  useEffect(() => {
-    if (!open) return;
-    const close = () => setOpen(false);
-    window.addEventListener("pointerdown", close);
-    return () => window.removeEventListener("pointerdown", close);
-  }, [open]);
   return (
-    <div
-      className="relative"
-      onPointerDown={(event) => event.stopPropagation()}
-    >
-      <button
-        type="button"
-        className="flex h-11 min-w-56 items-center gap-2 rounded-md border border-admin-border bg-admin-input px-2 text-left text-sm text-admin-text"
-        onClick={() => setOpen((value) => !value)}
-        aria-expanded={open}
-        aria-label="Equipo inscrito"
-      >
-        <Mark src={current?.image} label={current?.name ?? "E"} />
-        <span className="truncate">{current?.name ?? "Equipo inscrito"}</span>
-      </button>
-      {open && (
-        <ul className="absolute right-0 z-20 mt-1 max-h-72 w-72 overflow-auto rounded-md border border-admin-border bg-admin-surface py-1 shadow-lg">
-          {teams.length === 0 && (
-            <li className="px-3 py-2 text-sm text-admin-muted">
-              No hay equipos aceptados
-            </li>
-          )}
-          {teams.map((team) => (
-            <li key={team._id}>
-              <button
-                type="button"
-                className="flex w-full items-center gap-2 px-2 py-2 text-left text-sm hover:bg-admin-input"
-                onClick={() => {
-                  onPick(team._id);
-                  setOpen(false);
-                }}
-              >
-                <Mark src={team.image} label={team.name} />
-                <span className="truncate">{team.name}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          variant="outline"
+          className="min-w-0 max-w-56 justify-start"
+          aria-label={current ? `Equipo inscrito: ${current.name}` : "Elegir equipo inscrito"}
+        >
+          <span className="truncate">{current?.name ?? "Elegir equipo"}</span>
+          <ChevronsUpDown className="ml-auto text-admin-muted" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="max-h-72 w-72 overflow-y-auto">
+        {teams.length === 0 && (
+          <p className="px-2 py-2 text-sm text-admin-muted">No hay equipos aceptados.</p>
+        )}
+        {teams.map((team) => (
+          <DropdownMenuItem key={team._id} onSelect={() => onPick(team._id)}>
+            <Mark src={team.image} label={team.name} />
+            <span className="truncate">{team.name}</span>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -104,7 +85,7 @@ export function BackgroundField({
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   return (
-    <div className="flex flex-wrap items-center gap-4 rounded-md border border-admin-border bg-admin-surface p-3">
+    <div className="flex flex-wrap items-center gap-4 rounded-lg border border-admin-border bg-admin-surface p-3">
       <div className="grid h-20 w-36 place-items-center overflow-hidden rounded-sm bg-admin-input">
         {url && isVideoUrl(url) ? (
           <video
@@ -123,7 +104,7 @@ export function BackgroundField({
       </div>
       <div className="space-y-2">
         <p className="text-sm text-admin-text">Fondo de Draft y Cierre</p>
-        <p className="text-xs text-admin-muted">
+        <p className="text-[13px] leading-5 text-admin-muted">
           {url
             ? "Imagen o video. Presentación y marcador siguen transparentes."
             : "Sin archivo, Draft y Cierre quedan transparentes."}
@@ -132,16 +113,15 @@ export function BackgroundField({
           <Button
             type="button"
             disabled={busy}
-            className="bg-admin-accent text-white hover:bg-admin-accent-hover"
+            variant="outline"
             onClick={() => inputRef.current?.click()}
           >
-            {busy ? "Subiendo..." : url ? "Cambiar" : "Elegir imagen o video"}
+            {busy ? "Subiendo" : url ? "Cambiar" : "Elegir imagen o video"}
           </Button>
           {url && (
             <Button
               type="button"
               variant="outline"
-              className="border-admin-border"
               onClick={() => onChange("")}
             >
               Quitar
@@ -189,7 +169,7 @@ function NumberBox({
       max={max}
       aria-label={label}
       value={text}
-      className={`${field} tabular-nums`}
+      className="tabular-nums"
       onChange={(event) => setText(event.target.value)}
       onBlur={() => {
         const next = Math.max(0, Math.min(max, Math.floor(Number(text) || 0)));
@@ -218,7 +198,6 @@ function TextBox({
       aria-label={label}
       value={text}
       maxLength={max}
-      className={field}
       onChange={(event) => setText(event.target.value)}
       onBlur={() => {
         if (text !== value) onCommit(text.slice(0, max));
@@ -251,11 +230,10 @@ export function DeskCredits({
     <div className="grid gap-8 lg:grid-cols-2">
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-medium">Patrocinadores</h2>
+          <h2 className="text-sm font-semibold">Patrocinadores</h2>
           <Button
             type="button"
             variant="outline"
-            className="border-admin-border"
             disabled={sponsors.length >= 12}
             onClick={() =>
               putSponsors([
@@ -264,11 +242,11 @@ export function DeskCredits({
               ])
             }
           >
-            <Plus className="mr-1 h-4 w-4" /> Agregar
+            <Plus /> Agregar
           </Button>
         </div>
         {sponsors.length === 0 && (
-          <p className="text-xs text-admin-muted">
+          <p className="text-[13px] leading-5 text-admin-muted">
             Aparecen en presentación, draft y resultado.
           </p>
         )}
@@ -300,7 +278,7 @@ export function DeskCredits({
             />
             <button
               type="button"
-              className="grid h-10 w-10 place-items-center text-admin-muted"
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-md text-admin-muted transition-colors duration-150 hover:bg-admin-row hover:text-admin-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-admin-accent"
               aria-label="Quitar patrocinador"
               onClick={() =>
                 putSponsors(sponsors.filter((item) => item.id !== sponsor.id))
@@ -313,11 +291,10 @@ export function DeskCredits({
       </section>
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-medium">Casters</h2>
+          <h2 className="text-sm font-semibold">Casters</h2>
           <Button
             type="button"
             variant="outline"
-            className="border-admin-border"
             disabled={casters.length >= 6}
             onClick={() =>
               putCasters([
@@ -326,11 +303,11 @@ export function DeskCredits({
               ])
             }
           >
-            <Plus className="mr-1 h-4 w-4" /> Agregar
+            <Plus /> Agregar
           </Button>
         </div>
         {casters.length === 0 && (
-          <p className="text-xs text-admin-muted">
+          <p className="text-[13px] leading-5 text-admin-muted">
             Salen en la presentación, bajo los equipos.
           </p>
         )}
@@ -354,7 +331,7 @@ export function DeskCredits({
             />
             <button
               type="button"
-              className="grid h-10 w-10 place-items-center text-admin-muted"
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-md text-admin-muted transition-colors duration-150 hover:bg-admin-row hover:text-admin-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-admin-accent"
               aria-label="Quitar caster"
               onClick={() =>
                 putCasters(casters.filter((item) => item.id !== caster.id))
@@ -392,7 +369,6 @@ function LogoButton({
       <Button
         type="button"
         variant="outline"
-        className="border-admin-border"
         onClick={() => inputRef.current?.click()}
       >
         {label}
@@ -449,7 +425,7 @@ export function MatchClose({
 
   return (
     <section className="space-y-4">
-      <h2 className="text-sm font-medium">Cierre de la partida</h2>
+      <h2 className="text-sm font-semibold">Cierre de la partida</h2>
       <div className="flex flex-wrap items-end gap-3">
         {(["blue", "red"] as const).map((side) => {
           const team = desk.teams[side];
@@ -458,6 +434,7 @@ export function MatchClose({
             <button
               key={side}
               type="button"
+              aria-pressed={chosen}
               onClick={() =>
                 send({
                   type: "result",
@@ -467,8 +444,8 @@ export function MatchClose({
               }
               className={`flex items-center gap-2 rounded-md border px-3 py-2 text-sm ${
                 chosen
-                  ? "border-admin-accent bg-admin-surface"
-                  : "border-admin-border"
+                  ? "border-admin-accent bg-admin-accent/10"
+                  : "border-admin-border-strong hover:bg-admin-row"
               }`}
             >
               <Mark src={team.logoUrl} label={team.name} />
@@ -478,7 +455,7 @@ export function MatchClose({
         })}
         <button
           type="button"
-          className="h-11 px-2 text-sm text-admin-muted underline"
+          className="h-11 px-2 text-sm text-admin-muted underline underline-offset-4 hover:text-admin-text"
           onClick={() =>
             send({
               type: "result",
@@ -489,7 +466,7 @@ export function MatchClose({
         >
           Sin ganador
         </button>
-        <label className="text-xs text-admin-muted">
+        <label className="text-[13px] leading-5 text-admin-muted">
           Minutos
           <NumberBox
             value={minutes}
@@ -504,7 +481,7 @@ export function MatchClose({
             }
           />
         </label>
-        <label className="text-xs text-admin-muted">
+        <label className="text-[13px] leading-5 text-admin-muted">
           Segundos
           <NumberBox
             value={seconds}
@@ -526,7 +503,7 @@ export function MatchClose({
             <h3 className="text-sm" style={{ color: desk.teams[side].color }}>
               {desk.teams[side].name}
             </h3>
-            <div className="grid grid-cols-[1fr_4rem_4rem_4rem] gap-2 text-xs text-admin-muted">
+            <div className="grid grid-cols-[1fr_4rem_4rem_4rem] gap-2 text-[13px] leading-5 text-admin-muted">
               <span>Jugador</span>
               <span className="text-center">K</span>
               <span className="text-center">D</span>

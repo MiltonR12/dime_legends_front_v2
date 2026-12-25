@@ -101,8 +101,8 @@ export const toNodes = (battles: TBattle[]): VersusNode[] => {
 }
 
 export const EDGE_COLOR: Record<LinkKind, string> = {
-  winner: "#22c55e",
-  loser: "#ef4444",
+  winner: "#74C292",
+  loser: "#F28676",
 }
 
 export const toEdges = (battles: TBattle[]): Edge[] => {
@@ -127,7 +127,7 @@ export const toEdges = (battles: TBattle[]): Edge[] => {
         animated: kind === "winner" && !!battle.winner,
         label: kind === "winner" ? "Gana" : "Pierde",
         labelStyle: { fill: color, fontSize: 11, fontWeight: 600 },
-        labelBgStyle: { fill: "#0c0c14" },
+        labelBgStyle: { fill: "rgb(var(--admin-bg))" },
         style: { stroke: color, strokeWidth: 2, strokeDasharray: kind === "loser" ? "6 4" : undefined },
         markerEnd: { type: MarkerType.ArrowClosed, color },
       })

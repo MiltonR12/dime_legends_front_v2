@@ -21,9 +21,9 @@ import {
 import TeamRow from "./TeamRow";
 
 const STATE_STYLE = {
-  pending: { label: "Por definir", className: "bg-white/5 text-admin-muted" },
-  ready: { label: "Listo", className: "bg-amber-500/15 text-amber-300" },
-  done: { label: "Terminado", className: "bg-green-500/15 text-green-400" },
+  pending: { label: "Por definir", className: "bg-admin-row text-admin-muted" },
+  ready: { label: "Listo", className: "bg-admin-warning/10 text-admin-warning" },
+  done: { label: "Terminado", className: "bg-admin-success/10 text-admin-success" },
 } as const;
 
 const ROW = 52;
@@ -63,11 +63,11 @@ function VersusNode({ data, selected }: NodeProps<VersusNodeType>) {
   return (
     <TooltipProvider delayDuration={300}>
       <div
-        className={`w-72 cursor-default select-none overflow-hidden rounded-lg border bg-admin-surface shadow-lg ${
+        className={`w-72 cursor-default select-none overflow-hidden rounded-lg border bg-admin-surface shadow-md shadow-black/20 ${
           selected
             ? "border-admin-accent ring-2 ring-admin-accent/40"
             : battle.winner
-              ? "border-green-500/40"
+              ? "border-admin-success/40"
               : "border-admin-border"
         }`}
         onDoubleClick={() => !readOnly && editBattle(battle)}
@@ -103,7 +103,7 @@ function VersusNode({ data, selected }: NodeProps<VersusNodeType>) {
           />
         ))}
 
-        <div className="flex h-[29px] items-center justify-between gap-2 border-b border-admin-border bg-black/20 px-3 text-xs text-admin-muted">
+        <div className="flex h-[29px] items-center justify-between gap-2 border-b border-admin-border bg-admin-sidebar px-3 text-xs text-admin-muted">
           <span className="flex items-center gap-1.5">
             <span
               className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${state.className}`}
@@ -114,7 +114,7 @@ function VersusNode({ data, selected }: NodeProps<VersusNodeType>) {
               <Tooltip>
                 <TooltipTrigger asChild>
                   <AlertTriangle
-                    className="h-3.5 w-3.5 text-amber-400"
+                    className="h-3.5 w-3.5 text-admin-warning"
                     aria-label="Hay advertencias"
                   />
                 </TooltipTrigger>
@@ -133,13 +133,12 @@ function VersusNode({ data, selected }: NodeProps<VersusNodeType>) {
               <TooltipTrigger asChild>
                 <span className="flex items-center gap-1.5">
                   <Calendar className="h-3 w-3" />
-                  <span className="capitalize">{day}</span>
-                  <span>·</span>
+                  <span className="first-letter:uppercase">{day}</span>
                   <span>{time}</span>
                 </span>
               </TooltipTrigger>
-              <TooltipContent className="capitalize">
-                {formatDate(when, "large")}
+              <TooltipContent>
+                <span className="inline-block first-letter:uppercase">{formatDate(when, "large")}</span>
               </TooltipContent>
             </Tooltip>
           ) : (

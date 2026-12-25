@@ -1,98 +1,111 @@
-import { ErrorMessage, Field, FieldArray } from "formik"
+import { Field, FieldArray, getIn, useFormikContext } from "formik"
+import { Plus, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Plus, Trash2, Users } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { Input } from "@/components/ui/input"
 
 interface ArrayInputProps {
   name: string
   values: string[]
-  variant?: "default" | "outline" | "dark"
   minPlayers?: number
   maxPlayers?: number
   label: string
+  /** Nombre de un elemento: "Jugador", "Regla". */
+  itemLabel?: string
   addLabel?: string
   disabled?: boolean
-  icon?: React.ReactNode | null
 }
 
+/** Lista de textos: Enter en el último campo añade otro. */
 function ArrayInput({
   name,
   values,
-  variant = "default",
   minPlayers = 1,
   maxPlayers = 10,
   label,
+  itemLabel = "Jugador",
   addLabel = "Añadir jugador",
   disabled = false,
-  icon = <Users className="h-4 w-4 text-purple-400" />
 }: ArrayInputProps) {
+  const { errors, touched, submitCount } = useFormikContext()
+  const canAdd = !disabled && values.length < maxPlayers
+
+  const focusLast = () =>
+    requestAnimationFrame(() => {
+      const fields = document.querySelectorAll<HTMLInputElement>(`[name^="${name}."]`)
+      fields[fields.length - 1]?.focus()
+    })
 
   return (
-
-    <div className="md:col-span-2">
-      <div className="flex items-center gap-2 mb-2">
-        {icon}
-        <label className={cn("font-medium text-white", variant === "dark" && "text-sm text-admin-text")}>
-          {label}
-        </label>
-      </div>
-      <div className="space-y-3">
-        <FieldArray name={name} >
-          {({ remove, push }) => (
-            <div className="space-y-3">
-              {values.map((_, index) => (
-                <div key={index} className="flex items-center gap-2">
-                  <Field
-                    name={`${name}.${index}`}
-                    placeholder={`${label} ${index + 1}`}
-                    disabled={disabled}
-                    className={cn(
-                      "flex-1 bg-transparent outline-none py-2 px-4",
-                      variant === "outline" &&
-                      "bg-purple-900/20 border-purple-700 text-white placeholder:text-purple-400 focus:border-purple-500",
-                      variant === "dark" &&
-                      "h-10 rounded-md border border-admin-border bg-admin-input text-sm text-admin-text placeholder:text-admin-muted focus:border-admin-accent"
+    <fieldset className="min-w-0" disabled={disabled}>
+      <legend className="mb-1.5 flex w-full items-baseline justify-between gap-3 text-sm font-medium leading-5 text-admin-text">
+        {label}
+        <span className="text-xs font-normal tabular-nums text-admin-muted">
+          {values.length} de {maxPlayers}
+        </span>
+      </legend>
+      <FieldArray name={name}>
+        {({ remove, push }) => (
+          <div className="space-y-2">
+            {values.map((_, index) => {
+              const path = `${name}.${index}`
+              const error = getIn(errors, path)
+              const shown = typeof error === "string" && (getIn(touched, path) || submitCount > 0)
+              return (
+                <div key={index}>
+                  <div className="flex items-center gap-1.5">
+                    <Field
+                      as={Input}
+                      name={path}
+                      aria-label={`${itemLabel} ${index + 1}`}
+                      aria-invalid={shown}
+                      placeholder={`${itemLabel} ${index + 1}`}
+                      onKeyDown={(event: React.KeyboardEvent<HTMLInputElement>) => {
+                        if (event.key !== "Enter") return
+                        event.preventDefault()
+                        if (index === values.length - 1 && canAdd && values[index]?.trim()) {
+                          push("")
+                          focusLast()
+                        }
+                      }}
+                    />
+                    {!disabled && values.length > minPlayers && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Quitar ${itemLabel.toLowerCase()} ${index + 1}`}
+                        onClick={() => remove(index)}
+                        className="hover:text-admin-danger"
+                      >
+                        <Trash2 />
+                      </Button>
                     )}
-                  />
-                  {!disabled && values.length > minPlayers && (
-                    <Button
-                      type="button"
-                      variant="destructive"
-                      size="icon"
-                      onClick={() => remove(index)}
-                      className={"flex-shrink-0 h-10 w-10"}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+                  </div>
+                  {shown && (
+                    <p role="alert" className="mt-1 text-[13px] leading-5 text-admin-danger">
+                      {error}
+                    </p>
                   )}
                 </div>
-              ))}
-
-              {!disabled && values.length < maxPlayers && (
-                <Button
-                  type="button"
-                  variant={variant === "dark" ? "outline" : variant === "outline" ? "outline" : "secondary"}
-                  onClick={() => push("")}
-                  className={cn(
-                    "w-full mt-2",
-                    variant === "outline" && "border-purple-700 text-purple-300 hover:bg-purple-900/30 hover:text-white",
-                    variant === "dark" && "border-admin-border bg-transparent text-admin-muted hover:bg-admin-input hover:text-admin-text"
-                  )}
-                >
-                  <Plus className="mr-2 h-4 w-4" /> {addLabel}
-                </Button>
-              )}
-
-              <ErrorMessage name={name}>
-                {(msg) => (
-                  <div className="text-red-500 text-sm mt-1">{msg + " "}</div>
-                )}
-              </ErrorMessage>
-            </div>
-          )}
-        </FieldArray>
-      </div>
-    </div>
+              )
+            })}
+            {canAdd && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  push("")
+                  focusLast()
+                }}
+              >
+                <Plus /> {addLabel}
+              </Button>
+            )}
+          </div>
+        )}
+      </FieldArray>
+    </fieldset>
   )
 }
 

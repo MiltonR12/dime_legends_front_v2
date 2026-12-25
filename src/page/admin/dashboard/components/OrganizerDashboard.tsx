@@ -1,152 +1,209 @@
+import { useMemo, useState, type ReactNode } from "react"
 import { Link } from "react-router-dom"
-import { Calendar, Clock, Plus, Trophy, Users, Zap } from "lucide-react"
-import { useTournamentSummary } from "@/hooks/tournament"
-import { formatDate } from "@/lib/date"
-import type { SummaryTournament, TournamentSummary } from "@/app/api/tournament/tournament.types"
+import { createColumnHelper, getCoreRowModel, useReactTable } from "@tanstack/react-table"
+import { CalendarDays, CircleCheck, Plus, TriangleAlert, Trophy } from "lucide-react"
+import type { SummaryTournament, TournamentPhase, TournamentSummary } from "@/app/api/tournament/tournament.types"
+import DataTable from "@/components/admin/DataTable"
+import EmptyState from "@/components/admin/EmptyState"
+import FilterTabs from "@/components/admin/FilterTabs"
+import Metrics from "@/components/admin/Metrics"
+import PageHeader from "@/components/admin/PageHeader"
+import StatusBadge from "@/components/admin/StatusBadge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import CardTag from "./CardTag"
+import { useTournamentSummary } from "@/hooks/tournament"
+import { CREATE_PATH, tournamentPath } from "@/layout/admin/navigation"
+import { formatDate } from "@/lib/date"
+import { PHASE, PHASES } from "@/lib/status"
 
-const PHASE: Record<SummaryTournament["phase"], string> = {
-  inscription: "Inscripción",
-  running: "En curso",
-  finished: "Finalizado",
+const columnHelper = createColumnHelper<SummaryTournament>()
+const NO_ROWS: SummaryTournament[] = []
+const SIDE_LIMIT = 5
+
+type Filter = "all" | TournamentPhase
+
+const columns = [
+  columnHelper.accessor("name", {
+    header: "Torneo",
+    cell: ({ row: { original } }) => (
+      <div className="min-w-0">
+        <Link
+          to={tournamentPath(original._id)}
+          className="line-clamp-2 break-words font-medium underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-admin-accent"
+        >
+          {original.name}
+        </Link>
+        <span className="block text-xs text-admin-muted">{original.game}</span>
+      </div>
+    ),
+  }),
+  columnHelper.accessor("phase", { header: "Fase", cell: (info) => <StatusBadge status={PHASE[info.getValue()]} /> }),
+  columnHelper.accessor("accepted", {
+    header: "Aceptados",
+    cell: (info) => <span className="tabular-nums">{info.getValue()}</span>,
+  }),
+  columnHelper.accessor("dateStart", {
+    header: "Inicio",
+    cell: (info) => <span className="inline-block whitespace-nowrap text-admin-muted first-letter:uppercase">{formatDate(info.getValue(), "short", "day")}</span>,
+  }),
+]
+
+function SidePanel({ title, count, children }: { title: string; count?: number; children: ReactNode }) {
+  return (
+    <section className="overflow-hidden rounded-lg border border-admin-border bg-admin-surface">
+      <h2 className="flex items-center justify-between border-b border-admin-border px-4 py-3 text-sm font-semibold text-admin-text">
+        {title}
+        {!!count && <span className="font-normal tabular-nums text-admin-warning">{count}</span>}
+      </h2>
+      {children}
+    </section>
+  )
 }
 
-function OrganizerSummary({ summary }: { summary: TournamentSummary }) {
+const rowClass =
+  "flex items-center justify-between gap-3 border-b border-admin-border px-4 py-2.5 transition-colors duration-100 last:border-0 hover:bg-admin-row/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-admin-accent"
+
+function Pending({ pending }: { pending: TournamentSummary["pending"] }) {
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold text-admin-text">Dashboard</h1>
-          <p className="mt-1 text-sm text-admin-muted">Tus torneos</p>
-        </div>
-        <Button asChild className="bg-admin-accent text-white shadow-none hover:bg-admin-accent-hover">
-          <Link to="/admin/torneo/create">
-            <Plus className="mr-2 h-4 w-4" />
-            Crear Torneo
+    <SidePanel title="Por validar" count={pending.length}>
+      {pending.length === 0 ? (
+        <p className="flex items-center gap-2 px-4 py-4 text-sm text-admin-muted">
+          <CircleCheck className="h-4 w-4 text-admin-success" aria-hidden /> Estás al día.
+        </p>
+      ) : (
+        <>
+          {pending.slice(0, SIDE_LIMIT).map((item) => (
+            <Link key={`${item.tournamentId}-${item.teamId}`} to={tournamentPath(item.tournamentId, "equipos")} className={rowClass}>
+              <span className="min-w-0">
+                <span className="block truncate text-sm text-admin-text">{item.team}</span>
+                <span className="block truncate text-xs text-admin-muted">{item.tournament}</span>
+              </span>
+              <span className="shrink-0 text-[13px] text-admin-accent-text">Revisar</span>
+            </Link>
+          ))}
+          {pending.length > SIDE_LIMIT && (
+            <p className="px-4 py-2.5 text-[13px] text-admin-muted">Y {pending.length - SIDE_LIMIT} más.</p>
+          )}
+        </>
+      )}
+    </SidePanel>
+  )
+}
+
+function Upcoming({ items }: { items: SummaryTournament[] }) {
+  const now = Date.now()
+  const next = items.filter((item) => new Date(item.dateStart).getTime() >= now).slice(0, SIDE_LIMIT)
+
+  return (
+    <SidePanel title="Próximas fechas">
+      {next.length === 0 ? (
+        <p className="flex items-center gap-2 px-4 py-4 text-sm text-admin-muted">
+          <CalendarDays className="h-4 w-4" aria-hidden /> No hay fechas por delante.
+        </p>
+      ) : (
+        next.map((item) => (
+          <Link key={item._id} to={tournamentPath(item._id)} className={rowClass}>
+            <span className="min-w-0 truncate text-sm text-admin-text">{item.name}</span>
+            <span className="inline-block shrink-0 text-[13px] text-admin-muted first-letter:uppercase">{formatDate(item.dateStart, "short", "day")}</span>
           </Link>
-        </Button>
-      </div>
-
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
-        <CardTag title="Torneos" value={summary.tournaments} icon={<Trophy className="h-4 w-4 text-admin-muted" />} />
-        <CardTag title="En inscripción" value={summary.inscription} icon={<Users className="h-4 w-4 text-admin-muted" />} />
-        <CardTag title="En curso" value={summary.running} icon={<Zap className="h-4 w-4 text-indigo-400" />} />
-        <CardTag title="Equipos aceptados" value={summary.acceptedTeams} icon={<Users className="h-4 w-4 text-admin-muted" />} />
-      </div>
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <Card className="border-admin-border bg-admin-surface shadow-none lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="text-admin-text">Tus torneos</CardTitle>
-            <CardDescription className="text-admin-muted">
-              {summary.list.length === 0 ? "Todavía no tienes torneos." : "Ordenados por fecha"}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="px-0">
-            {summary.list.length === 0 ? (
-              <p className="px-6 pb-6 text-sm text-admin-muted">
-                <Link to="/admin/torneo/create" className="text-admin-accent hover:underline">
-                  Crea el primero
-                </Link>
-              </p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="text-admin-muted">
-                    <tr className="border-b border-admin-border">
-                      <th className="px-6 py-3 font-medium">Nombre</th>
-                      <th className="px-4 py-3 font-medium">Juego</th>
-                      <th className="px-4 py-3 font-medium">Fase</th>
-                      <th className="px-4 py-3 font-medium">Fecha</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {summary.list.map((item) => (
-                      <tr key={item._id} className="border-b border-admin-border text-admin-text last:border-0">
-                        <td className="px-6 py-3">
-                          <Link to={`/admin/torneo/${item._id}`} className="font-medium hover:text-admin-accent">
-                            {item.name}
-                          </Link>
-                        </td>
-                        <td className="px-4 py-3">{item.game}</td>
-                        <td className="px-4 py-3">{PHASE[item.phase]}</td>
-                        <td className="px-4 py-3 text-admin-muted">{formatDate(item.dateStart, "short")}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <div className="space-y-6">
-          <Card className="border-admin-border bg-admin-surface shadow-none">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-admin-text">
-                <Clock className="h-5 w-5 text-admin-muted" />
-                Por validar
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {summary.pending.length === 0 ? (
-                <p className="text-sm text-admin-muted">No hay inscripciones por validar.</p>
-              ) : (
-                summary.pending.map((item) => (
-                  <Link
-                    key={`${item.tournamentId}-${item.teamId}`}
-                    to={`/admin/torneo/equipos/${item.tournamentId}`}
-                    className="block rounded-lg bg-admin-input p-3 hover:text-admin-accent"
-                  >
-                    <p className="text-sm font-medium text-admin-text">{item.team}</p>
-                    <p className="mt-1 text-xs text-admin-muted">{item.tournament}</p>
-                  </Link>
-                ))
-              )}
-            </CardContent>
-          </Card>
-
-          <Card className="border-admin-border bg-admin-surface shadow-none">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-admin-text">
-                <Calendar className="h-5 w-5 text-admin-muted" />
-                Próximas fechas
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {summary.upcoming.length === 0 ? (
-                <p className="text-sm text-admin-muted">No hay torneos por delante.</p>
-              ) : (
-                summary.upcoming.map((item) => (
-                  <Link
-                    key={item._id}
-                    to={`/admin/torneo/${item._id}`}
-                    className="block rounded-lg bg-admin-input p-3"
-                  >
-                    <p className="truncate text-sm font-medium text-admin-text">{item.name}</p>
-                    <p className="mt-1 text-xs text-admin-muted">
-                      {formatDate(item.dateStart, "short")} · {PHASE[item.phase]}
-                    </p>
-                  </Link>
-                ))
-              )}
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    </div>
+        ))
+      )}
+    </SidePanel>
   )
 }
 
 function OrganizerDashboard() {
-  const { data, isLoading, isError } = useTournamentSummary()
+  const { data, isLoading, isError, refetch } = useTournamentSummary()
+  const [filter, setFilter] = useState<Filter>("all")
+  const list = data?.list ?? NO_ROWS
+  const rows = useMemo(() => (filter === "all" ? list : list.filter((item) => item.phase === filter)), [list, filter])
 
-  if (isLoading) return <p className="text-sm text-admin-muted">Cargando...</p>
-  if (isError || !data) return <p className="text-sm text-admin-muted">No se pudo cargar el resumen.</p>
+  const table = useReactTable({ data: rows, columns, getCoreRowModel: getCoreRowModel(), getRowId: (row) => row._id })
 
-  return <OrganizerSummary summary={data} />
+  if (isError) {
+    return (
+      <EmptyState
+        icon={TriangleAlert}
+        title="No se pudo cargar el resumen"
+        text="Revisa tu conexión y vuelve a intentarlo."
+        action={
+          <Button type="button" variant="outline" size="sm" onClick={() => refetch()}>
+            Reintentar
+          </Button>
+        }
+      />
+    )
+  }
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-5">
+      <PageHeader
+        title="Resumen"
+        description="Cómo van tus torneos y qué falta revisar."
+        actions={
+          // En pantallas grandes ya está fijo en el menú.
+          <Button asChild className="md:hidden">
+            <Link to={CREATE_PATH}>
+              <Plus /> Crear torneo
+            </Link>
+          </Button>
+        }
+      />
+
+      <Metrics
+        loading={isLoading}
+        items={[
+          { label: "En inscripción", value: data?.inscription ?? 0 },
+          { label: "En curso", value: data?.running ?? 0 },
+          { label: "Equipos aceptados", value: data?.acceptedTeams ?? 0 },
+          { label: "Por validar", value: data?.pending.length ?? 0, attention: true },
+        ]}
+      />
+
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <DataTable
+          table={table}
+          label="Tus torneos"
+          loading={isLoading}
+          columnClass={{ accepted: "hidden sm:table-cell", dateStart: "hidden md:table-cell" }}
+          toolbar={
+            <FilterTabs<Filter>
+              label="Filtrar por fase"
+              value={filter}
+              onChange={setFilter}
+              options={[
+                { value: "all", label: "Todos", count: list.length },
+                ...PHASES.map((phase) => ({
+                  value: phase,
+                  label: PHASE[phase].label,
+                  count: list.filter((item) => item.phase === phase).length,
+                })),
+              ]}
+            />
+          }
+          empty={
+            list.length === 0 ? (
+              <EmptyState
+                icon={Trophy}
+                title="Todavía no tienes torneos"
+                text="Crea el primero: solo hace falta el nombre, el juego, la fecha y una imagen."
+                action={
+                  <Button asChild variant="outline" size="sm">
+                    <Link to={CREATE_PATH}>Crear torneo</Link>
+                  </Button>
+                }
+              />
+            ) : (
+              <EmptyState icon={Trophy} title="No hay torneos en esta fase" />
+            )
+          }
+        />
+        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-1">
+          <Pending pending={data?.pending ?? []} />
+          <Upcoming items={data?.upcoming ?? NO_ROWS} />
+        </div>
+      </div>
+    </div>
+  )
 }
 
 export default OrganizerDashboard

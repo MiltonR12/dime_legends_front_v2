@@ -16,7 +16,7 @@ const ToastViewport = React.forwardRef<
   <ToastPrimitives.Viewport
     ref={ref}
     className={cn(
-      "fixed top-0 z-[100] flex max-h-screen w-full flex-col-reverse p-4 sm:bottom-0 sm:right-0 sm:top-auto sm:flex-col md:max-w-[420px]",
+      "fixed inset-x-0 top-0 z-[100] mx-auto flex max-h-screen w-full flex-col-reverse p-4 sm:inset-x-auto sm:bottom-0 sm:right-0 sm:top-auto sm:mx-0 sm:max-w-sm sm:flex-col",
       className
     )}
     {...props}
@@ -25,13 +25,14 @@ const ToastViewport = React.forwardRef<
 ToastViewport.displayName = ToastPrimitives.Viewport.displayName
 
 const toastVariants = cva(
-  "group pointer-events-auto relative flex w-full items-center justify-between space-x-4 overflow-hidden rounded-md border border-noche-200 p-6 pr-8 shadow-lg transition-all data-[swipe=cancel]:translate-x-0 data-[swipe=end]:translate-x-[var(--radix-toast-swipe-end-x)] data-[swipe=move]:translate-x-[var(--radix-toast-swipe-move-x)] data-[swipe=move]:transition-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[swipe=end]:animate-out data-[state=closed]:fade-out-80 data-[state=closed]:slide-out-to-right-full data-[state=open]:slide-in-from-top-full data-[state=open]:sm:slide-in-from-bottom-full dark:border-noche-800",
+  "group pointer-events-auto relative flex w-full items-start gap-3 overflow-hidden rounded-md border border-admin-border-strong bg-admin-raised py-3 pl-4 pr-11 text-admin-text shadow-xl shadow-black/40 transition-all data-[swipe=cancel]:translate-x-0 data-[swipe=end]:translate-x-[var(--radix-toast-swipe-end-x)] data-[swipe=move]:translate-x-[var(--radix-toast-swipe-move-x)] data-[swipe=move]:transition-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[swipe=end]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-top-2 sm:data-[state=open]:slide-in-from-bottom-2",
   {
     variants: {
       variant: {
-        default: "border bg-white text-noche-950 dark:bg-noche-950 dark:text-noche-50",
-        destructive:
-          "destructive group border-red-500 bg-red-500 text-noche-50 dark:border-red-900 dark:bg-red-900 dark:text-noche-50",
+        default: "[--aviso:var(--admin-muted)]",
+        success: "[--aviso:var(--admin-success)]",
+        warning: "[--aviso:var(--admin-warning)]",
+        destructive: "[--aviso:var(--admin-danger)]",
       },
     },
     defaultVariants: {
@@ -62,7 +63,7 @@ const ToastAction = React.forwardRef<
   <ToastPrimitives.Action
     ref={ref}
     className={cn(
-      "inline-flex h-8 shrink-0 items-center justify-center rounded-md border border-noche-200 bg-transparent px-3 text-sm font-medium ring-offset-white transition-colors hover:bg-noche-100 focus:outline-none focus:ring-2 focus:ring-noche-950 focus:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 group-[.destructive]:border-noche-100/40 group-[.destructive]:hover:border-red-500/30 group-[.destructive]:hover:bg-red-500 group-[.destructive]:hover:text-noche-50 group-[.destructive]:focus:ring-red-500 dark:border-noche-800 dark:ring-offset-noche-950 dark:hover:bg-noche-800 dark:focus:ring-noche-300 dark:group-[.destructive]:border-noche-800/40 dark:group-[.destructive]:hover:border-red-900/30 dark:group-[.destructive]:hover:bg-red-900 dark:group-[.destructive]:hover:text-noche-50 dark:group-[.destructive]:focus:ring-red-900",
+      "inline-flex h-8 shrink-0 items-center justify-center rounded-md border border-admin-border-strong px-3 text-sm font-medium transition-colors duration-150 hover:bg-admin-row focus:outline-none focus-visible:ring-2 focus-visible:ring-admin-accent disabled:pointer-events-none disabled:opacity-50",
       className
     )}
     {...props}
@@ -77,10 +78,11 @@ const ToastClose = React.forwardRef<
   <ToastPrimitives.Close
     ref={ref}
     className={cn(
-      "absolute right-2 top-2 rounded-md p-1 text-noche-950/50 opacity-0 transition-opacity hover:text-noche-950 focus:opacity-100 focus:outline-none focus:ring-2 group-hover:opacity-100 group-[.destructive]:text-red-300 group-[.destructive]:hover:text-red-50 group-[.destructive]:focus:ring-red-400 group-[.destructive]:focus:ring-offset-red-600 dark:text-noche-50/50 dark:hover:text-noche-50",
+      "absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-md text-admin-muted transition-colors duration-150 hover:bg-admin-row hover:text-admin-text focus:outline-none focus-visible:ring-2 focus-visible:ring-admin-accent",
       className
     )}
     toast-close=""
+    aria-label="Cerrar aviso"
     {...props}
   >
     <X className="h-4 w-4" />
@@ -94,7 +96,7 @@ const ToastTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <ToastPrimitives.Title
     ref={ref}
-    className={cn("text-sm font-semibold", className)}
+    className={cn("text-sm font-medium leading-5", className)}
     {...props}
   />
 ))
@@ -106,7 +108,7 @@ const ToastDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <ToastPrimitives.Description
     ref={ref}
-    className={cn("text-sm opacity-90", className)}
+    className={cn("text-sm leading-5 text-admin-muted", className)}
     {...props}
   />
 ))

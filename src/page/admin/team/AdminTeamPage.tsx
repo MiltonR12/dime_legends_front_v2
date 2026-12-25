@@ -1,607 +1,306 @@
-import { useDeleteTeam, useTeamsByTournament } from "@/hooks/team";
-import { useParams } from "react-router-dom";
-import {
-  type ColumnFiltersState,
-  createColumnHelper,
-  flexRender,
-  getCoreRowModel,
-  getFilteredRowModel,
-  useReactTable,
-} from "@tanstack/react-table";
-import { Fragment } from "react/jsx-runtime";
-import type { Team } from "@/app/api/team/team.types";
-import { useState } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { CustomToast } from "@/lib/handleToast";
-import ModalDelete from "@/components/modals/ModalDelete";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-} from "@/components/ui/accordion";
-import SelectStatusTeam from "@/components/select/SelectStatusTeam";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import CardTag from "@/page/admin/dashboard/components/CardTag";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  Users,
-  Search,
-  MoreHorizontal,
-  Edit,
-  Trash2,
-  ChevronDown,
-  ChevronRight,
-  Receipt,
-  UserCheck,
-  Clock,
-  Copy,
-  Loader2,
-} from "lucide-react";
-import ModalCreateTeam from "@/components/admin/ModalCreateTeam";
-import ModalEditTeam from "@/components/admin/ModalEditTeam";
-import ModalImportTeams from "@/components/admin/ModalImportTeams";
+import { useMemo, useState } from "react"
+import { Link, useParams } from "react-router-dom"
+import { createColumnHelper, getCoreRowModel, useReactTable } from "@tanstack/react-table"
+import { ChevronRight, Copy, Receipt, UsersRound } from "lucide-react"
+import type { Team } from "@/app/api/team/team.types"
+import DataTable from "@/components/admin/DataTable"
+import EmptyState from "@/components/admin/EmptyState"
+import FilterTabs from "@/components/admin/FilterTabs"
+import Metrics from "@/components/admin/Metrics"
+import ModalCreateTeam from "@/components/admin/ModalCreateTeam"
+import ModalEditTeam from "@/components/admin/ModalEditTeam"
+import ModalImportTeams from "@/components/admin/ModalImportTeams"
+import PageHeader from "@/components/admin/PageHeader"
+import SearchInput from "@/components/admin/SearchInput"
+import MenuTable from "@/components/menu/MenuTable"
+import ModalDelete from "@/components/modals/ModalDelete"
+import SelectStatusTeam from "@/components/select/SelectStatusTeam"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Button } from "@/components/ui/button"
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Hint } from "@/components/ui/tooltip"
+import { useDeleteTeam, useTeamsByTournament } from "@/hooks/team"
+import { useTournament } from "@/hooks/tournament"
+import { tournamentPath } from "@/layout/admin/navigation"
+import { CustomToast } from "@/lib/handleToast"
+import { cn } from "@/lib/utils"
 
-const columnHelper = createColumnHelper<Team>();
-const NO_TEAMS: Team[] = [];
+const columnHelper = createColumnHelper<Team>()
+const NO_TEAMS: Team[] = []
+
+type Filter = "all" | "pending" | "active" | "inactive"
+type Action = { kind: "edit" | "delete" | "voucher"; team: Team }
+
+const shortDate = (value: string) =>
+  new Date(value).toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" })
+
+const copyPhone = (phone: string) =>
+  navigator.clipboard
+    .writeText(phone)
+    .then(() => CustomToast.info("Teléfono copiado"))
+    .catch(() => CustomToast.error("No se pudo copiar el teléfono"))
+
+function TeamDetail({ team }: { team: Team }) {
+  return (
+    <div className="space-y-3 pl-0 sm:pl-10">
+      <p className="text-[13px] text-admin-muted lg:hidden">
+        Capitán: <span className="text-admin-text">{team.captain}</span>
+        {team.phone && (
+          <>
+            {" · "}
+            <button type="button" onClick={() => copyPhone(team.phone)} className="tabular-nums text-admin-text underline-offset-4 hover:underline">
+              {team.phone}
+            </button>
+          </>
+        )}
+      </p>
+      {team.players?.length ? (
+        <ol className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2 lg:grid-cols-3">
+          {team.players.map((player, index) => (
+            <li key={`${player}-${index}`} className="flex gap-2.5">
+              <span className="w-5 shrink-0 text-right tabular-nums text-admin-muted">{index + 1}</span>
+              <span className="min-w-0 break-words">{player}</span>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="text-sm text-admin-muted">No hay jugadores registrados.</p>
+      )}
+    </div>
+  )
+}
 
 function AdminTeamPage() {
-  const { id } = useParams();
-  const {
-    data: teams = NO_TEAMS,
-    isLoading,
-    isError,
-    refetch,
-  } = useTeamsByTournament(id);
-  const { mutateAsync: deleteTeam } = useDeleteTeam();
+  const { id = "" } = useParams()
+  const { data: teams = NO_TEAMS, isLoading, isError, refetch } = useTeamsByTournament(id)
+  const { data: tournament } = useTournament(id)
+  const { mutateAsync: deleteTeam, isPending: deleting } = useDeleteTeam()
+  const [expanded, setExpanded] = useState("")
+  const [action, setAction] = useState<Action | null>(null)
+  const [filter, setFilter] = useState<Filter>("all")
+  const [search, setSearch] = useState("")
 
-  const [isOpenDelete, setIsOpenDelete] = useState(false);
-  const [isOpenEdit, setIsOpenEdit] = useState(false);
-  const [showPlayers, setShowPlayers] = useState("");
-  const [team, setTeam] = useState<Team | null>(null);
-  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
-  const [searchValue, setSearchValue] = useState("");
+  // El servidor solo acepta equipos nuevos mientras el torneo está en inscripción.
+  const closed = !!tournament?.phase && tournament.phase !== "inscription"
+  const count = (status: string) => teams.filter((team) => team.status === status).length
+  const max = tournament?.config?.maxTeams ?? 0
+  const full = !closed && max > 0 && teams.length - count("inactive") >= max
+  const pending = count("pending")
+  const players = teams.reduce((total, team) => total + (team.players?.length || 0), 0)
 
-  const copyPhone = (phone: string) => {
-    navigator.clipboard.writeText(phone).then(() => {
-      CustomToast.info("Teléfono copiado al portapapeles");
-    });
-  };
-
-  const handleSearch = (search: string) => {
-    setSearchValue(search);
-    setColumnFilters((prev) => {
-      const filtered = prev.filter((filter) => filter.id !== "name");
-      if (search) {
-        return [...filtered, { id: "name", value: search }];
-      }
-      return filtered;
-    });
-  };
-
-  const handleFilterStatus = (status: string) => {
-    setColumnFilters((prev) => {
-      const filtered = prev.filter((filter) => filter.id !== "status");
-      if (status === "all") {
-        return filtered;
-      }
-      return [...filtered, { id: "status", value: status }];
-    });
-  };
-
-  const handleDelete = (teamId: string) => {
-    deleteTeam({ id: teamId, tournament: id || "" })
-      .then(() => {
-        setIsOpenDelete(false);
-        CustomToast.success("Equipo eliminado correctamente");
-      })
-      .catch(() => undefined);
-  };
-
-  const handleShowPlayers = (id: string) => {
-    setShowPlayers(id === showPlayers ? "" : id);
-  };
-
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "active":
-        return <span className="text-sm text-admin-accent">Habilitado</span>;
-      case "inactive":
-        return <span className="text-sm text-red-300">Deshabilitado</span>;
-      case "pending":
-        return <span className="text-sm text-admin-muted">Pendiente</span>;
-      default:
-        return <span className="text-sm text-admin-muted">Desconocido</span>;
-    }
-  };
+  const visible = useMemo(() => {
+    const text = search.trim().toLowerCase()
+    return teams.filter(
+      (team) =>
+        (filter === "all" || team.status === filter) &&
+        (!text || [team.name, team.captain, team.phone].some((value) => value?.toLowerCase().includes(text)))
+    )
+  }, [teams, filter, search])
 
   const columns = [
     columnHelper.accessor("name", {
-      id: "name",
-      header: () => (
-        <span className="text-sm font-medium text-admin-muted">Equipo</span>
-      ),
-      cell: (info) => (
-        <div className="flex items-center gap-3">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => handleShowPlayers(info.row.original._id)}
-            className="h-8 w-8 p-0 text-admin-muted hover:bg-admin-input hover:text-admin-text"
-            aria-label="Ver jugadores"
+      header: "Equipo",
+      cell: ({ row: { original: team } }) => {
+        const open = expanded === team._id
+        return (
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-label={`${open ? "Ocultar" : "Ver"} jugadores de ${team.name}`}
+            onClick={() => setExpanded(open ? "" : team._id)}
+            className="-ml-1.5 flex min-w-0 items-center gap-2.5 rounded-md py-1 pl-1 pr-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-admin-accent"
           >
-            {showPlayers === info.row.original._id ? (
-              <ChevronDown className="h-4 w-4" />
-            ) : (
-              <ChevronRight className="h-4 w-4" />
-            )}
-          </Button>
-          <img
-            src={info.row.original.image || "/placeholder.svg"}
-            alt=""
-            className="h-10 w-10 rounded-md border border-admin-border object-cover"
-          />
-          <div>
-            <p className="text-sm font-medium text-admin-text">
-              {info.getValue()}
-            </p>
-            <p className="text-xs text-admin-muted">
-              {info.row.original.players?.length || 0} jugadores
-            </p>
-          </div>
-        </div>
-      ),
-      filterFn: (row, id, value) => {
-        const cellValue = row.getValue(id);
-        if (cellValue == null) return false;
-        return cellValue.toString().toLowerCase().includes(value.toLowerCase());
+            <ChevronRight className={cn("h-4 w-4 shrink-0 text-admin-muted transition-transform duration-150", open && "rotate-90")} />
+            <Avatar className="h-8 w-8 rounded-md">
+              <AvatarImage src={team.image || undefined} alt="" className="object-cover" />
+              <AvatarFallback className="rounded-md">{team.name.slice(0, 2).toUpperCase()}</AvatarFallback>
+            </Avatar>
+            <span className="min-w-0">
+              <span className="line-clamp-2 break-words font-medium leading-5">{team.name}</span>
+              <span className="block text-xs text-admin-muted">
+                {team.players?.length || 0} {team.players?.length === 1 ? "jugador" : "jugadores"}
+              </span>
+            </span>
+          </button>
+        )
       },
     }),
-
-    columnHelper.accessor("captain", {
-      id: "captain",
-      header: () => (
-        <span className="text-sm font-medium text-admin-muted">Capitán</span>
-      ),
-      cell: (info) => (
-        <span className="text-sm text-admin-text">{info.getValue()}</span>
-      ),
-    }),
-
+    columnHelper.accessor("captain", { header: "Capitán" }),
     columnHelper.accessor("phone", {
-      id: "phone",
-      header: () => (
-        <span className="text-sm font-medium text-admin-muted">Contacto</span>
-      ),
-      cell: (info) => (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => copyPhone(info.getValue())}
-          className="font-mono text-sm text-admin-muted hover:bg-admin-input hover:text-admin-text"
-        >
-          <Copy className="h-3 w-3 mr-2" />
-          {info.getValue()}
-        </Button>
-      ),
+      header: "Teléfono",
+      cell: (info) => {
+        const phone = info.getValue()
+        if (!phone) return <span className="text-admin-muted">Sin dato</span>
+        return (
+          <Hint label="Copiar">
+            <Button type="button" variant="ghost" size="sm" onClick={() => copyPhone(phone)} className="-ml-2.5 font-normal tabular-nums text-admin-text">
+              {phone}
+              <Copy className="text-admin-muted" />
+            </Button>
+          </Hint>
+        )
+      },
     }),
-
-    columnHelper.accessor("status", {
-      id: "status",
-      header: () => (
-        <span className="text-sm font-medium text-admin-muted">Estado</span>
-      ),
-      cell: (info) => getStatusBadge(info.getValue()),
-      filterFn: (rows, id, value) => rows.getValue(id) === value,
-    }),
-
     columnHelper.accessor("createdAt", {
-      id: "createdAt",
-      header: () => (
-        <span className="text-sm font-medium text-admin-muted">Registro</span>
-      ),
-      cell: (info) => (
-        <div className="text-sm text-admin-muted">
-          {new Date(info.getValue()).toLocaleDateString("es", {
-            day: "2-digit",
-            month: "short",
-            year: "numeric",
-          })}
-        </div>
+      header: "Registro",
+      cell: (info) => <span className="whitespace-nowrap text-admin-muted">{shortDate(info.getValue())}</span>,
+    }),
+    columnHelper.accessor("status", {
+      header: "Estado",
+      cell: ({ row: { original: team } }) => (
+        <SelectStatusTeam _id={team._id} tournament={id} defaultValue={team.status} teamName={team.name} />
       ),
     }),
-
-    columnHelper.accessor("_id", {
-      id: "_id",
-      header: () => (
-        <span className="text-sm font-medium text-admin-muted">Acciones</span>
-      ),
-      cell: (info) => (
-        <div className="flex items-center gap-2">
-          <SelectStatusTeam
-            _id={info.row.original._id}
-            tournament={id || ""}
-            defaultValue={info.row.original.status}
+    columnHelper.display({
+      id: "actions",
+      header: () => <span className="sr-only">Acciones</span>,
+      cell: ({ row: { original: team } }) => (
+        <div className="flex justify-end">
+          <MenuTable
+            label={team.name}
+            onEdit={() => setAction({ kind: "edit", team })}
+            onDelete={() => setAction({ kind: "delete", team })}
+            options={team.voucher ? [{ text: "Ver comprobante", icon: Receipt, onClick: () => setAction({ kind: "voucher", team }) }] : []}
           />
-
-          {info.row.original.voucher && (
-            <Dialog>
-              <DialogTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-admin-muted hover:bg-admin-input hover:text-admin-text"
-                >
-                  <Receipt className="h-4 w-4" />
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-md border-admin-border bg-admin-surface">
-                <DialogHeader>
-                  <DialogTitle className="flex items-center gap-2 text-admin-text">
-                    <Receipt className="h-5 w-5 text-admin-muted" />
-                    Comprobante de pago
-                  </DialogTitle>
-                  <DialogDescription className="text-admin-muted">
-                    Comprobante del equipo {info.row.original.name}
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="mt-4">
-                  <img
-                    src={info.row.original.voucher || "/placeholder.svg"}
-                    alt="Comprobante"
-                    className="w-full rounded-lg border border-admin-border"
-                  />
-                </div>
-              </DialogContent>
-            </Dialog>
-          )}
-
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-admin-muted hover:bg-admin-input hover:text-admin-text"
-              >
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              className="border-admin-border bg-admin-surface"
-              align="end"
-            >
-              <DropdownMenuLabel className="text-admin-muted">
-                Acciones
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator className="bg-admin-border" />
-              <DropdownMenuItem
-                onClick={() => {
-                  setTeam(info.row.original);
-                  setIsOpenEdit(true);
-                }}
-                className="cursor-pointer text-admin-text focus:bg-admin-row focus:text-admin-text"
-              >
-                <Edit className="h-4 w-4 mr-2" />
-                Editar
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => {
-                  setTeam(info.row.original);
-                  setIsOpenDelete(true);
-                }}
-                className="cursor-pointer text-red-300 focus:bg-red-950/40 focus:text-red-200"
-              >
-                <Trash2 className="h-4 w-4 mr-2" />
-                Eliminar
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
         </div>
       ),
     }),
-  ];
+  ]
 
   const table = useReactTable({
-    data: teams,
+    data: visible,
     columns,
-    state: { columnFilters },
     getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-  });
+    getRowId: (team) => team._id,
+  })
 
-  if (!id) return null;
-
-  // Estadísticas
-  const totalTeams = teams.length;
-  const activeTeams = teams.filter((team) => team.status === "active").length;
-  const pendingTeams = teams.filter((team) => team.status === "pending").length;
-  const totalPlayers = teams.reduce(
-    (acc, team) => acc + (team.players?.length || 0),
-    0,
-  );
+  const remove = (team: Team) =>
+    deleteTeam({ id: team._id, tournament: id })
+      .then(() => {
+        setAction(null)
+        CustomToast.success(`${team.name} ya no está en el torneo`)
+      })
+      .catch(() => undefined)
 
   return (
-    <div className="space-y-6">
-      {/* Modales */}
-      {team && (
-        <ModalEditTeam
-          data={team}
-          isOpen={isOpenEdit}
-          setIsOpen={setIsOpenEdit}
-        />
-      )}
-      {team && (
-        <ModalDelete
-          isOpen={isOpenDelete}
-          onClose={() => setIsOpenDelete(false)}
-          onSuccess={() => handleDelete(team._id)}
-        />
-      )}
+    <div className="mx-auto max-w-6xl space-y-5">
+      <PageHeader
+        title="Equipos"
+        description={
+          closed || full ? (
+            <>
+              {closed
+                ? "Las inscripciones están cerradas. Para añadir equipos, cambia la fase en "
+                : `El torneo está lleno (${max} de ${max}). Para añadir equipos, sube el máximo en `}
+              <Link to={tournamentPath(id)} className="text-admin-accent-text underline-offset-4 hover:underline">
+                Información
+              </Link>
+              .
+            </>
+          ) : (
+            "Revisa las inscripciones y decide quién juega."
+          )
+        }
+        actions={
+          <>
+            <ModalImportTeams id={id} disabled={closed || full} />
+            <ModalCreateTeam id={id} disabled={closed || full} />
+          </>
+        }
+      />
 
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-admin-text">Equipos</h1>
-          <p className="mt-1 text-sm text-admin-muted">
-            Inscripciones de este torneo
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <ModalImportTeams id={id} />
-          <ModalCreateTeam id={id} />
-        </div>
-      </div>
+      <Metrics
+        loading={isLoading}
+        error={isError}
+        items={[
+          { label: "Equipos", value: teams.length },
+          { label: "Aceptados", value: count("active") },
+          { label: "Por validar", value: pending, attention: true },
+          { label: "Jugadores", value: players },
+        ]}
+      />
 
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
-        <CardTag
-          title="Total equipos"
-          value={totalTeams}
-          icon={<Users className="h-4 w-4 text-admin-muted" />}
-        />
-        <CardTag
-          title="Habilitados"
-          value={activeTeams}
-          icon={<UserCheck className="h-4 w-4 text-admin-muted" />}
-        />
-        <CardTag
-          title="Pendientes"
-          value={pendingTeams}
-          icon={<Clock className="h-4 w-4 text-admin-muted" />}
-        />
-        <CardTag
-          title="Jugadores"
-          value={totalPlayers}
-          icon={<Users className="h-4 w-4 text-admin-muted" />}
-        />
-      </div>
-
-      <Card className="border-admin-border bg-admin-surface shadow-none">
-        <CardHeader>
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <CardTitle className="text-admin-text">Listado</CardTitle>
-              <CardDescription className="text-admin-muted">
-                Equipos inscritos en el torneo
-              </CardDescription>
+      <DataTable
+        table={table}
+        label="Equipos del torneo"
+        loading={isLoading}
+        error={isError}
+        onRetry={() => refetch()}
+        columnClass={{ captain: "hidden lg:table-cell", phone: "hidden lg:table-cell", createdAt: "hidden xl:table-cell" }}
+        renderDetail={({ original }) => (original._id === expanded ? <TeamDetail team={original} /> : null)}
+        toolbar={
+          <>
+            <SearchInput value={search} onChange={setSearch} placeholder="Buscar equipo, capitán o teléfono" />
+            <div className="min-w-0 sm:ml-auto">
+              <FilterTabs<Filter>
+                label="Filtrar por estado"
+                value={filter}
+                onChange={setFilter}
+                options={[
+                  { value: "all", label: "Todos", count: teams.length },
+                  { value: "pending", label: "Pendientes", count: pending },
+                  { value: "active", label: "Aceptados", count: count("active") },
+                  { value: "inactive", label: "Rechazados", count: count("inactive") },
+                ]}
+              />
             </div>
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-admin-muted" />
-                <Input
-                  type="search"
-                  placeholder="Buscar equipos..."
-                  value={searchValue}
-                  onChange={(e) => handleSearch(e.target.value)}
-                  className="h-10 w-full border-admin-border bg-admin-input pl-10 text-sm text-admin-text shadow-none placeholder:text-admin-muted focus-visible:ring-admin-accent sm:w-64"
-                />
-              </div>
-              <Select onValueChange={handleFilterStatus}>
-                <SelectTrigger className="h-10 w-full border-admin-border bg-admin-input text-admin-text shadow-none sm:w-44">
-                  <SelectValue placeholder="Estado" />
-                </SelectTrigger>
-                <SelectContent className="border-admin-border bg-admin-surface text-admin-text">
-                  <SelectItem
-                    value="all"
-                    className="focus:bg-admin-row focus:text-admin-text"
-                  >
-                    Todos
-                  </SelectItem>
-                  <SelectItem
-                    value="active"
-                    className="focus:bg-admin-row focus:text-admin-text"
-                  >
-                    Habilitados
-                  </SelectItem>
-                  <SelectItem
-                    value="inactive"
-                    className="focus:bg-admin-row focus:text-admin-text"
-                  >
-                    Deshabilitados
-                  </SelectItem>
-                  <SelectItem
-                    value="pending"
-                    className="focus:bg-admin-row focus:text-admin-text"
-                  >
-                    Pendientes
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent className="px-0">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="text-admin-muted">
-                {table.getHeaderGroups().map((headerGroup) => (
-                  <tr
-                    key={headerGroup.id}
-                    className="border-b border-admin-border"
-                  >
-                    {headerGroup.headers.map((header) => (
-                      <th key={header.id} className="px-4 py-3 font-medium">
-                        {header.isPlaceholder
-                          ? null
-                          : flexRender(
-                              header.column.columnDef.header,
-                              header.getContext(),
-                            )}
-                      </th>
-                    ))}
-                  </tr>
-                ))}
-              </thead>
-              <tbody>
-                {isLoading ? (
-                  <tr>
-                    <td
-                      colSpan={columns.length}
-                      className="px-4 py-12 text-center"
-                    >
-                      <div className="flex flex-col items-center gap-3 text-admin-muted">
-                        <Loader2 className="h-6 w-6 animate-spin" />
-                        <p className="text-sm">Cargando equipos…</p>
-                      </div>
-                    </td>
-                  </tr>
-                ) : isError ? (
-                  <tr>
-                    <td
-                      colSpan={columns.length}
-                      className="px-4 py-12 text-center"
-                    >
-                      <div className="flex flex-col items-center gap-3">
-                        <p className="text-sm text-red-300">
-                          No se pudieron cargar los equipos
-                        </p>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => refetch()}
-                          className="border-admin-border bg-transparent text-admin-text hover:bg-admin-input"
-                        >
-                          Reintentar
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ) : table.getRowModel().rows.length ? (
-                  table.getRowModel().rows.map((row) => (
-                    <Fragment key={row.id}>
-                      <tr className="border-b border-admin-border text-admin-text hover:bg-admin-input">
-                        {row.getVisibleCells().map((cell) => (
-                          <td key={cell.id} className="px-4 py-3">
-                            {flexRender(
-                              cell.column.columnDef.cell,
-                              cell.getContext(),
-                            )}
-                          </td>
-                        ))}
-                      </tr>
+          </>
+        }
+        empty={
+          teams.length === 0 ? (
+            <EmptyState icon={UsersRound} title="Todavía no hay equipos" text="Aparecen aquí cuando se inscriben. También puedes crearlos o importarlos desde un Excel." />
+          ) : (
+            <EmptyState
+              icon={UsersRound}
+              title="Ningún equipo coincide"
+              text="Prueba con otro nombre o quita el filtro."
+              action={
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setSearch("")
+                    setFilter("all")
+                  }}
+                >
+                  Ver todos
+                </Button>
+              }
+            />
+          )
+        }
+      />
 
-                      <tr className="border-b border-admin-border">
-                        <td className="p-0" colSpan={columns.length}>
-                          <Accordion
-                            type="single"
-                            collapsible
-                            value={showPlayers}
-                          >
-                            <AccordionItem
-                              className="border-none"
-                              value={row.original._id}
-                            >
-                              <AccordionContent className="px-4 pb-4">
-                                <div className="rounded-lg border border-admin-border bg-admin-input p-4">
-                                  <h4 className="mb-3 text-sm font-medium text-admin-text">
-                                    Jugadores (
-                                    {row.original.players?.length || 0})
-                                  </h4>
-                                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                                    {row.original.players?.length ? (
-                                      row.original.players.map(
-                                        (player, index) => (
-                                          <div
-                                            key={`${player}-${index}`}
-                                            className="flex items-center gap-2 rounded-md border border-admin-border bg-admin-bg px-3 py-2"
-                                          >
-                                            <span className="text-xs text-admin-muted">
-                                              {index + 1}
-                                            </span>
-                                            <span className="text-sm text-admin-text">
-                                              {player}
-                                            </span>
-                                          </div>
-                                        ),
-                                      )
-                                    ) : (
-                                      <p className="text-sm text-admin-muted">
-                                        No hay jugadores registrados
-                                      </p>
-                                    )}
-                                  </div>
-                                </div>
-                              </AccordionContent>
-                            </AccordionItem>
-                          </Accordion>
-                        </td>
-                      </tr>
-                    </Fragment>
-                  ))
-                ) : (
-                  <tr>
-                    <td
-                      colSpan={columns.length}
-                      className="px-4 py-12 text-center"
-                    >
-                      <div className="flex flex-col items-center gap-3">
-                        <Users className="h-8 w-8 text-admin-muted" />
-                        <div>
-                          <h3 className="text-sm font-medium text-admin-text">
-                            No hay equipos
-                          </h3>
-                          <p className="text-sm text-admin-muted">
-                            Aparecen aquí cuando se inscriben al torneo
-                          </p>
-                        </div>
-                      </div>
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </CardContent>
-      </Card>
+      {action?.kind === "edit" && (
+        <ModalEditTeam data={action.team} isOpen setIsOpen={(open) => !open && setAction(null)} />
+      )}
+      <ModalDelete
+        isOpen={action?.kind === "delete"}
+        onClose={() => setAction(null)}
+        onSuccess={() => action && remove(action.team)}
+        pending={deleting}
+        title={`¿Eliminar a ${action?.team.name ?? "este equipo"}?`}
+        description="Se borra su inscripción en este torneo y no se puede deshacer. Si ya tenía versus, revísalos después. Para dejarlo fuera sin borrarlo, cambia su estado a Rechazado."
+        confirmLabel="Eliminar equipo"
+      />
+      <Dialog open={action?.kind === "voucher"} onOpenChange={(open) => !open && setAction(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Comprobante de pago</DialogTitle>
+            <DialogDescription>{action?.team.name}</DialogDescription>
+          </DialogHeader>
+          <DialogBody>
+            {action?.team.voucher && (
+              <a href={action.team.voucher} target="_blank" rel="noreferrer" title="Abrir en grande">
+                <img src={action.team.voucher} alt={`Comprobante de ${action.team.name}`} className="w-full rounded-md" />
+              </a>
+            )}
+          </DialogBody>
+        </DialogContent>
+      </Dialog>
     </div>
-  );
+  )
 }
 
-export default AdminTeamPage;
+export default AdminTeamPage

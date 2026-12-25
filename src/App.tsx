@@ -1,13 +1,11 @@
-import { Routes, Route } from 'react-router-dom'
+import { lazy, Suspense } from 'react'
+import { Navigate, Routes, Route } from 'react-router-dom'
 import HomePage from './page/HomePage'
 import AuthLayout from './layout/AuthLayout'
 import LoginPage from './page/auth/LoginPage'
 import RegisterPage from './page/auth/RegisterPage'
 import ProtectLayout from './layout/ProtectLayout'
 import { useCurrentUser, useSessionExpired } from './hooks/auth'
-import AdminLayout from './layout/AdminLayout'
-import CreateTorneoPage from './page/admin/CreateTorneoPage'
-import TorneoAdminPage from './page/admin/TorneoAdminPage'
 import TorneoListPage from './page/TorneoListPage'
 import TorneoPage from './page/TorneoPage'
 import CreateTeamPage from './page/team/CreateTeamPage'
@@ -16,20 +14,25 @@ import AboutPage from './page/public/about/AboutPage'
 import ScrollToTop from './components/ScrollToTop'
 import NotFoundPage from './page/public/not-found/NotFoundPage'
 import PublicLayout from './layout/PublicLayout'
-import ProfilePage from './page/public/profile/ProfilePage'
-import AdminTeamPage from './page/admin/team/AdminTeamPage'
-import AdminBattlePage from './page/admin/battle/AdminBattlePage'
-import AdminBracketPage from './page/admin/bracket/AdminBracketPage'
-import DashboardPage from './page/admin/dashboard/DashboardPage'
-import AdminUsersPage from './page/admin/users/AdminUsersPage'
-import MyTeamsPage from './page/admin/teams/MyTeamsPage'
-import OrganizerPage from './page/admin/organizer/OrganizerPage'
 import TeamPublicPage from './page/public/team/TeamPublicPage'
 import OrganizerPublicPage from './page/public/organizer/OrganizerPublicPage'
-import AdminObsPage from './page/admin/obs/AdminObsPage'
-import ObsOverlayPage from './page/obs/ObsOverlayPage'
 import { useRouteTitle } from './lib/pageTitle'
 import InvitePage from './page/invite/InvitePage'
+
+// El panel y la transmisión se descargan solo al entrar: quien visita la web no los necesita.
+const AdminLayout = lazy(() => import('./layout/AdminLayout'))
+const DashboardPage = lazy(() => import('./page/admin/dashboard/DashboardPage'))
+const AdminUsersPage = lazy(() => import('./page/admin/users/AdminUsersPage'))
+const MyTeamsPage = lazy(() => import('./page/admin/teams/MyTeamsPage'))
+const OrganizerPage = lazy(() => import('./page/admin/organizer/OrganizerPage'))
+const ProfilePage = lazy(() => import('./page/admin/profile/ProfilePage'))
+const CreateTorneoPage = lazy(() => import('./page/admin/CreateTorneoPage'))
+const TorneoAdminPage = lazy(() => import('./page/admin/TorneoAdminPage'))
+const AdminTeamPage = lazy(() => import('./page/admin/team/AdminTeamPage'))
+const AdminBattlePage = lazy(() => import('./page/admin/battle/AdminBattlePage'))
+const AdminBracketPage = lazy(() => import('./page/admin/bracket/AdminBracketPage'))
+const AdminObsPage = lazy(() => import('./page/admin/obs/AdminObsPage'))
+const ObsOverlayPage = lazy(() => import('./page/obs/ObsOverlayPage'))
 
 function App() {
 
@@ -52,19 +55,20 @@ function App() {
           <Route path="equipo/:id" element={<TeamPublicPage />} />
           <Route path="organizador/:id" element={<OrganizerPublicPage />} />
         </Route>
-        <Route path="obs/:id/:screen" element={<ObsOverlayPage />} />
+        <Route path="obs/:id/:screen" element={<Suspense fallback={null}><ObsOverlayPage /></Suspense>} />
         <Route element={<AuthLayout />}>
           <Route path="login" element={<LoginPage />} />
           <Route path="register" element={<RegisterPage />} />
         </Route>
         <Route path='torneo/team/create/:id' element={<CreateTeamPage />} />
         <Route element={<ProtectLayout />}>
-          <Route path="perfil" element={<ProfilePage />} />
-          <Route path="admin" element={<AdminLayout />}>
+          <Route path="perfil" element={<Navigate to="/admin/perfil" replace />} />
+          <Route path="admin" element={<Suspense fallback={<div className="min-h-svh bg-admin-bg" />}><AdminLayout /></Suspense>}>
             <Route index element={<DashboardPage />} />
             <Route path="usuarios" element={<AdminUsersPage />} />
             <Route path="equipos" element={<MyTeamsPage />} />
             <Route path="organizador" element={<OrganizerPage />} />
+            <Route path="perfil" element={<ProfilePage />} />
             <Route path="torneo/create" element={<CreateTorneoPage />} />
             <Route path="torneo/:id" element={<TorneoAdminPage />} />
             <Route path='torneo/equipos/:id' element={<AdminTeamPage />} />

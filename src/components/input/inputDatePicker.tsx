@@ -1,6 +1,7 @@
-import { ErrorMessage, useField } from "formik"
+import { useField } from "formik"
+import { es } from "date-fns/locale"
 import { DateTimePicker } from "../ui/DateTimePicker"
-import { es } from 'date-fns/locale';
+import FieldShell from "./FieldShell"
 
 type Props = {
   label: string
@@ -10,31 +11,21 @@ type Props = {
 }
 
 function InputDatePicker({ label, name, required, className }: Props) {
-
-  const [, meta, helpers] = useField<Date | undefined>(name)
-  const { value } = meta
-  const { setValue } = helpers
+  const [{ value }, , { setValue }] = useField<Date | undefined>(name)
 
   return (
-    <div className='flex flex-col gap-2' >
-      <label className="text-sm font-medium text-admin-text">
-        {label} {required && <span className='text-red-500' >*</span>}
-      </label>
-
+    <FieldShell name={name} label={label} required={required}>
       <DateTimePicker
         locale={es}
         hourCycle={24}
+        granularity="minute"
+        displayFormat={{ hour24: "PP, HH:mm" }}
+        placeholder="Elige fecha y hora"
         value={value}
         onChange={setValue}
         className={className}
       />
-
-      <div className='h-5' >
-        <ErrorMessage name={name} >
-          {msg => <span className='text-red-500' >{msg}</span>}
-        </ErrorMessage>
-      </div>
-    </div>
+    </FieldShell>
   )
 }
 

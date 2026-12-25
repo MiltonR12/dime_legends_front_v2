@@ -2,8 +2,10 @@ import CreateTorneoForm from "@/components/form/CreateTorneoForm"
 
 function CreateTorneoPage() {
   return (
-    <div className="mx-auto w-full max-w-[640px] pb-12">
-      <CreateTorneoForm />
+    <div className="pagina-corta">
+      <div className="max-w-2xl">
+        <CreateTorneoForm />
+      </div>
     </div>
   )
 }

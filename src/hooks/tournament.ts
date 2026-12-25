@@ -10,6 +10,7 @@ import {
   updateTournamentApi,
 } from "@/app/api/tournament/tournamentApi"
 import type { PTournament, PUpdateTournament } from "@/app/api/tournament/tournament"
+import type { TournamentOne } from "@/app/api/tournament/tournament.types"
 import { queryKeys } from "./queryKeys"
 
 export function useTournament(id?: string) {
@@ -60,7 +61,12 @@ export function useUpdateTournament() {
   return useMutation({
     mutationFn: (data: PUpdateTournament) => updateTournamentApi(data),
     onSuccess: (tournament, variables) => {
-      if (tournament) qc.setQueryData(queryKeys.tournaments.detail(variables._id), tournament)
+      // La respuesta trae al organizador solo como id: se conserva el que ya estaba completo.
+      qc.setQueryData<TournamentOne>(queryKeys.tournaments.detail(variables._id), (old) =>
+        old && tournament
+          ? { ...tournament, organizer: old.organizer, coorganizers: old.coorganizers }
+          : tournament ?? old,
+      )
       qc.invalidateQueries({ queryKey: queryKeys.tournaments.list })
       qc.invalidateQueries({ queryKey: queryKeys.tournaments.mine })
       qc.invalidateQueries({ queryKey: queryKeys.tournaments.summary })

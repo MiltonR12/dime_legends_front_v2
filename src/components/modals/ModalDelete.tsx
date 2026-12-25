@@ -1,6 +1,7 @@
+import { useRef, type ReactNode } from "react"
+import { Loader2 } from "lucide-react"
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -8,34 +9,48 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { Button } from "@/components/ui/button"
 
 type Props = {
   title?: string
-  description?: string
+  description?: ReactNode
+  /** Verbo de la acción: "Eliminar equipo", no "Aceptar". */
+  confirmLabel?: string
+  cancelLabel?: string
+  pending?: boolean
   onSuccess: () => void
   isOpen: boolean
   onClose: () => void
 }
 
-function ModalDelete({ onSuccess, isOpen, onClose, title, description }: Props) {
+/** Confirmación de algo que no se puede deshacer. El foco empieza en Cancelar y Escape también cancela. */
+function ModalDelete({
+  onSuccess,
+  isOpen,
+  onClose,
+  title = "¿Eliminar este equipo?",
+  description = "Esta acción no se puede deshacer.",
+  confirmLabel = "Eliminar",
+  cancelLabel = "Cancelar",
+  pending = false,
+}: Props) {
+  // Mientras se cierra conserva el texto con el que se abrió: quien lo usa ya olvidó de qué elemento era.
+  const shown = useRef({ title, description, confirmLabel, cancelLabel })
+  if (isOpen) shown.current = { title, description, confirmLabel, cancelLabel }
+
   return (
-    <AlertDialog open={isOpen} >
-      <AlertDialogContent className="max-w-md border-admin-border bg-admin-surface" >
+    <AlertDialog open={isOpen} onOpenChange={(open) => !open && !pending && onClose()}>
+      <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle className="text-admin-text" >
-            {title || "¿Eliminar este equipo?"}
-          </AlertDialogTitle>
-          <AlertDialogDescription className="text-admin-muted" >
-            {description || "Esta acción no se puede deshacer."}
-          </AlertDialogDescription>
+          <AlertDialogTitle className="break-words">{shown.current.title}</AlertDialogTitle>
+          <AlertDialogDescription>{shown.current.description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel className="border-admin-border bg-transparent text-admin-text hover:bg-admin-input" onClick={onClose} >
-            Cancelar
-          </AlertDialogCancel>
-          <AlertDialogAction className="bg-red-700 text-white hover:bg-red-600" onClick={onSuccess} >
-            Eliminar
-          </AlertDialogAction>
+          <AlertDialogCancel disabled={pending}>{shown.current.cancelLabel}</AlertDialogCancel>
+          <Button type="button" variant="destructive" disabled={pending} onClick={onSuccess}>
+            {pending && <Loader2 className="animate-spin" />}
+            {shown.current.confirmLabel}
+          </Button>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

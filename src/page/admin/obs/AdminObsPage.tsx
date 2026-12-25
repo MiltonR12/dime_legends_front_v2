@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
-import { Loader2, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useTeamsByTournament } from "@/hooks/team";
 import { useBattles } from "@/hooks/battle";
 import type { Team } from "@/app/api/team/team.types";
 import type { TBattle } from "@/app/api/battle/battle.types";
 import { useTournament } from "@/hooks/tournament";
+import PageHeader from "@/components/admin/PageHeader";
+import PageLoading from "@/components/admin/PageLoading";
+import ModalDelete from "@/components/modals/ModalDelete";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -14,6 +17,7 @@ import {
   openDeskApi,
   updateDeskApi,
 } from "@/app/api/broadcast/broadcastApi";
+import { CustomToast } from "@/lib/handleToast";
 import { deskSocket } from "@/broadcast/socket";
 import {
   clockMs,
@@ -38,6 +42,13 @@ import ObsConnect from "./ObsConnect";
 
 const NO_TEAMS: Team[] = [];
 
+const SCREEN_LABEL = {
+  presentacion: "Presentación",
+  draft: "Draft",
+  marcador: "Marcador",
+  resultado: "Resultado",
+} as const;
+
 function SeriesClock({
   clock,
   onAction,
@@ -60,7 +71,6 @@ function SeriesClock({
       <Button
         type="button"
         variant="outline"
-        className="border-admin-border text-admin-text hover:bg-admin-surface"
         disabled={clock.running}
         onClick={() => onAction("start")}
       >
@@ -69,7 +79,6 @@ function SeriesClock({
       <Button
         type="button"
         variant="outline"
-        className="border-admin-border text-admin-text hover:bg-admin-surface"
         disabled={!clock.running}
         onClick={() => onAction("pause")}
       >
@@ -78,12 +87,36 @@ function SeriesClock({
       <Button
         type="button"
         variant="outline"
-        className="border-admin-border text-admin-text hover:bg-admin-surface"
         onClick={() => onAction("reset")}
       >
         Reiniciar
       </Button>
     </div>
+  );
+}
+
+type Pair = { blue: number; red: number };
+
+/** Un número por lado, con el lado escrito: el color solo no basta. */
+function SidePair({ legend, value, onChange }: { legend: string; value: Pair; onChange: (next: Pair) => void }) {
+  return (
+    <fieldset className="space-y-1.5">
+      <legend className="text-[13px] leading-5 text-admin-muted">{legend}</legend>
+      <div className="flex gap-3">
+        {(["blue", "red"] as const).map((side) => (
+          <label key={side} className="flex items-center gap-2 text-sm text-admin-text">
+            {side === "blue" ? "Azul" : "Rojo"}
+            <Input
+              type="number"
+              min={0}
+              value={value[side]}
+              onChange={(event) => onChange({ blue: value.blue, red: value.red, [side]: Number(event.target.value) })}
+              className="w-20 tabular-nums"
+            />
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 
@@ -100,12 +133,6 @@ type Slot = {
   index: number;
   current: string | null;
 };
-
-const field =
-  "h-10 rounded-md border border-admin-border bg-admin-input px-2 text-sm text-admin-text";
-
-const tabTrigger =
-  "rounded-md border border-transparent px-3 py-1.5 text-sm text-admin-muted data-[state=active]:border-admin-border data-[state=active]:bg-admin-surface data-[state=active]:text-admin-text data-[state=active]:shadow-none";
 
 const takenHeroes = (desk: DeskState, current: string | null) => {
   const taken = new Set<string>();
@@ -219,6 +246,8 @@ function AdminObsPage() {
     };
   }, [id, tournament?.game]);
 
+  const [askClear, setAskClear] = useState(false);
+
   async function send(event: DeskEvent) {
     setError("");
     try {
@@ -230,9 +259,7 @@ function AdminObsPage() {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center text-admin-muted">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Cargando la mesa...
-      </div>
+      <PageLoading />
     );
   }
 
@@ -260,16 +287,14 @@ function AdminObsPage() {
   }));
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 p-4 text-admin-text">
-      <header>
-        <p className="text-xs uppercase tracking-wide text-admin-muted">Mesa</p>
-        <h1 className="text-[28px] font-medium leading-none">
-          {tournament.name}
-        </h1>
-      </header>
+    <div className="mx-auto max-w-6xl space-y-5 text-admin-text">
+      <PageHeader
+        title="Transmisión"
+        description="Lo que cambies aquí se ve al instante en las pantallas de OBS."
+      />
 
       <Tabs defaultValue="draft">
-        <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 bg-transparent p-0">
+        <TabsList>
           {(
             [
               ["draft", "Draft"],
@@ -278,12 +303,12 @@ function AdminObsPage() {
               ["obs", "OBS"],
             ] as const
           ).map(([value, label]) => (
-            <TabsTrigger key={value} value={value} className={tabTrigger}>
+            <TabsTrigger key={value} value={value}>
               {label}
             </TabsTrigger>
           ))}
         </TabsList>
-        {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
+        {error && <p role="alert" className="mt-3 text-sm text-admin-danger">{error}</p>}
 
         <TabsContent value="draft" className="mt-4 space-y-4">
       <BackgroundField
@@ -295,8 +320,7 @@ function AdminObsPage() {
         <Button
           type="button"
           variant="outline"
-          className="border-admin-border text-admin-text hover:bg-admin-surface"
-          onClick={() => send({ type: "clear" })}
+          onClick={() => setAskClear(true)}
         >
           Vaciar draft
         </Button>
@@ -342,7 +366,6 @@ function AdminObsPage() {
         <Button
           type="button"
           variant="outline"
-          className="border-admin-border text-admin-text hover:bg-admin-surface"
           disabled={!desk.teams.blue.teamId || !desk.teams.red.teamId}
           onClick={() => {
             const blue = desk.teams.red.teamId;
@@ -356,10 +379,9 @@ function AdminObsPage() {
         <Button
           type="button"
           variant="outline"
-          className="border-admin-border text-admin-text hover:bg-admin-surface"
           onClick={() => setCustom((open) => !open)}
         >
-          Partido custom
+          Elegir equipos a mano
         </Button>
       </div>
       <div className="grid gap-8 lg:grid-cols-2">
@@ -426,7 +448,7 @@ function AdminObsPage() {
                     <span className="block text-sm">
                       {player.nick || "Sin jugador"}
                     </span>
-                    <span className="block text-xs text-admin-muted">
+                    <span className="block text-[13px] leading-5 text-admin-muted">
                       {LANE_LABEL[player.lane]}
                       {player.heroSlug
                         ? ` · ${heroMap.get(player.heroSlug)?.name ?? ""}`
@@ -439,7 +461,7 @@ function AdminObsPage() {
           </section>
         ))}
       </div>
-      <label className="block max-w-xs text-xs text-admin-muted">
+      <label className="block max-w-xs text-[13px] leading-5 text-admin-muted">
         Fase en pantalla
         <Input
           value={desk.tournament.stage}
@@ -452,98 +474,31 @@ function AdminObsPage() {
           onBlur={() =>
             send({ type: "stage", stage: desk.tournament.stage })
           }
-          className={`mt-1 ${field}`}
+          className="mt-1.5"
         />
       </label>
       <DeskCredits desk={desk} send={send} onError={setError} />
         </TabsContent>
 
         <TabsContent value="serie" className="mt-4">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="text-xs text-admin-muted">
-          Serie
-          <div className="mt-1 flex flex-wrap items-center gap-2">
-            <DeskSelect
-              className="w-28"
-              value={String(desk.series.bestOf)}
-              onChange={(next) =>
-                send({
-                  type: "series",
-                  bestOf: bestOfFrom(next),
-                  blue: desk.series.score.blue,
-                  red: desk.series.score.red,
-                })
-              }
-              options={[1, 3, 5, 7].map((value) => ({
-                value: String(value),
-                label: `Bo${value}`,
-              }))}
-            />
-            <Input
-              type="number"
-              value={desk.series.score.blue}
-              onChange={(event) =>
-                send({
-                  type: "series",
-                  bestOf: desk.series.bestOf,
-                  blue: Number(event.target.value),
-                  red: desk.series.score.red,
-                })
-              }
-              className={field}
-              aria-label="Mapas azul"
-            />
-            <Input
-              type="number"
-              value={desk.series.score.red}
-              onChange={(event) =>
-                send({
-                  type: "series",
-                  bestOf: desk.series.bestOf,
-                  blue: desk.series.score.blue,
-                  red: Number(event.target.value),
-                })
-              }
-              className={field}
-              aria-label="Mapas rojo"
-            />
-            <SeriesClock
-              clock={desk.clock}
-              onAction={(action) => send({ type: "clock", action })}
-            />
-          </div>
-        </label>
-        <label className="text-xs text-admin-muted">
-          Kills
-          <div className="mt-1 flex gap-2">
-            <Input
-              type="number"
-              value={desk.game.kills.blue}
-              onChange={(event) =>
-                send({
-                  type: "kills",
-                  blue: Number(event.target.value),
-                  red: desk.game.kills.red,
-                })
-              }
-              className={`${field} tabular-nums`}
-              aria-label="Kills azul"
-            />
-            <Input
-              type="number"
-              value={desk.game.kills.red}
-              onChange={(event) =>
-                send({
-                  type: "kills",
-                  blue: desk.game.kills.blue,
-                  red: Number(event.target.value),
-                })
-              }
-              className={`${field} tabular-nums`}
-              aria-label="Kills rojo"
-            />
-          </div>
-        </label>
+      <div className="flex flex-wrap items-end gap-x-8 gap-y-5">
+        <DeskSelect
+          label="Formato"
+          className="w-32"
+          value={String(desk.series.bestOf)}
+          onChange={(next) => send({ type: "series", bestOf: bestOfFrom(next), ...desk.series.score })}
+          options={[1, 3, 5, 7].map((value) => ({ value: String(value), label: `Bo${value}` }))}
+        />
+        <SidePair
+          legend="Mapas ganados"
+          value={desk.series.score}
+          onChange={(score) => send({ type: "series", bestOf: desk.series.bestOf, ...score })}
+        />
+        <SidePair legend="Kills" value={desk.game.kills} onChange={(kills) => send({ type: "kills", ...kills })} />
+        <div className="space-y-1.5">
+          <p className="text-[13px] leading-5 text-admin-muted">Reloj de la partida</p>
+          <SeriesClock clock={desk.clock} onAction={(action) => send({ type: "clock", action })} />
+        </div>
       </div>
         </TabsContent>
 
@@ -558,18 +513,24 @@ function AdminObsPage() {
       />
 
       <section className="space-y-2">
-        <h2 className="text-sm font-medium">Enlaces para OBS</h2>
+        <h2 className="text-sm font-semibold">Enlaces para OBS</h2>
         {urls.map((item) => (
           <div key={item.screen} className="flex items-center gap-3 text-sm">
-            <span className="w-28 capitalize text-admin-muted">
-              {item.screen}
+            <span className="w-24 shrink-0 text-admin-muted">
+              {SCREEN_LABEL[item.screen]}
             </span>
-            <code className="truncate text-admin-text">{item.href}</code>
+            <code className="min-w-0 flex-1 truncate text-admin-text">{item.href}</code>
             <Button
               type="button"
               variant="outline"
-              className="border-admin-border"
-              onClick={() => navigator.clipboard.writeText(item.href)}
+              size="sm"
+              aria-label={`Copiar el enlace de ${SCREEN_LABEL[item.screen]}`}
+              onClick={() =>
+                navigator.clipboard
+                  .writeText(item.href)
+                  .then(() => CustomToast.info("Enlace copiado"))
+                  .catch(() => CustomToast.error("No se pudo copiar el enlace"))
+              }
             >
               Copiar
             </Button>
@@ -578,6 +539,18 @@ function AdminObsPage() {
       </section>
         </TabsContent>
       </Tabs>
+
+      <ModalDelete
+        isOpen={askClear}
+        onClose={() => setAskClear(false)}
+        onSuccess={() => {
+          setAskClear(false);
+          send({ type: "clear" });
+        }}
+        title="¿Vaciar el draft?"
+        description="Se quitan los bans y los personajes elegidos. Si estás en vivo, también desaparecen de la pantalla."
+        confirmLabel="Vaciar draft"
+      />
 
       <HeroPicker
         open={slot != null}
@@ -617,8 +590,8 @@ function SlotButton({
     <button
       type="button"
       onClick={onClick}
-      className="grid aspect-square place-items-center overflow-hidden rounded-md border border-admin-border bg-admin-input text-admin-muted hover:border-admin-accent"
-      aria-label={label}
+      className="grid aspect-square place-items-center overflow-hidden rounded-md border border-admin-border bg-admin-input text-admin-muted transition-colors duration-150 hover:border-admin-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-admin-accent"
+      aria-label={hero ? `${label}: ${hero.name}` : label}
     >
       {hero ? (
         <img

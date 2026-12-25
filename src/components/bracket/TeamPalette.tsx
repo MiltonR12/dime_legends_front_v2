@@ -13,7 +13,7 @@ type Props = {
 }
 
 function TeamPalette({ teams, battles, selected, onSelect }: Props) {
-  const [open, setOpen] = useState(true)
+  const [open, setOpen] = useState(() => window.innerWidth >= 1024)
 
   const rows = useMemo(() => {
     const usage = new Map<string, number>()
@@ -31,7 +31,7 @@ function TeamPalette({ teams, battles, selected, onSelect }: Props) {
   const free = rows.filter((row) => row.count === 0).length
 
   return (
-    <div className="w-60 overflow-hidden rounded-lg border border-admin-border bg-admin-surface/95 text-admin-text shadow-lg backdrop-blur">
+    <div className="w-60 overflow-hidden rounded-lg border border-admin-border bg-admin-raised text-admin-text shadow-lg shadow-black/30">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
@@ -40,7 +40,7 @@ function TeamPalette({ teams, battles, selected, onSelect }: Props) {
       >
         <span className="flex items-center gap-2">
           <Users className="h-4 w-4 text-admin-muted" /> Equipos
-          <span className="rounded-full bg-white/5 px-2 py-0.5 text-xs text-admin-muted">{free} sin asignar</span>
+          <span className="rounded-full bg-admin-row px-2 py-0.5 text-xs font-normal text-admin-muted">{free} sin asignar</span>
         </span>
         {open ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
       </button>
@@ -64,26 +64,26 @@ function TeamPalette({ teams, battles, selected, onSelect }: Props) {
                     }}
                     onClick={() => onSelect(active ? null : team._id)}
                     aria-pressed={active}
-                    className={`flex w-full cursor-grab items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-admin-accent ${
+                    className={`flex w-full cursor-grab items-center gap-2 px-3 py-1.5 text-left text-sm transition-colors duration-100 hover:bg-admin-row focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-admin-accent ${
                       active ? "bg-admin-accent/20" : ""
                     }`}
                   >
                     <GripVertical className="h-3.5 w-3.5 shrink-0 text-admin-muted" />
                     <Avatar className="h-6 w-6 shrink-0 border border-admin-border">
                       <AvatarImage src={team.image || undefined} alt="" />
-                      <AvatarFallback className="bg-admin-row text-[10px] text-white">
+                      <AvatarFallback className="text-[10px]">
                         {team.name.slice(0, 2).toUpperCase()}
                       </AvatarFallback>
                     </Avatar>
                     <span className="min-w-0 flex-1 truncate">{team.name}</span>
-                    <span className={`shrink-0 text-xs ${count === 0 ? "text-amber-300" : "text-admin-muted"}`}>
+                    <span className={`shrink-0 text-xs ${count === 0 ? "text-admin-warning" : "text-admin-muted"}`}>
                       {count === 0 ? "libre" : `en ${count}`}
                     </span>
                   </button>
                 </li>
               )
             })}
-            {rows.length === 0 && <li className="px-3 py-3 text-sm text-admin-muted">Aún no hay equipos activos.</li>}
+            {rows.length === 0 && <li className="px-3 py-3 text-sm text-admin-muted">Todavía no hay equipos para asignar.</li>}
           </ul>
         </div>
       )}

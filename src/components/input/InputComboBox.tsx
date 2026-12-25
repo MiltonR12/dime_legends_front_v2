@@ -1,22 +1,11 @@
-import { ErrorMessage, useField } from "formik"
 import { useState } from "react"
+import { useField } from "formik"
 import { Check, ChevronsUpDown } from "lucide-react"
-
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import FieldShell, { useFieldError } from "./FieldShell"
 
 type Props = {
   label: string
@@ -28,37 +17,33 @@ type Props = {
 }
 
 function InputComboBox({ label, name, required, list, placeholder = "Selecciona una opción", disabled = false }: Props) {
-
   const [open, setOpen] = useState(false)
-  const [, meta, helpers] = useField(name)
-  const { value } = meta
-  const { setValue } = helpers
+  const [{ value }, , { setValue }] = useField<string>(name)
+  const error = useFieldError(name)
 
   return (
-    <div className='flex flex-col gap-2' >
-      <label htmlFor={name} className="text-sm font-medium text-admin-text">
-        {label} {required && <span className='text-red-500' >*</span>}
-      </label>
-
-      <Popover open={disabled ? false : open} onOpenChange={setOpen}>
+    <FieldShell name={name} label={label} required={required}>
+      <Popover open={open && !disabled} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
+            id={name}
             type="button"
             variant="outline"
             role="combobox"
             aria-expanded={open}
+            aria-invalid={!!error}
             disabled={disabled}
-            className="h-10 w-full justify-between rounded-md border-admin-border bg-admin-input text-left text-sm font-normal text-admin-text shadow-none hover:bg-admin-input hover:text-admin-text disabled:opacity-70"
+            className="w-full justify-between bg-admin-input px-3 font-normal hover:border-admin-muted/60 hover:bg-admin-input aria-[invalid=true]:border-admin-danger md:px-3"
           >
-            {value
-              ? list.find((item) => item.value === value)?.label
-              : <span className="text-admin-muted">{placeholder}</span>}
-            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+            <span className={cn("truncate", !value && "text-admin-muted")}>
+              {list.find((item) => item.value === value)?.label ?? placeholder}
+            </span>
+            <ChevronsUpDown className="text-admin-muted" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="z-50 w-[var(--radix-popover-trigger-width)] border-admin-border bg-admin-surface p-0 text-admin-text shadow-lg">
-          <Command className="w-full bg-admin-surface text-admin-text">
-            <CommandInput placeholder="Buscar..." className="text-sm" />
+        <PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] p-0">
+          <Command>
+            <CommandInput placeholder="Buscar" />
             <CommandList>
               <CommandEmpty>Sin resultados.</CommandEmpty>
               <CommandGroup>
@@ -66,18 +51,13 @@ function InputComboBox({ label, name, required, list, placeholder = "Selecciona 
                   <CommandItem
                     key={item.value}
                     value={item.value}
-                    className="text-admin-text data-[selected=true]:bg-admin-row data-[selected=true]:text-admin-text"
+                    keywords={[item.label]}
                     onSelect={() => {
-                      setValue(item.value === value ? "" : item.value)
+                      setValue(item.value)
                       setOpen(false)
                     }}
                   >
-                    <Check
-                      className={cn(
-                        "mr-2 h-4 w-4",
-                        value === item.value ? "opacity-100" : "opacity-0"
-                      )}
-                    />
+                    <Check className={cn("mr-2 h-4 w-4", value !== item.value && "opacity-0")} />
                     {item.label}
                   </CommandItem>
                 ))}
@@ -86,13 +66,7 @@ function InputComboBox({ label, name, required, list, placeholder = "Selecciona 
           </Command>
         </PopoverContent>
       </Popover>
-
-      <div className='h-5' >
-        <ErrorMessage name={name} >
-          {msg => <span className='text-red-500' >{msg}</span>}
-        </ErrorMessage>
-      </div>
-    </div>
+    </FieldShell>
   )
 }
 
