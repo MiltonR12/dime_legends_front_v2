@@ -38,14 +38,15 @@ const LayoutContext = createContext<Layout>(BASE_INFO.altiplano.layout)
 /** Cómo acomoda sus piezas el estilo de esta pantalla. */
 export const useLayout = () => useContext(LayoutContext)
 
-function Fondo({ look, calm }: { look: Look; calm: boolean }) {
+function Fondo({ look, calm, still }: { look: Look; calm: boolean; still: boolean }) {
   if (look.backdrop === "none") return null
   const url = look.backdrop === "custom" ? look.backgroundUrl : BASE_INFO[look.base].image
   const fill = "absolute inset-0 h-full w-full object-cover"
   return (
     <div className="absolute inset-0" style={{ background: "var(--su)" }}>
       {!url ? null : isVideoUrl(url) ? (
-        <video src={url} autoPlay muted loop playsInline className={fill} />
+        // En las vistas quietas solo se baja el primer cuadro: en la galería hay muchas a la vez.
+        <video key={String(still)} src={still ? `${url}#t=0.1` : url} autoPlay={!still} preload={still ? "metadata" : "auto"} muted loop playsInline className={fill} />
       ) : (
         <img src={url} alt="" className={fill} />
       )}
@@ -76,7 +77,7 @@ export function Lienzo({ look: given, transparent = false, calm = false, still =
       data-quieto={still || undefined}
       style={paint(look.colors) as CSSProperties}
     >
-      {!transparent && <Fondo look={look} calm={calm} />}
+      {!transparent && <Fondo look={look} calm={calm} still={still} />}
       <LayoutContext.Provider value={BASE_INFO[look.base].layout}>
         <div className="relative h-full w-full">{children}</div>
       </LayoutContext.Provider>

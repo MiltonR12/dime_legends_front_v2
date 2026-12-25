@@ -65,7 +65,7 @@ function DesignsPage() {
             onOpen={(choice) => setView({ choice })}
             actions={(choice) => (
               <>
-                <Button type="button" size="sm" variant="outline" onClick={() => setView({ choice, edit: true })}>Crear a partir de este</Button>
+                <Button type="button" size="sm" variant="outline" onClick={() => setView({ choice: { ...choice, design: undefined }, edit: true })}>Crear a partir de este</Button>
                 {choice.design && choice.design.uses > 0 && (
                   <span className="text-[13px] text-admin-muted">{choice.design.uses === 1 ? "Usado 1 vez" : `Usado ${choice.design.uses} veces`}</span>
                 )}

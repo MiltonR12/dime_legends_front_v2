@@ -314,7 +314,7 @@ type Props = {
   rosterOf: (teamId: string) => string[]
   send: (event: DeskEvent) => Promise<boolean>
   /** Espera los cambios que todavía se están enviando. */
-  settled: () => Promise<unknown>
+  settled: () => Promise<boolean[]>
   onDesk: (state: DeskState) => void
 }
 
@@ -415,7 +415,7 @@ function CloseTab({ id, desk, heroes, battles, role, rosterOf, send, settled, on
               <p className="text-[13px] leading-5 text-admin-muted">Sale en Resultado y MVP a medida que lo escribes.</p>
             </div>
             <MatchClose desk={desk} heroes={heroes} send={send} />
-            <Button type="button" className="h-11 md:h-9" disabled={!ready || !desk.result.winner || actions.save.isPending} onClick={() => settled().then(() => actions.save.mutate({}))}>
+            <Button type="button" className="h-11 md:h-9" disabled={!ready || !desk.result.winner || actions.save.isPending} onClick={() => settled().then((sent) => sent.every(Boolean) && actions.save.mutate({}))}>
               {actions.save.isPending && <Loader2 className="animate-spin" />}
               Guardar partida
             </Button>
