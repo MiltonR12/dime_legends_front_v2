@@ -2,6 +2,7 @@ import { createContext, useContext, useLayoutEffect, useRef, type CSSProperties,
 import { BASE_INFO, contrast, knownBase, mix, textOn, type Layout } from "@/broadcast/looks"
 import { isVideoUrl, type DeskTeam, type HeroCard, type Look, type Side } from "@/broadcast/types"
 import { cn } from "@/lib/utils"
+import { keepFitted } from "./ajuste"
 import { useFrame } from "./marco"
 import "./overlay.css"
 
@@ -160,44 +161,8 @@ export function Texto({ size, children, className, align = "left", lines = 1, he
   const text = useRef<HTMLSpanElement>(null)
 
   useLayoutEffect(() => {
-    const fit = () => {
-      const outer = box.current
-      const inner = text.current
-      if (!outer || !inner) return
-      inner.style.setProperty("--s", String(size))
-      if (lines > 1) {
-        const over = () =>
-          inner.scrollWidth > outer.clientWidth + 1 ||
-          inner.offsetHeight > Math.min(height, parseFloat(getComputedStyle(inner).fontSize) * (lines * 1.06 + 0.3))
-        inner.style.overflowWrap = ""
-        for (let now = size; now > size * 0.4 && over(); now -= 2) inner.style.setProperty("--s", String(now))
-        // Una sola palabra muy larga: mejor en dos líneas que cortada.
-        if (over()) inner.style.overflowWrap = "anywhere"
-        return
-      }
-      // Los puntos suspensivos son el último recurso: una fracción de píxel de más no los necesita.
-      inner.style.textOverflow = "clip"
-      const scale = outer.clientWidth / inner.scrollWidth
-      if (scale >= 1) return
-      let now = Math.max(size * 0.4, Math.floor(size * scale))
-      inner.style.setProperty("--s", String(now))
-      // El ancho no baja parejo con el tamaño: a veces falta un punto más.
-      while (now > size * 0.4 && inner.scrollWidth > outer.clientWidth) inner.style.setProperty("--s", String(--now))
-      if (inner.scrollWidth > outer.clientWidth) inner.style.textOverflow = "ellipsis"
-    }
-    fit()
-    // Su caja puede cambiar sola, por ejemplo al aparecer el panel del MVP.
-    const observer = new ResizeObserver(fit)
-    if (box.current) observer.observe(box.current)
-    // La letra puede llegar después: su ancho cambia.
-    let alive = true
-    document.fonts.ready.then(() => alive && fit())
-    document.fonts.addEventListener("loadingdone", fit)
-    return () => {
-      alive = false
-      observer.disconnect()
-      document.fonts.removeEventListener("loadingdone", fit)
-    }
+    if (!box.current || !text.current) return
+    return keepFitted(box.current, text.current, size, lines, height)
   }, [size, children, lines, height])
 
   return (

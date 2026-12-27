@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { createContext, useContext, useEffect, useState } from "react"
 import { Mic } from "lucide-react"
 import { winsNeeded, type DeskCaster, type DeskSponsor, type DeskState, type HeroCard, type ScreenBattle, type Side } from "@/broadcast/types"
 import { cn } from "@/lib/utils"
@@ -10,8 +10,12 @@ export type ScreenProps = {
   battles: ScreenBattle[]
 }
 
+/** Muestra de la galería: sin relojes. La vista previa de la mesa sí los lleva. */
+export const Quieto = createContext(false)
+
 /** Hora actual, renovada mientras haga falta. */
-export function useNow(active: boolean, every = 250) {
+export function useNow(wanted: boolean, every = 250) {
+  const active = !useContext(Quieto) && wanted
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     if (!active) return

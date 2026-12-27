@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useDeferredValue, useEffect, useState } from "react"
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react"
 import { SCREEN_LABEL, SCREENS, type Look } from "@/broadcast/types"
 import { Button } from "@/components/ui/button"
@@ -13,6 +13,8 @@ function DesignSlides({ look, compact = false }: { look: Look; /** Deja sitio pa
   const [index, setIndex] = useState(SCREENS.indexOf(COVER))
   const [playing, setPlaying] = useState(false)
   const screen = SCREENS[index]
+  // Al mover un color, la pantalla grande va primero y las chicas la siguen.
+  const later = useDeferredValue(look)
 
   const go = (next: number) => {
     setPlaying(false)
@@ -76,7 +78,7 @@ function DesignSlides({ look, compact = false }: { look: Look; /** Deja sitio pa
             className="group min-w-20 flex-1 text-left focus-visible:outline-none"
           >
             <SamplePreview
-              look={look}
+              look={later}
               screen={item}
               className="rounded-sm opacity-60 outline outline-2 outline-offset-1 outline-transparent transition-[opacity,outline-color] duration-150 group-hover:opacity-100 group-focus-visible:outline-admin-text group-aria-pressed:opacity-100 group-aria-pressed:outline-admin-accent"
             />
