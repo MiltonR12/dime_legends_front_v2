@@ -56,7 +56,7 @@ const samplesOf = (shot: Pick<Shot, "id" | "truth">, scans: Scan[], slots: numbe
     const slug = shot.truth[slot]
     // Un fondo liso no enseña nada.
     if (slug === undefined || scans[slot].flat) return []
-    return [{ id: `${shot.id}:${slot}`, shot: shot.id, slot, kind: KINDS[slot], slug, pixels: scans[slot].pixels, crop: 2 }]
+    return [{ id: `${shot.id}:${slot}`, shot: shot.id, slot, kind: KINDS[slot], slug, pixels: scans[slot].pixels, crop: 3 }]
   })
 
 export function useDetectLab(heroes: HeroCard[], open: boolean) {
@@ -101,7 +101,7 @@ export function useDetectLab(heroes: HeroCard[], open: boolean) {
     if (!pending || !refs) return
     const control = new AbortController()
     const { id, image } = pending
-    scanShot(image, cellsOf(boxes, image.naturalWidth / image.naturalHeight), KINDS, refs, control.signal).then(
+    scanShot(image, cellsOf(boxes, image.naturalWidth / image.naturalHeight), SLOTS, refs, control.signal).then(
       (scans) => scans && setShots((list) => list.map((shot) => (shot.id === id ? { ...shot, scans, stale: false } : shot))),
       () => setError("No se pudo leer la captura."),
     )

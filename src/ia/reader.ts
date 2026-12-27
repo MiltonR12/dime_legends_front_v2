@@ -1,4 +1,5 @@
 import type { Rect, SlotKind } from "@/broadcast/boxes"
+import type { Side } from "@/broadcast/types"
 import type { HeroCard } from "@/broadcast/types"
 import type { Sample } from "./memory"
 import { FACE } from "./skinMatch"
@@ -25,10 +26,12 @@ const DOUBT = 0.7
 const PICK = { sure: 0.75, sureLead: 0.1, doubt: 0.72, doubtLead: 0.06 }
 /** La cara del pick, medida en altos del cuadro: el centro, sin bandera, rol ni nombre. */
 const CLOSE = { side: 0.55, top: 0.08 }
+/** El equipo rojo tiene la cara más cerca del borde de la pantalla. Medido en altos del cuadro, desde el centro. */
+const SHIFT: Record<Side, number> = { blue: 0, red: 0.275 }
 /** Recorte que se aprende de un pick: un poco más amplio que la cara. */
 const WIDE = { side: 0.8, top: 0.05 }
-/** Debajo de esta variación el recorte es un fondo liso. */
-const FLAT = 9
+/** Debajo de esta variación no hay personaje. El ban perdido, con un "?", llega a 11; uno oscurecido puede bajar de 18. */
+const FLAT: Record<SlotKind, number> = { ban: 13, pick: 9 }
 
 /** Solo cuenta el círculo del centro: en las esquinas hay marcos, fondos y textos que cambian. */
 const MASK = Array.from({ length: SIZE * SIZE }, (_, at) => at).filter((at) => {
@@ -37,6 +40,7 @@ const MASK = Array.from({ length: SIZE * SIZE }, (_, at) => at).filter((at) => {
   return x * x + y * y <= (SIZE / 2) ** 2
 })
 
+type Slot = { kind: SlotKind; side: Side }
 export type Guess = { slug: string; score: number }
 export type Reading = { slug: string; status: "sure" | "doubt" | "unknown"; guesses: Guess[] }
 export type Scan = {
@@ -165,10 +169,10 @@ function windowsOf(source: CanvasImageSource, x: number, y: number, w: number, h
 }
 
 /** Lee un lugar de la captura: los bans se comparan con los íconos y los picks con todas las skins. */
-async function scanSlot(image: HTMLImageElement, rect: Rect, kind: SlotKind, refs: Refs, signal: AbortSignal): Promise<Scan | null> {
+async function scanSlot(image: HTMLImageElement, rect: Rect, { kind, side: team }: Slot, refs: Refs, signal: AbortSignal): Promise<Scan | null> {
   const [w, h] = [rect.w * image.naturalWidth, rect.h * image.naturalHeight]
   const [x, y] = [rect.x * image.naturalWidth, rect.y * image.naturalHeight]
-  const cut = ({ side, top }: typeof CLOSE) => [x + (w - h * side) / 2, y + h * top, h * side, h * side] as const
+  const cut = ({ side, top }: typeof CLOSE) => [x + (w - h * side) / 2 + h * SHIFT[team], y + h * top, h * side, h * side] as const
 
   let known: Guess[]
   if (kind === "pick") {
@@ -188,16 +192,16 @@ async function scanSlot(image: HTMLImageElement, rect: Rect, kind: SlotKind, ref
   thumb.context.drawImage(image, x, y, w, h, 0, 0, thumb.canvas.width, 96)
   const area = kind === "pick" ? cut(WIDE) : ([x, y, w, h] as const)
   const pixels = pixelsOf(image, ...area, SIZE)
-  return { kind, thumb: thumb.canvas.toDataURL("image/jpeg", 0.85), pixels, flat: textureOf(pixels) < FLAT, windows: windowsOf(image, ...area), known }
+  return { kind, thumb: thumb.canvas.toDataURL("image/jpeg", 0.85), pixels, flat: textureOf(pixels) < FLAT[kind], windows: windowsOf(image, ...area), known }
 }
 
 /** Lee todos los lugares. Los bans van de a uno y sueltan el hilo; los picks se reparten en segundo plano. */
-export async function scanShot(image: HTMLImageElement, cells: Rect[], kinds: SlotKind[], refs: Refs, signal: AbortSignal): Promise<Scan[] | null> {
+export async function scanShot(image: HTMLImageElement, cells: Rect[], slots: Slot[], refs: Refs, signal: AbortSignal): Promise<Scan[] | null> {
   const jobs: Promise<Scan | null>[] = []
   for (const [index, rect] of cells.entries()) {
     await new Promise((resolve) => setTimeout(resolve))
     if (signal.aborted) return null
-    jobs.push(scanSlot(image, rect, kinds[index], refs, signal))
+    jobs.push(scanSlot(image, rect, slots[index], refs, signal))
   }
   const scans = await Promise.all(jobs)
   return signal.aborted ? null : scans.flatMap((scan) => scan ?? [])
@@ -235,7 +239,7 @@ function similarity(scan: Scan, sample: Sample) {
 function judge(scan: Scan, samples: Sample[], taken: Set<string>): Reading {
   if (scan.flat) return { slug: EMPTY, status: "sure", guesses: [] }
   const best = new Map(scan.known.map(({ slug, score }) => [slug, score]))
-  for (const sample of samples) if (sample.kind === scan.kind && (sample.kind === "ban" || sample.crop === 2)) best.set(sample.slug, Math.max(best.get(sample.slug) ?? -1, similarity(scan, sample)))
+  for (const sample of samples) if (sample.kind === scan.kind && (sample.kind === "ban" || sample.crop === 3)) best.set(sample.slug, Math.max(best.get(sample.slug) ?? -1, similarity(scan, sample)))
   const guesses = [...best].map(([slug, score]) => ({ slug, score })).filter(({ slug }) => !taken.has(slug)).sort((a, b) => b.score - a.score).slice(0, 3)
   const [first, second] = guesses
   if (!first) return { slug: EMPTY, status: "unknown", guesses }
