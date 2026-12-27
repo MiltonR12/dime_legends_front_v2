@@ -6,15 +6,13 @@ import FilterTabs from "@/components/admin/FilterTabs"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { plain } from "@/lib/plain"
 import { cn } from "@/lib/utils"
 
 const LANE_OPTIONS: { value: Lane | "all"; label: string }[] = [
   { value: "all", label: "Todos" },
   ...LANES.map((lane) => ({ value: lane, label: LANE_LABEL[lane] })),
 ]
-
-/** Sin tildes, espacios ni signos: "yi sun shin" encuentra a Yi Sun-shin. */
-const plain = (text: string) => text.normalize("NFD").replace(/[^a-zA-Z0-9]/g, "").toLowerCase()
 
 const KINDS = ["ban", "pick"] as const
 

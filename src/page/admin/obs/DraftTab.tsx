@@ -6,6 +6,7 @@ import { DRAFT_ORDER, sameSlot, type DraftSlot } from "@/broadcast/steps"
 import ModalDelete from "@/components/modals/ModalDelete"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import DetectLab from "./DetectLab"
 import HeroPicker from "./HeroPicker"
 
 /** Largo máximo de un nombre en pantalla: el servidor lo corta igual. */
@@ -141,6 +142,7 @@ function DraftTab({ desk, teams, heroes, send }: Props) {
         })}
       </div>
       <Button type="button" variant="outline" onClick={() => setAskClear(true)}>Vaciar draft</Button>
+      <DetectLab heroes={heroes} />
 
       <ModalDelete
         isOpen={askClear}
