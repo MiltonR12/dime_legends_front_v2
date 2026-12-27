@@ -5,13 +5,15 @@ import {
   rejectOrganizerApi,
   updateUserRoleApi,
   updateUserStatusApi,
+  type AccountRole,
+  type UserGroup,
 } from "@/app/api/user/userApi"
 import { queryKeys } from "./queryKeys"
 
-export function useUsers(page: number, search: string, enabled = true) {
+export function useUsers(page: number, search: string, group: UserGroup, enabled = true) {
   return useQuery({
-    queryKey: [...queryKeys.users.all, page, search] as const,
-    queryFn: () => listUsersApi(page, search),
+    queryKey: [...queryKeys.users.all, page, search, group] as const,
+    queryFn: () => listUsersApi(page, search, group),
     placeholderData: keepPreviousData,
     enabled,
   })
@@ -25,7 +27,7 @@ function useRefreshUsers() {
 export function useSetUserRole() {
   const refresh = useRefreshUsers()
   return useMutation({
-    mutationFn: ({ id, role }: { id: string; role: "User" | "Creator" }) => updateUserRoleApi(id, role),
+    mutationFn: ({ id, role }: { id: string; role: AccountRole }) => updateUserRoleApi(id, role),
     onSuccess: refresh,
   })
 }

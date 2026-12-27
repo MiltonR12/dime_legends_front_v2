@@ -14,7 +14,7 @@ import {
 import { matchPath } from "react-router-dom"
 import { canDo, type Area, type TournamentRole } from "@/lib/tournamentRoles"
 
-export type Access = "any" | "organizer" | "superadmin"
+export type Access = "any" | "organizer" | "manager"
 
 export type NavItem = {
   to: string
@@ -33,7 +33,7 @@ export const NAV: NavItem[] = [
   { to: "/admin/equipos", label: "Mis equipos", icon: UsersRound, access: "any" },
   { to: "/admin/organizador", label: "Página de organizador", icon: Contact, access: "any" },
   { to: "/admin/disenos", label: "Diseños", icon: Palette, access: "organizer" },
-  { to: "/admin/usuarios", label: "Usuarios", icon: UserCog, access: "superadmin" },
+  { to: "/admin/usuarios", label: "Usuarios", icon: UserCog, access: "manager" },
   { to: "/admin/perfil", label: "Mi perfil", icon: UserRound, access: "any", hidden: true },
 ]
 
@@ -66,9 +66,9 @@ export const tournamentPath = (id: string, segment = "") =>
 export const tournamentHome = (item: { _id: string; game?: string; myRole?: TournamentRole | null }) =>
   tournamentPath(item._id, pagesFor(item.game, item.myRole)[0]?.segment)
 
-export const canAccess = (access: Access, organizer: boolean, superAdmin: boolean) => {
+export const canAccess = (access: Access, organizer: boolean, manager: boolean) => {
   if (access === "organizer") return organizer
-  if (access === "superadmin") return superAdmin
+  if (access === "manager") return manager
   return true
 }
 

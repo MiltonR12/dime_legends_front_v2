@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 import { Navigate } from "react-router-dom"
 import { createColumnHelper, getCoreRowModel, useReactTable } from "@tanstack/react-table"
 import { ChevronLeft, ChevronRight, UsersRound } from "lucide-react"
-import type { AccountUser } from "@/app/api/user/userApi"
+import type { AccountRole, AccountUser, UserGroup } from "@/app/api/user/userApi"
 import DataTable from "@/components/admin/DataTable"
 import EmptyState from "@/components/admin/EmptyState"
 import PageHeader from "@/components/admin/PageHeader"
@@ -15,21 +15,26 @@ import { Switch } from "@/components/ui/switch"
 import { useAuth } from "@/hooks/auth"
 import { useApproveOrganizer, useRejectOrganizer, useSetUserRole, useSetUserStatus, useUsers } from "@/hooks/user"
 import { CustomToast } from "@/lib/handleToast"
-import { isSuperAdmin } from "@/lib/roles"
+import { isManager, isSuperAdmin, roleLabel } from "@/lib/roles"
 import { REVIEW } from "@/lib/status"
 
 const NO_USERS: AccountUser[] = []
 const SEARCH_DELAY = 350
 const columnHelper = createColumnHelper<AccountUser>()
 
-type RoleValue = "User" | "Creator" | "Admin"
-type Action = { kind: "disable" | "reject" | "demote"; account: AccountUser }
+type RoleValue = AccountRole | "Admin"
+type Action = { kind: "disable" | "reject" | "demote" | "promote" | "unmanage"; account: AccountUser; role?: AccountRole }
 
-const roleValue = (account: AccountUser): RoleValue => {
-  if (account.role?.name === "Admin") return "Admin"
-  if (account.role?.name === "Creator") return "Creator"
-  return "User"
-}
+const ROLES: RoleValue[] = ["Admin", "Manager", "Creator"]
+
+const roleValue = (account: AccountUser): RoleValue => ROLES.find((role) => role === account.role?.name) ?? "User"
+
+const GROUPS: { value: UserGroup; label: string; empty: string }[] = [
+  { value: "all", label: "Todos", empty: "No se encontró a nadie" },
+  { value: "pending", label: "Por aprobar", empty: "No hay solicitudes por aprobar" },
+  { value: "organizers", label: "Organizadores", empty: "No se encontraron organizadores" },
+  { value: "managers", label: "Administradores", empty: "No se encontraron administradores" },
+]
 
 const fullName = (account: AccountUser) => `${account.firstName} ${account.lastName}`.trim()
 
@@ -46,8 +51,18 @@ const CONFIRM: Record<Action["kind"], { title: (name: string) => string; descrip
   },
   demote: {
     title: (name) => `¿Quitar a ${name} como organizador?`,
-    description: "Pasará a ser usuario y su página dejará de mostrarse en el sitio.",
-    confirmLabel: "Quitar rol",
+    description: "Pasará a ser usuario: no podrá crear ni manejar sus torneos y su página dejará de mostrarse en el sitio. Sus torneos no se borran y puede volver a pedir su página.",
+    confirmLabel: "Quitar organizador",
+  },
+  promote: {
+    title: (name) => `¿Nombrar administrador a ${name}?`,
+    description: "Podrá aprobar, quitar y deshabilitar organizadores y usuarios, y crear sus propios torneos. No podrá tocar tu cuenta ni la de otros administradores.",
+    confirmLabel: "Nombrar administrador",
+  },
+  unmanage: {
+    title: (name) => `¿Quitar a ${name} como administrador?`,
+    description: "Dejará de gestionar organizadores y usuarios. Si pasa a usuario, tampoco podrá manejar sus torneos y su página dejará de mostrarse.",
+    confirmLabel: "Quitar administrador",
   },
 }
 
@@ -56,8 +71,10 @@ function AdminUsersPage() {
   const [page, setPage] = useState(1)
   const [typed, setTyped] = useState("")
   const [search, setSearch] = useState("")
+  const [group, setGroup] = useState<UserGroup>("all")
+  const superAdmin = isSuperAdmin(user)
   const [action, setAction] = useState<Action | null>(null)
-  const { data, isLoading: loadingUsers, isError, refetch } = useUsers(page, search, isSuperAdmin(user))
+  const { data, isLoading: loadingUsers, isError, refetch } = useUsers(page, search, group, isManager(user))
   const users = data?.items ?? NO_USERS
   const pages = data?.pages ?? 1
   const total = data?.total ?? 0
@@ -85,19 +102,47 @@ function AdminUsersPage() {
 
   const confirm = () => {
     if (!action) return
-    const { kind, account } = action
+    const { kind, account, role = "User" } = action
     const name = fullName(account)
     if (kind === "disable") setStatus.mutate({ id: account._id, status: false }, done(`Cuenta de ${name} deshabilitada`))
     if (kind === "reject") reject.mutate(account._id, done(`Solicitud de ${name} rechazada`))
     if (kind === "demote") setRole.mutate({ id: account._id, role: "User" }, done(`${name} ahora es usuario`))
+    if (kind === "promote" || kind === "unmanage") setRole.mutate({ id: account._id, role: kind === "promote" ? "Manager" : role }, done(`${name} ahora es ${roleLabel(kind === "promote" ? "Manager" : role).toLowerCase()}`))
   }
 
-  const isLocked = (account: AccountUser) => account._id === user?._id || account.role?.name === "Admin"
+  /** Nadie se cambia a sí mismo, y un administrador no toca a otro: eso es del superadmin. */
+  const isLocked = (account: AccountUser) => {
+    const value = roleValue(account)
+    return account._id === user?._id || value === "Admin" || (value === "Manager" && !superAdmin)
+  }
+
+  const changeRole = (account: AccountUser, next: AccountRole) => {
+    const current = roleValue(account)
+    if (next === current) return
+    if (next === "Manager") return setAction({ kind: "promote", account })
+    if (current === "Manager") return setAction({ kind: "unmanage", account, role: next })
+    if (next === "User") return setAction({ kind: "demote", account })
+    setRole.mutate({ id: account._id, role: next }, done(`${fullName(account)} ahora es organizador`))
+  }
 
   const request = (account: AccountUser) => {
     const review = account.page?.review
+    if (roleValue(account) === "Creator") {
+      return (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={isLocked(account) || busy}
+          aria-label={`Quitar a ${fullName(account)} como organizador`}
+          onClick={() => setAction({ kind: "demote", account })}
+        >
+          Quitar organizador
+        </Button>
+      )
+    }
     if (!review) return <span className="text-admin-muted">Sin solicitud</span>
-    if (review !== "pending" || account.role?.name === "Admin") return <StatusBadge status={REVIEW[review]} />
+    if (review !== "pending" || roleValue(account) !== "User") return <StatusBadge status={REVIEW[review]} />
     return (
       <div className="flex gap-1.5">
         <Button
@@ -152,7 +197,7 @@ function AdminUsersPage() {
           <p className="truncate text-xs text-admin-muted">{original.email}</p>
           {/* En el celular la solicitud y la cuenta van aquí, para no desplazar la tabla de lado. */}
           <div className="mt-2 space-y-2 md:hidden">
-            {original.page?.review && request(original)}
+            {(original.page?.review || roleValue(original) === "Creator") && request(original)}
             {status(original)}
           </div>
         </div>
@@ -163,15 +208,12 @@ function AdminUsersPage() {
       header: "Rol",
       cell: ({ row: { original: account } }) => {
         const value = roleValue(account)
-        if (value === "Admin") return <span className="text-admin-muted">Superadmin</span>
+        if (value === "Admin" || (value === "Manager" && !superAdmin)) return <span className="text-admin-muted">{roleLabel(value)}</span>
         return (
           <Select
             value={value}
             disabled={isLocked(account) || busy}
-            onValueChange={(next) => {
-              if (next === "User") setAction({ kind: "demote", account })
-              if (next === "Creator") setRole.mutate({ id: account._id, role: next }, done(`${fullName(account)} ahora es organizador`))
-            }}
+            onValueChange={(next) => changeRole(account, next as AccountRole)}
           >
             <SelectTrigger aria-label={`Rol de ${fullName(account)}`} className="h-9 w-32 text-[13px] sm:w-36 md:h-8">
               <SelectValue />
@@ -179,12 +221,13 @@ function AdminUsersPage() {
             <SelectContent>
               <SelectItem value="User">Usuario</SelectItem>
               <SelectItem value="Creator">Organizador</SelectItem>
+              {superAdmin && <SelectItem value="Manager">Administrador</SelectItem>}
             </SelectContent>
           </Select>
         )
       },
     }),
-    columnHelper.display({ id: "request", header: "Solicitud", cell: ({ row }) => request(row.original) }),
+    columnHelper.display({ id: "request", header: "Organizador", cell: ({ row }) => request(row.original) }),
     columnHelper.display({ id: "status", header: "Cuenta", cell: ({ row }) => status(row.original) }),
   ]
 
@@ -196,13 +239,13 @@ function AdminUsersPage() {
   })
 
   if (isLoading) return null
-  if (!isSuperAdmin(user)) return <Navigate to="/admin" replace />
+  if (!isManager(user)) return <Navigate to="/admin" replace />
 
   const copy = action && CONFIRM[action.kind]
 
   return (
     <div className="mx-auto max-w-6xl space-y-5">
-      <PageHeader title="Usuarios" description="Aprueba organizadores, cambia roles y habilita cuentas." />
+      <PageHeader title="Usuarios" description={superAdmin ? "Aprueba y quita organizadores, nombra administradores y habilita cuentas." : "Aprueba y quita organizadores, y habilita cuentas."} />
 
       <DataTable
         table={table}
@@ -211,8 +254,28 @@ function AdminUsersPage() {
         loading={loadingUsers}
         error={isError}
         onRetry={() => refetch()}
-        toolbar={<SearchInput value={typed} onChange={setTyped} placeholder="Buscar por nombre o correo" />}
-        empty={<EmptyState icon={UsersRound} title="No se encontró a nadie" text={search ? "Prueba con otro nombre o correo." : undefined} />}
+        toolbar={
+          <>
+            <SearchInput value={typed} onChange={setTyped} placeholder="Buscar por nombre o correo" />
+            <Select
+              value={group}
+              onValueChange={(value) => {
+                setGroup(value as UserGroup)
+                setPage(1)
+              }}
+            >
+              <SelectTrigger aria-label="Mostrar" className="w-full sm:w-44">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {GROUPS.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </>
+        }
+        empty={<EmptyState icon={UsersRound} title={GROUPS.find((item) => item.value === group)!.empty} text={search ? "Prueba con otro nombre o correo." : undefined} />}
         footer={
           <div className="flex items-center justify-between gap-3 text-[13px] text-admin-muted">
             <span className="tabular-nums">
@@ -235,6 +298,7 @@ function AdminUsersPage() {
         onClose={() => setAction(null)}
         onSuccess={confirm}
         pending={busy}
+        destructive={action?.kind !== "promote"}
         title={copy?.title(fullName(action!.account))}
         description={copy?.description}
         confirmLabel={copy?.confirmLabel}

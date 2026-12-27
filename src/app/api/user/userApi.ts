@@ -1,6 +1,10 @@
 import axios from "@/lib/axios";
 import type { ApiResponse } from "../response";
 
+export type AccountRole = "User" | "Creator" | "Manager";
+
+export type UserGroup = "all" | "pending" | "organizers" | "managers";
+
 export type AccountUser = {
   _id: string;
   firstName: string;
@@ -22,16 +26,24 @@ export type UserPage = {
   pages: number;
 };
 
-export const listUsersApi = async (page: number, search: string) => {
+export const listUsersApi = async (
+  page: number,
+  search: string,
+  group: UserGroup,
+) => {
   const { data } = await axios.get<ApiResponse<UserPage>>("/user", {
-    params: { page, search: search || undefined },
+    params: {
+      page,
+      search: search || undefined,
+      group: group === "all" ? undefined : group,
+    },
   });
   return data.data;
 };
 
 export const updateUserRoleApi = async (
   id: string,
-  role: "User" | "Creator",
+  role: AccountRole,
 ) => {
   const { data } = await axios.patch<ApiResponse<AccountUser>>(
     `/user/${id}/role`,

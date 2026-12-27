@@ -4,7 +4,7 @@ import { Plus } from "lucide-react"
 import logo from "@/assets/imgs/logos/logomandar.png"
 import { useAuth } from "@/hooks/auth"
 import { useMyInvites } from "@/hooks/staff"
-import { isOrganizer, isSuperAdmin } from "@/lib/roles"
+import { isManager, isOrganizer } from "@/lib/roles"
 import { CardUser } from "@/components/card/CardUser"
 import PageLoading from "@/components/admin/PageLoading"
 import TournamentGate from "@/components/admin/TournamentGate"
@@ -120,8 +120,8 @@ function AdminLayout() {
   const { pathname } = useLocation()
   const content = useRef<HTMLDivElement>(null)
   const organizer = isOrganizer(user)
-  const superAdmin = isSuperAdmin(user)
-  const links = NAV.filter((item) => canAccess(item.access, organizer, superAdmin))
+  const manager = isManager(user)
+  const links = NAV.filter((item) => canAccess(item.access, organizer, manager))
 
   // El que se desplaza es el contenido, no la ventana: cada sección empieza arriba.
   useEffect(() => {

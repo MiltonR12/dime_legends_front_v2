@@ -18,6 +18,8 @@ type Props = {
   confirmLabel?: string
   cancelLabel?: string
   pending?: boolean
+  /** Falso cuando la acción pide confirmar pero no quita nada. */
+  destructive?: boolean
   onSuccess: () => void
   isOpen: boolean
   onClose: () => void
@@ -33,6 +35,7 @@ function ModalDelete({
   confirmLabel = "Eliminar",
   cancelLabel = "Cancelar",
   pending = false,
+  destructive = true,
 }: Props) {
   // Mientras se cierra conserva el texto con el que se abrió: quien lo usa ya olvidó de qué elemento era.
   const shown = useRef({ title, description, confirmLabel, cancelLabel })
@@ -47,7 +50,7 @@ function ModalDelete({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>{shown.current.cancelLabel}</AlertDialogCancel>
-          <Button type="button" variant="destructive" disabled={pending} onClick={onSuccess}>
+          <Button type="button" variant={destructive ? "destructive" : "default"} disabled={pending} onClick={onSuccess}>
             {pending && <Loader2 className="animate-spin" />}
             {shown.current.confirmLabel}
           </Button>
