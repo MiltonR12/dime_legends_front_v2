@@ -3,7 +3,7 @@ export type Lane = (typeof LANES)[number];
 export type Side = "blue" | "red";
 
 /** Pantallas que se pueden mostrar en OBS, en el orden de una transmisión. */
-export const SCREENS = ["espera", "presentacion", "draft", "marcador", "resultado", "mvp", "serie", "llave"] as const;
+export const SCREENS = ["espera", "presentacion", "draft", "carga", "marcador", "resultado", "mvp", "serie", "llave"] as const;
 export type ScreenId = (typeof SCREENS)[number];
 /** "nada" deja ver solo lo que haya detrás en OBS. */
 export type OverlayId = ScreenId | "nada";
@@ -12,6 +12,7 @@ export const SCREEN_LABEL: Record<OverlayId, string> = {
   espera: "Espera",
   presentacion: "Presentación",
   draft: "Draft",
+  carga: "Carga",
   marcador: "Marcador",
   resultado: "Resultado",
   mvp: "MVP",
@@ -23,7 +24,10 @@ export const SCREEN_LABEL: Record<OverlayId, string> = {
 export const SIDES = ["blue", "red"] as const satisfies readonly Side[];
 export const isScreen = (value: string | undefined): value is ScreenId => SCREENS.some((screen) => screen === value);
 
-export const BASES = ["altiplano", "nocturna", "valle", "minimal", "estadio", "templo", "historieta", "carnaval"] as const;
+export const BASES = [
+  "dinastia", "abismo", "astral", "forja", "cromo", "tinta",
+  "altiplano", "nocturna", "valle", "minimal", "estadio", "templo", "historieta", "carnaval",
+] as const;
 export type Base = (typeof BASES)[number];
 export type DesignColors = { accent: string; blue: string; red: string; surface: string; ink: string };
 export type Backdrop = "base" | "none" | "custom";
@@ -155,7 +159,7 @@ export type DeskState = {
     kda: DeskKda[];
     /** Jugador elegido a mano como el mejor. */
     mvp: string | null;
-    /** Datos leídos con el Match ID. Vacío si se escribe a mano. */
+    /** Datos leídos de la sala oficial. Vacío si se escribe a mano. */
     rows: DeskRow[];
     /** Partida del registro, cuando ya se guardó. */
     gameId: string | null;
@@ -165,7 +169,7 @@ export type DeskState = {
   updatedAt: string;
 };
 
-/** Filas del resultado: las leídas con el Match ID o, si no hay, las escritas a mano. */
+/** Filas del resultado: las leídas de la sala oficial o, si no hay, las escritas a mano. */
 export const resultRows = ({ result, teams }: DeskState): DeskRow[] => {
   if (result.rows.length) return result.rows;
   return SIDES.flatMap((side) =>
@@ -212,6 +216,8 @@ export type HeroCard = {
   title: string;
   iconUrl: string;
   portraitUrl: string;
+  /** Ilustración cuadrada y grande. Los que no la tienen usan el retrato. */
+  artUrl?: string;
   /** Clip de entrada del héroe. Puede no existir para todos. */
   videoUrl?: string;
   lanes: string[];

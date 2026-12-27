@@ -43,7 +43,7 @@ function LivePanel({ desk, heroes, battles, online, screen, onScreen, send }: Pr
           </Escenario>
         </div>
       </div>
-      <div role="group" aria-label="Pantallas" className="grid grid-cols-4 gap-2">
+      <div role="group" aria-label="Pantallas" className="grid grid-cols-3 gap-2">
         {SCREENS.map((item) => (
           <button
             key={item}

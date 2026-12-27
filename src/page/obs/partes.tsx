@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { Mic } from "lucide-react"
 import { winsNeeded, type DeskCaster, type DeskSponsor, type DeskState, type HeroCard, type ScreenBattle, type Side } from "@/broadcast/types"
 import { cn } from "@/lib/utils"
 import { Escudo, Panel, Placa, Texto } from "./Lienzo"
@@ -25,10 +26,10 @@ export function useNow(active: boolean, every = 250) {
 export function Cabecera({ state, className }: { state: DeskState; className?: string }) {
   const { name, stage, brandUrl } = state.tournament
   return (
-    <Panel turn={0} className={cn("flex items-center gap-7 px-10 py-4", className)}>
+    <Panel turn={0} className={cn("ov-medio flex items-center gap-7 px-10 py-4", className)}>
       {brandUrl && <img src={brandUrl} alt="" className="h-20 max-w-[220px] shrink-0 object-contain" />}
       <div className="min-w-0 flex-1">
-        <Texto size={44} align={brandUrl ? "left" : "center"}>{name}</Texto>
+        <Texto size={44} lines={2} height={76} align={brandUrl ? "left" : "center"}>{name}</Texto>
         {stage && <Texto size={27} align={brandUrl ? "left" : "center"} className="ov-acento">{stage}</Texto>}
       </div>
     </Panel>
@@ -48,8 +49,8 @@ export function Ganadas({ state, side, size = 26 }: { state: DeskState; side: Si
           style={{
             width: size,
             height: size,
-            background: index < score[side] ? "var(--ac)" : "transparent",
-            border: `4px solid ${index < score[side] ? "var(--ac)" : "currentColor"}`,
+            background: index < score[side] ? `var(--gana-${side})` : "transparent",
+            border: `4px solid ${index < score[side] ? `var(--gana-${side})` : "currentColor"}`,
           }}
         />
       ))}
@@ -57,18 +58,33 @@ export function Ganadas({ state, side, size = 26 }: { state: DeskState; side: Si
   )
 }
 
-export function PlacaEquipo({ state, side, size = 56, className, turn = 1 }: { state: DeskState; side: Side; size?: number; className?: string; turn?: number }) {
+type PlacaEquipoProps = { state: DeskState; side: Side; size?: number; className?: string; turn?: number; /** Con las partidas ganadas, y la inicial si el equipo no tiene escudo. */ full?: boolean }
+
+export function PlacaEquipo({ state, side, size = 56, className, turn = 1, full = false }: PlacaEquipoProps) {
   const team = state.teams[side]
   const red = side === "red"
   return (
     <Placa tone={side} turn={turn} from={red ? "der" : "izq"} className={cn("gap-7 px-14", red && "flex-row-reverse", className)}>
-      <Escudo team={team} size={size * 1.7} />
-      <Texto size={size} align={red ? "right" : "left"} className="flex-1">{team.name}</Texto>
+      <Escudo team={team} size={size * 1.7} initial={full} />
+      <Texto size={size} lines={2} height={size * 1.9} align={red ? "right" : "left"} className="flex-1">{team.name}</Texto>
+      {full && <Ganadas state={state} side={side} />}
     </Placa>
   )
 }
 
-/** Un patrocinador a la vez, cambia solo. */
+/** Escudo grande con el nombre debajo. */
+export function BloqueEquipo({ state, side, logo, size, height, turn = 1, className }: { state: DeskState; side: Side; logo: number; size: number; /** Alto para el nombre. */ height: number; turn?: number; className?: string }) {
+  const team = state.teams[side]
+  return (
+    <Placa small tone={side} turn={turn} from={side === "red" ? "der" : "izq"} className={cn("ov-bloque shrink-0 flex-col justify-center gap-5 px-9", className)}>
+      <Escudo team={team} size={logo} initial />
+      <Texto size={size} align="center" lines={3} height={height} className="w-full shrink-0">{team.name || "Por definir"}</Texto>
+      <Ganadas state={state} side={side} size={24} />
+    </Placa>
+  )
+}
+
+/** Un patrocinador a la vez, cambia solo. El cuadro se queda quieto: así nunca deja ver lo que tapa. */
 export function Patrocinador({ sponsors, className, every = 8000 }: { sponsors: DeskSponsor[]; className?: string; every?: number }) {
   const shown = sponsors.filter((sponsor) => sponsor.logoUrl || sponsor.name)
   const now = useNow(shown.length > 1, 1000)
@@ -76,15 +92,18 @@ export function Patrocinador({ sponsors, className, every = 8000 }: { sponsors: 
   const sponsor = shown[Math.floor(now / every) % Math.max(1, shown.length)]
   if (!sponsor) return null
   return (
-    <Panel small key={sponsor.id} turn={0} className={cn("grid place-items-center px-6 py-3", className)}>
-      <LogoPatrocinador sponsor={sponsor} />
+    <Panel small turn={0} className={cn("flex items-center justify-center px-6 py-3", className)}>
+      <span key={sponsor.id} className="ov-cambia flex h-full min-w-0 flex-1 items-center justify-center">
+        <LogoPatrocinador sponsor={sponsor} />
+      </span>
     </Panel>
   )
 }
 
+/** Entero y tan grande como deje su caja, que siempre lleva alto fijo: con un alto libre, el logo se corta. */
 function LogoPatrocinador({ sponsor }: { sponsor: DeskSponsor }) {
   return sponsor.logoUrl ? (
-    <img src={sponsor.logoUrl} alt={sponsor.name} className="max-h-full max-w-full object-contain" />
+    <img src={sponsor.logoUrl} alt={sponsor.name} className="h-full max-w-full rounded-lg object-contain" />
   ) : (
     <Texto size={34} align="center" className="w-full">{sponsor.name}</Texto>
   )
@@ -102,7 +121,7 @@ export function Patrocinadores({ sponsors, className }: { sponsors: DeskSponsor[
   return (
     <div key={page} className={cn("flex justify-center gap-6", className)}>
       {shown.slice(page * PER_PAGE, (page + 1) * PER_PAGE).map((sponsor, index) => (
-        <Panel small key={sponsor.id} turn={index} className="grid h-24 w-[400px] place-items-center px-8 py-3">
+        <Panel small key={sponsor.id} turn={index} className={cn("flex h-[136px] max-w-[400px] items-center justify-center py-3", sponsor.logoUrl ? "min-w-[180px] px-6" : "min-w-[300px] px-9")}>
           <LogoPatrocinador sponsor={sponsor} />
         </Panel>
       ))}
@@ -110,20 +129,58 @@ export function Patrocinadores({ sponsors, className }: { sponsors: DeskSponsor[
   )
 }
 
+/** Quiénes narran, en una sola franja. */
 export function Narradores({ casters, className }: { casters: DeskCaster[]; className?: string }) {
-  const named = casters.filter((caster) => caster.name)
+  const named = casters.filter((caster) => caster.name).slice(0, 4)
   if (!named.length) return null
   return (
-    <div className={cn("flex justify-center gap-5", className)}>
-      {named.slice(0, 4).map((caster, index) => (
-        <Panel small key={caster.id} turn={index + 4} className="min-w-[220px] max-w-[400px] px-8 py-3">
-          <Texto size={34} align="center">{caster.name}</Texto>
-          {caster.role && <Texto size={20} align="center" className="ov-suave">{caster.role}</Texto>}
-        </Panel>
+    <Panel small turn={4} className={cn("flex items-stretch", className)}>
+      <Placa small tone="accent" className="ov-etiqueta w-[84px] shrink-0 justify-center"><Mic size={44} strokeWidth={2.4} /></Placa>
+      {named.map((caster, index) => (
+        <div key={caster.id} className="flex min-w-[200px] max-w-[360px] flex-col justify-center px-8" style={{ borderLeft: index ? "3px solid var(--li)" : undefined }}>
+          <Texto size={named.length > 2 ? 38 : 46}>{caster.name}</Texto>
+          {caster.role && <Texto size={26} className="ov-acento">{caster.role}</Texto>}
+        </div>
       ))}
+    </Panel>
+  )
+}
+
+/** Narradores y patrocinadores al pie de una pantalla. */
+export function Pie({ state, className }: { state: DeskState; className?: string }) {
+  return (
+    <div className={cn("flex h-[136px] items-stretch justify-center gap-6", className)}>
+      <Narradores casters={state.casters} />
+      <Patrocinadores sponsors={state.sponsors} />
     </div>
   )
 }
+
+/** Cuadro opaco sobre la partida: un patrocinador a la vez y, debajo, quiénes narran. */
+export function Esquina({ state, className }: { state: DeskState; className?: string }) {
+  const casters = state.casters.filter((caster) => caster.name).slice(0, 4)
+  return (
+    <div className={cn("flex w-[280px] flex-col gap-3", className)}>
+      <Patrocinador sponsors={state.sponsors} className="ov-cuadro h-[280px] w-[280px] !p-5" />
+      {casters.length > 0 && (
+        <Panel small turn={1} className="px-6 py-3">
+          {casters.map((caster, index) => (
+            <div key={caster.id} className="py-2 text-center" style={{ borderTop: index ? "3px solid var(--li)" : undefined }}>
+              <Texto size={36} align="center">{caster.name}</Texto>
+              {caster.role && <Texto size={22} align="center" className="ov-acento">{caster.role}</Texto>}
+            </div>
+          ))}
+        </Panel>
+      )}
+    </div>
+  )
+}
+
+/** Partida que se está jugando: las guardadas más una, salvo que la actual ya esté guardada. */
+export const gameNumber = ({ series, result }: DeskState) => Math.max(1, series.games.length + (result.gameId ? 0 : 1))
+
+export const gameLabel = (state: DeskState) =>
+  state.series.bestOf === 1 ? "Partida única" : `Partida ${gameNumber(state)} de ${state.series.bestOf}`
 
 export const minutes = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`
 

@@ -23,5 +23,5 @@ const FOLDER = "/heroes/v1"
  */
 export const withOwnArt = (hero: HeroCard): HeroCard =>
   OWN.has(hero.slug)
-    ? { ...hero, iconUrl: `${FOLDER}/icono/${hero.slug}.webp`, portraitUrl: `${FOLDER}/retrato/${hero.slug}.webp` }
+    ? { ...hero, iconUrl: `${FOLDER}/icono/${hero.slug}.webp`, portraitUrl: `${FOLDER}/retrato/${hero.slug}.webp`, artUrl: `${FOLDER}/arte/${hero.slug}.webp` }
     : hero

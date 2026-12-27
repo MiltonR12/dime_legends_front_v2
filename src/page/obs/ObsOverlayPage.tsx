@@ -29,7 +29,8 @@ function ObsOverlayPage() {
   }
   if (!state) return null
 
-  const shown = fixed ?? (state.activeOverlay === "nada" ? null : state.activeOverlay)
+  // Una pestaña de OBS sin actualizar puede recibir una pantalla que todavía no conoce.
+  const shown = fixed ?? (isScreen(state.activeOverlay) ? state.activeOverlay : null)
   return (
     <Escenario className="h-screen w-screen">
       <AnimatePresence mode="wait" initial={false}>

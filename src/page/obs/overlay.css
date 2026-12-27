@@ -14,6 +14,7 @@
   text-transform: var(--caja);
   letter-spacing: 0;
   font-variant-numeric: lining-nums;
+  font-variant-ligatures: none;
 }
 
 .ov[data-estilo="altiplano"] { --letra: "Saira Extra Condensed", "Arial Narrow", sans-serif; --peso: 800; --f: 1.24; --caja: uppercase; }
@@ -26,15 +27,26 @@
 .ov[data-estilo="historieta"] { --letra: "Bangers", "Arial Narrow", sans-serif; --peso: 400; --f: 1.06; --caja: uppercase; letter-spacing: 0.02em; }
 .ov[data-estilo="carnaval"] { --letra: "Lilita One", "Arial Rounded MT Bold", sans-serif; --peso: 400; --f: 0.94; --caja: none; }
 
+.ov[data-estilo="dinastia"] { --letra: "Playfair Display SC", "Cinzel", Georgia, serif; --peso: 900; --f: 0.86; --caja: none; }
+.ov[data-estilo="forja"] { --letra: "Big Shoulders Display", "Arial Narrow", sans-serif; --peso: 900; --f: 1.12; --caja: uppercase; letter-spacing: 0.01em; }
+.ov[data-estilo="abismo"] { --letra: "Exo 2", "Saira", sans-serif; --peso: 800; --f: 0.88; --caja: none; }
+.ov[data-estilo="astral"] { --letra: "Marcellus SC", "Cinzel", Georgia, serif; --peso: 400; --f: 0.96; --caja: none; -webkit-text-stroke: 0.024em currentColor; }
+.ov[data-estilo="cromo"] { --letra: "Unbounded", "Saira", sans-serif; --peso: 800; --f: 0.7; --caja: none; }
+.ov[data-estilo="tinta"] { --letra: "Kaushan Script", Georgia, serif; --peso: 400; --f: 0.9; --caja: none; }
+
 .ov-t { font-size: calc(var(--s) * var(--f) * 1px); }
 /* Las letras inclinadas se salen un poco de su caja: sin esto se corta la última */
 .ov[data-estilo="estadio"] .ov-t,
 .ov[data-estilo="historieta"] .ov-t { padding-right: 0.09em; }
+.ov[data-estilo="tinta"] .ov-t { padding-right: 0.17em; }
 /* Baja el fondo del estilo donde hay texto fuera de los paneles */
 .ov-calma { position: absolute; inset: 0; background: var(--su); opacity: 0; }
 [data-estilo="templo"] .ov-calma { opacity: 0.6; }
 [data-estilo="carnaval"] .ov-calma { opacity: 0.72; }
 [data-estilo="historieta"] .ov-calma { opacity: 0.4; }
+[data-fino] .ov-calma { opacity: 0.42; }
+[data-estilo="tinta"] .ov-calma,
+[data-estilo="cromo"] .ov-calma { opacity: 0.55; }
 .ov-num { font-variant-numeric: lining-nums tabular-nums; }
 .ov-suave { color: var(--mu); }
 .ov-acento { color: var(--ac-tx); }
@@ -141,9 +153,80 @@
 [data-estilo="historieta"] .ov-marco { box-shadow: 0 0 0 4px var(--tx); }
 [data-estilo="carnaval"] .ov-marco { border-radius: 50%; }
 
+/* ---- Estilos con marco tallado ----
+   --mb es el tamaño de la esquina. La barra del marco no está en el borde de su imagen
+   (--borde), así que el marco sale un poco hacia afuera para que quede sobre el filo. */
+[data-fino] .ov-placa,
+[data-fino] .ov-panel { --mb: 80px; border-radius: calc(var(--mb) * var(--rad, 0.18)); }
+[data-fino] .ov-placa { --mb: 58px; background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.05) 40%, rgba(0, 0, 0, 0.04) 56%, rgba(0, 0, 0, 0.36)); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.32); }
+[data-fino] .ov-panel { background-image: linear-gradient(165deg, var(--su2), var(--su) 62%); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.34); }
+[data-fino] .ov-chica { --mb: 40px; }
+[data-fino] .ov-medio { --mb: 50px; }
+[data-fino] .ov-tabla { padding: 8px 14px; }
+[data-fino] .ov-bloque { --mb: 92px; }
+[data-fino] .ov-tarjeta { --mb: 62px; }
+[data-fino] .ov-placa::after,
+[data-fino] .ov-panel::after {
+  content: "";
+  position: absolute;
+  inset: calc(var(--mb) * var(--borde) * -1);
+  border: var(--mb) solid transparent;
+  border-image: var(--marco) var(--corte) / var(--mb) stretch;
+  pointer-events: none;
+}
+/* Una luz que cruza las placas de equipo cada tanto */
+[data-fino] .ov-placa[data-tono="blue"]::before,
+[data-fino] .ov-placa[data-tono="red"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(105deg, transparent 44%, rgba(255, 255, 255, 0.34) 50%, transparent 56%) no-repeat 130% 0 / 260% 100%;
+  animation: ov-barre 9s ease-in-out infinite;
+  animation-delay: calc(var(--n, 0) * 0.4s + 1.2s);
+}
+[data-fino] .ov-etiqueta { border-radius: 4px; box-shadow: none; }
+[data-fino] .ov-etiqueta::after,
+[data-fino] .ov-etiqueta::before { display: none; }
+[data-fino] .ov-acento .ov-t,
+[data-fino] .ov-t.ov-acento { background: linear-gradient(180deg, var(--ac-1) 12%, var(--ac-tx) 52%, var(--ac-2) 92%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+[data-fino] .ov-marco { box-shadow: 0 0 0 4px var(--ac), 0 10px 26px rgba(0, 0, 0, 0.4); border-radius: 6px; }
+
+[data-estilo="astral"] { --rad: 0.42; }
+[data-estilo="cromo"] { --rad: 0.36; }
+[data-estilo="abismo"] { --rad: 0.3; }
+[data-estilo="tinta"] { --rad: 0; }
+[data-estilo="astral"] .ov-marco,
+[data-estilo="abismo"] .ov-marco { border-radius: 50%; }
+[data-estilo="cromo"] .ov-marco { border-radius: 26%; }
+/* Papel y tinta: colores planos, sin brillo de metal */
+[data-estilo="tinta"] .ov-placa { background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(0, 0, 0, 0.14)); box-shadow: none; }
+[data-estilo="tinta"] .ov-panel { background-image: none; background-color: var(--su); box-shadow: 0 10px 26px rgba(60, 40, 20, 0.2); }
+[data-estilo="cromo"] .ov-panel { background-image: linear-gradient(165deg, #fff, var(--su) 70%); box-shadow: 0 16px 40px rgba(70, 40, 160, 0.2); }
+[data-estilo="cromo"] .ov-placa { box-shadow: 0 12px 30px rgba(70, 40, 160, 0.26); }
+
+/* Fondo con vida: se acerca muy lento y lleva algo flotando */
+[data-fino] .ov-deriva { animation: ov-deriva 46s ease-in-out infinite alternate; }
+.ov-polvo { position: absolute; inset: 0; overflow: hidden; }
+.ov-polvo i { position: absolute; left: var(--x); top: var(--y); width: calc(var(--z) * 7px); height: calc(var(--z) * 7px); border-radius: 50%; background: var(--ac-1); opacity: 0; animation: ov-flota var(--t) linear infinite; animation-delay: var(--d); }
+[data-estilo="forja"] .ov-polvo i { background: var(--ac); box-shadow: 0 0 12px 3px var(--ac); animation-name: ov-brasa; animation-duration: calc(var(--t) * 0.6); top: 100%; }
+[data-estilo="abismo"] .ov-polvo i { width: calc(var(--z) * 20px); height: calc(var(--z) * 20px); background: none; border: 2px solid var(--ac-1); animation-name: ov-brasa; top: 100%; }
+[data-estilo="astral"] .ov-polvo i { background: #fff; box-shadow: 0 0 10px 2px var(--ac); animation-name: ov-titila; animation-duration: calc(var(--t) * 0.35); }
+[data-estilo="cromo"] .ov-polvo i { width: calc(var(--z) * 26px); height: calc(var(--z) * 26px); border-radius: 0; background: #fff; -webkit-clip-path: polygon(50% 0, 57% 43%, 100% 50%, 57% 57%, 50% 100%, 43% 57%, 0 50%, 43% 43%); clip-path: polygon(50% 0, 57% 43%, 100% 50%, 57% 57%, 50% 100%, 43% 57%, 0 50%, 43% 43%); animation-name: ov-titila; animation-duration: calc(var(--t) * 0.35); }
+[data-estilo="tinta"] .ov-polvo i { width: calc(var(--z) * 22px); height: calc(var(--z) * 13px); border-radius: 80% 0 80% 0; background: var(--ac); animation-name: ov-petalo; top: -3%; }
+
+/* Funde una ilustración con lo que tenga al lado */
+.ov-funde-der { -webkit-mask-image: linear-gradient(90deg, #000 52%, transparent); mask-image: linear-gradient(90deg, #000 52%, transparent); }
+.ov-funde-izq { -webkit-mask-image: linear-gradient(-90deg, #000 52%, transparent); mask-image: linear-gradient(-90deg, #000 52%, transparent); }
+.ov-pie { background: linear-gradient(0deg, var(--su) 34%, transparent); }
+[data-fino] .ov-lleno { border-radius: inherit; }
+.ov-acerca { animation: ov-acerca 9s cubic-bezier(0.16, 1, 0.3, 1) both; transform-origin: 50% 20%; }
+.ov-avance { animation: ov-avance 6s cubic-bezier(0.3, 0.1, 0.3, 1) both; transform-origin: 0 50%; animation-delay: calc(var(--n, 0) * 120ms); }
+
 .ov-linea { background-color: var(--li); }
 
 /* Entradas. --n es el turno de cada pieza */
+.ov-cambia { animation: ov-asoma 0.6s ease-out both; }
 .ov-entra { animation: ov-sube 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: calc(var(--n, 0) * 60ms); }
 .ov-entra[data-de="izq"] { animation-name: ov-izq; }
 .ov-entra[data-de="der"] { animation-name: ov-der; }
@@ -156,8 +239,13 @@
 [data-estilo="templo"] .ov-entra { animation-name: ov-revela; animation-duration: 0.8s; }
 [data-estilo="historieta"] .ov-entra { animation-name: ov-golpe; animation-duration: 0.32s; }
 [data-estilo="carnaval"] .ov-entra { animation-name: ov-cae; animation-duration: 0.6s; }
+[data-fino] .ov-entra { animation-duration: 0.7s; }
+[data-estilo="dinastia"] .ov-entra,
+[data-estilo="astral"] .ov-entra { animation-name: ov-revela; }
+[data-estilo="tinta"] .ov-entra { animation-name: ov-asoma; animation-duration: 0.9s; }
 .ov-late { animation: ov-late 0.45s cubic-bezier(0.16, 1, 0.3, 1); }
 [data-quieto] *,
+[data-quieto] *::before,
 [data-quieto] *::after { animation: none !important; transition: none !important; }
 
 @keyframes ov-sube { from { opacity: 0; transform: translateY(48px); } to { opacity: 1; transform: none; } }
@@ -169,3 +257,11 @@
 @keyframes ov-golpe { from { opacity: 0; transform: scale(1.5) rotate(-3deg); } to { opacity: 1; transform: none; } }
 @keyframes ov-cae { from { opacity: 0; transform: translateY(-90px) rotate(1.5deg); } to { opacity: 1; transform: none; } }
 @keyframes ov-late { from { transform: scale(1.28); } to { transform: none; } }
+@keyframes ov-acerca { from { transform: scale(1.16); } to { transform: none; } }
+@keyframes ov-avance { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes ov-barre { 0%, 70% { background-position: 130% 0; } 100% { background-position: -30% 0; } }
+@keyframes ov-deriva { from { transform: none; } to { transform: scale(1.06); } }
+@keyframes ov-flota { 0% { opacity: 0; transform: translate(0, 60px); } 30%, 70% { opacity: 0.8; } 100% { opacity: 0; transform: translate(50px, -160px); } }
+@keyframes ov-brasa { 0% { opacity: 0; transform: none; } 12% { opacity: 0.9; } 70% { opacity: 0.7; } 100% { opacity: 0; transform: translate(90px, -1050px); } }
+@keyframes ov-titila { 0%, 100% { opacity: 0; transform: scale(0.4); } 50% { opacity: 0.95; transform: none; } }
+@keyframes ov-petalo { 0% { opacity: 0; transform: none; } 10%, 80% { opacity: 0.75; } 100% { opacity: 0; transform: translate(-240px, 1080px) rotate(420deg); } }

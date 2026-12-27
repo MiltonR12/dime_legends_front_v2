@@ -23,7 +23,7 @@ type Props = {
   onClose: () => void
   /** Puede guardar diseños en su cuenta. Quien solo maneja la transmisión, no. */
   canSave: boolean
-  /** Lo pone en las ocho pantallas del torneo. Sin esto, solo se ve y se guarda. */
+  /** Lo pone en las nueve pantallas del torneo. Sin esto, solo se ve y se guarda. */
   onUse?: (look: Look, designId?: string) => Promise<boolean>
   /** Ya es el del torneo. */
   used?: boolean

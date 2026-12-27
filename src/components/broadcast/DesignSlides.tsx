@@ -3,14 +3,14 @@ import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react"
 import { SCREEN_LABEL, SCREENS, type Look } from "@/broadcast/types"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import { SamplePreview } from "./DesignGallery"
+import { COVER, SamplePreview } from "./DesignGallery"
 
 const EVERY = 4000
 
-/** Las ocho pantallas de un diseño, una por una, como una presentación. */
+/** Las nueve pantallas de un diseño, una por una, como una presentación. */
 function DesignSlides({ look, compact = false }: { look: Look; /** Deja sitio para el editor. */ compact?: boolean }) {
-  // Empieza en Presentación, la misma que se ve en la galería.
-  const [index, setIndex] = useState(1)
+  // Empieza en la misma que se ve en la galería.
+  const [index, setIndex] = useState(SCREENS.indexOf(COVER))
   const [playing, setPlaying] = useState(false)
   const screen = SCREENS[index]
 

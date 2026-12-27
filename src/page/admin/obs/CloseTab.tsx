@@ -17,6 +17,16 @@ import MatchClose from "./MatchClose"
 import { Stepper } from "./NumberField"
 import { DeskSelect } from "./DeskSelect"
 
+/** Página de Moonton donde se crean las salas que guardan su resultado. */
+const MATCH_TOOL = "https://play.mobilelegends.com/match/#/"
+
+/** ID de la sala, aunque se pegue dentro del enlace para compartirla. */
+const roomIdOf = (text: string) =>
+  (text.match(/[0-9a-f]{24}/i)?.[0] ?? text.replace(/[^a-z0-9]/gi, "").slice(0, 40)).toLowerCase()
+
+/** El juego muestra otro número, largo y sin letras, que Moonton no deja consultar. */
+const isBattleId = (id: string) => /^\d{15,}$/.test(id)
+
 const UNSET = "none"
 const HIDDEN = "Perfil oculto en el juego"
 const keyOf = (row: { side: Side; name: string }) => `${row.side}:${row.name}`
@@ -251,7 +261,7 @@ function GameLog({ games, rosterOf, heroes, actions, onImage }: {
                 <p className="text-[13px] text-admin-muted">
                   {new Date(game.playedAt).toLocaleString("es", { dateStyle: "medium", timeStyle: "short" })}
                   {game.durationSec > 0 && `, duró ${formatClock(game.durationSec * 1000)}`}
-                  {game.matchId ? `, Match ID ${game.matchId}` : ", escrita a mano"}
+                  {game.matchId ? `, sala ${game.matchId}` : ", escrita a mano"}
                 </p>
                 <div className="grid gap-5 sm:grid-cols-2">
                   {SIDES.map((side) => {
@@ -362,14 +372,16 @@ function CloseTab({ id, desk, heroes, battles, role, rosterOf, send, settled, on
               }}
             >
               <label className="min-w-[min(100%,14rem)] flex-1 space-y-1.5 text-[13px] leading-5 text-admin-muted">
-                <span>Match ID</span>
+                <span>ID de la sala</span>
                 <Input
-                  inputMode="numeric"
                   autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
                   value={matchId}
-                  maxLength={30}
+                  placeholder="6619c82f7627cef540df6db3"
+                  aria-describedby={isBattleId(matchId) ? "battle-id" : undefined}
                   onChange={(event) => {
-                    setMatchId(event.target.value.replace(/\D/g, ""))
+                    setMatchId(roomIdOf(event.target.value))
                     setFound(null)
                   }}
                 />
@@ -379,11 +391,30 @@ function CloseTab({ id, desk, heroes, battles, role, rosterOf, send, settled, on
                 Buscar partida
               </Button>
             </form>
-            <p className="text-[13px] leading-5 text-admin-muted">
-              {ready
-                ? "Funciona con salas creadas en la herramienta oficial de torneos de Mobile Legends, cuando la partida ya terminó."
-                : "Primero elige el cruce que está en la mesa."}
-            </p>
+            {isBattleId(matchId) && (
+              <p id="battle-id" role="status" className="flex items-start gap-2 text-[13px] leading-5 text-admin-warning">
+                <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                <span>Ese parece el Battle ID del juego. El de la sala lleva letras y números.</span>
+              </p>
+            )}
+            {!ready && <p className="text-[13px] leading-5 text-admin-muted">Primero elige el cruce que está en la mesa.</p>}
+            <details className="group rounded-md border border-admin-border bg-admin-surface px-3 py-2.5 text-[13px] leading-5 text-admin-muted">
+              <summary className="cursor-pointer font-medium text-admin-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-admin-accent">
+                ¿De dónde saco el ID de la sala?
+              </summary>
+              <p className="mt-2">
+                De la herramienta oficial de torneos de Mobile Legends. El Battle ID que muestra el juego es otro número y no sirve aquí.
+              </p>
+              <ol className="mt-2 list-decimal space-y-1 pl-5">
+                <li>
+                  Antes de jugar, crea la partida en la{" "}
+                  <a href={MATCH_TOOL} target="_blank" rel="noreferrer" className="text-admin-accent-text underline underline-offset-4">herramienta oficial</a>, en Create Game.
+                </li>
+                <li>Escanea el código QR con el celular para abrir la sala, y comparte el enlace con los jugadores.</li>
+                <li>Copia el ID que sale debajo del código QR. Cuando la partida termine, búscalo aquí.</li>
+              </ol>
+              <p className="mt-2">Si ya jugaron en una sala normal, escribe el resultado a mano más abajo.</p>
+            </details>
             {found && (
               <Review
                 // Al cambiar de lado cambian el ganador y los nombres: se empieza de nuevo.

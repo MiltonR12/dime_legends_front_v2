@@ -13,15 +13,15 @@ import { isOrganizer } from "@/lib/roles"
 
 type Props = { desk: DeskState; send: (event: DeskEvent) => Promise<boolean> }
 
-/** Diseño que usa el torneo. Si no es igual en las ocho pantallas, viene de antes de los paquetes. */
+/** Diseño que usa el torneo. Si no es igual en las nueve pantallas, viene de antes de los paquetes. */
 const currentOf = ({ designs }: DeskState, choices: Choice[]): { name: string; note: string; key: string | null; choice?: Choice } => {
-  const all = SCREENS.map((screen) => designs[screen])
+  const all = SCREENS.flatMap((screen) => designs[screen] ?? [])
   if (all.some((design) => design.base === "clasico")) {
-    return { key: null, name: "Diseño anterior", note: "Elige uno de la galería para que las ocho pantallas combinen." }
+    return { key: null, name: "Diseño anterior", note: "Elige uno de la galería para que las nueve pantallas combinen." }
   }
   const look = lookOf(all[0])
   if (!all.every((design) => sameLook(lookOf(design), look))) {
-    return { key: null, name: "Mezcla de diseños", note: "Al elegir uno de la galería se usa en las ocho pantallas." }
+    return { key: null, name: "Mezcla de diseños", note: "Al elegir uno de la galería se usa en las nueve pantallas." }
   }
   const { from } = all[0]
   // Si el diseño cambió después de elegirlo, el torneo conserva su copia y se puede volver a elegir.
@@ -69,7 +69,7 @@ function DesignTab({ desk, send }: Props) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-semibold text-admin-text">Galería</h2>
-            <p className="text-[13px] leading-5 text-admin-muted">Cada diseño trae las ocho pantallas. Ábrelo para verlas.</p>
+            <p className="text-[13px] leading-5 text-admin-muted">Cada diseño trae las nueve pantallas. Ábrelo para verlas.</p>
           </div>
           <Button type="button" onClick={() => setView(NEW_DESIGN)}><Plus /> Crear diseño</Button>
         </div>

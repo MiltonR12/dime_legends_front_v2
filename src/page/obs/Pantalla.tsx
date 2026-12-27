@@ -1,5 +1,7 @@
 import { lazy, Suspense, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode } from "react"
 import type { DeskDesign, ScreenId } from "@/broadcast/types"
+import { BASE_INFO, baseLook, knownBase } from "@/broadcast/looks"
+import { Carga } from "./Carga"
 import { Lienzo } from "./Lienzo"
 import { Draft, Espera, LlaveCompleta, Marcador, Mvp, Presentacion, Resultado, Serie } from "./Pantallas"
 import type { ScreenProps } from "./partes"
@@ -16,6 +18,7 @@ const SCREEN: Record<ScreenId, ComponentType<ScreenProps>> = {
   espera: Espera,
   presentacion: Presentacion,
   draft: Draft,
+  carga: Carga,
   marcador: Marcador,
   resultado: Resultado,
   mvp: Mvp,
@@ -24,6 +27,8 @@ const SCREEN: Record<ScreenId, ComponentType<ScreenProps>> = {
 }
 
 const CALM: ReadonlySet<ScreenId> = new Set(["llave", "resultado", "mvp"])
+/** Los estilos con marco tienen fondos más cargados: también hay que suavizarlos aquí. */
+const CALM_FRAMED: ReadonlySet<ScreenId> = new Set(["espera", "serie"])
 
 type Props = ScreenProps & {
   screen: ScreenId
@@ -34,12 +39,16 @@ type Props = ScreenProps & {
 
 /** Una pantalla de la transmisión, de 1920 x 1080. La usan OBS, la vista previa y la galería. */
 export function Pantalla({ screen, design, still, ...props }: Props) {
-  const { base, ...look } = design ?? props.state.designs[screen]
+  // Un servidor sin actualizar todavía no manda el diseño de una pantalla nueva: usa el del draft.
+  const { designs } = props.state
+  const { base, ...look } = design ?? designs[screen] ?? (designs.draft.base === "clasico" ? baseLook("altiplano") : designs.draft)
   const Classic = CLASSIC[screen]
   if (base === "clasico" && Classic) return <Suspense fallback={null}><Classic {...props} /></Suspense>
   const Screen = SCREEN[screen]
+  const shown = base === "clasico" ? "altiplano" : knownBase(base)
+  const calm = CALM.has(screen) || (CALM_FRAMED.has(screen) && BASE_INFO[shown].frame !== undefined)
   return (
-    <Lienzo look={{ ...look, base: base === "clasico" ? "altiplano" : base }} transparent={screen === "marcador"} calm={CALM.has(screen)} still={still}>
+    <Lienzo look={{ ...look, base: shown }} transparent={screen === "marcador"} calm={calm} still={still}>
       <Screen {...props} />
     </Lienzo>
   )

@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 import { Escenario, Pantalla } from "@/page/obs/Pantalla"
 
-/** Paquete de ocho pantallas que se puede elegir: un estilo de la casa o uno guardado. */
+/** Paquete de nueve pantallas que se puede elegir: un estilo de la casa o uno guardado. */
 export type Choice = { key: string; name: string; note: string; look: Look; design?: TDesign }
 
 export const BASE_CHOICES: Choice[] = BASES.map((base) => ({
@@ -42,8 +42,8 @@ export const SamplePreview = memo(function SamplePreview({ look, screen, classNa
 })
 
 /** Las que mejor muestran un diseño. Siempre las mismas, para poder comparar. */
-const COVER: ScreenId = "presentacion"
-const STRIP: ScreenId[] = ["draft", "resultado", "mvp"]
+export const COVER: ScreenId = "carga"
+const STRIP: ScreenId[] = ["presentacion", "draft", "mvp"]
 
 type Props = {
   choices: Choice[]
