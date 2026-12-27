@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { TeamPicker } from "./DeskPanels"
 import { DeskSelect } from "./DeskSelect"
+import RoomButton from "./RoomDialog"
 
 const dayKey = (value: string | Date) => {
   const date = value instanceof Date ? value : new Date(value)
@@ -36,10 +37,10 @@ export const battleLabel = (battle: TBattle) => {
 export const usePlayable = (battles: TBattle[]) =>
   useMemo(() => battles.filter(paired).sort((a, b) => +new Date(a.date) - +new Date(b.date)), [battles])
 
-type Props = { desk: DeskState; battles: TBattle[]; teams: Team[]; send: (event: DeskEvent) => Promise<boolean> }
+type Props = { id: string; desk: DeskState; battles: TBattle[]; teams: Team[]; send: (event: DeskEvent) => Promise<boolean> }
 
 /** Qué cruce está en la mesa. */
-function MatchPicker({ desk, battles, teams, send }: Props) {
+function MatchPicker({ id, desk, battles, teams, send }: Props) {
   const playable = usePlayable(battles)
   const days = useMemo(() => [...new Set(playable.map((battle) => dayKey(battle.date)).filter(Boolean))].sort(), [playable])
   const [day, setDay] = useState("")
@@ -101,6 +102,7 @@ function MatchPicker({ desk, battles, teams, send }: Props) {
         >
           <ArrowLeftRight /> Cambiar lados
         </Button>
+        <RoomButton id={id} desk={desk} />
         <Button type="button" variant="ghost" aria-expanded={custom} onClick={() => setCustom((open) => !open)}>
           Elegir equipos a mano
         </Button>

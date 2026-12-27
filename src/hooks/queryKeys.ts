@@ -21,6 +21,7 @@ export const queryKeys = {
     bracket: (tournamentId: string) => ["broadcast", tournamentId, "bracket"] as const,
     games: (tournamentId: string) => ["broadcast", tournamentId, "games"] as const,
     history: (tournamentId: string) => ["broadcast", tournamentId, "history"] as const,
+    room: (tournamentId: string, pair: string) => ["broadcast", tournamentId, "room", pair] as const,
   },
   designs: {
     all: ["designs"] as const,

@@ -66,3 +66,9 @@ export type PlayerTotals = {
 export type HeroTotals = { slug: string; picks: number; wins: number; bans: number }
 
 export type GameHistory = { games: PublicGame[]; players: PlayerTotals[]; heroes: HeroTotals[] }
+
+/** create: falta abrirla en el juego. room: esperando jugadores. unknown: Mobile Legends no responde. */
+export type RoomStatus = "create" | "room" | "battle" | "result" | "closed" | "unknown"
+
+/** Sala de la herramienta oficial para el cruce que está en la mesa. */
+export type MatchRoom = { id: string; name: string; status: RoomStatus; url: string | null }

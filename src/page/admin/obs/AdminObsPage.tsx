@@ -102,7 +102,7 @@ function Desk({ id }: { id: string }) {
   return (
     <div className="mx-auto max-w-7xl space-y-5 text-admin-text">
       <PageHeader title="Transmisión" description="Prepara cada pantalla en la vista previa y ponla al aire cuando esté lista." />
-      <MatchPicker desk={desk} battles={battles} teams={accepted} send={send} />
+      <MatchPicker id={id} desk={desk} battles={battles} teams={accepted} send={send} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] xl:gap-8">
         <div className="min-w-0 self-start lg:sticky lg:top-0">
           <LivePanel

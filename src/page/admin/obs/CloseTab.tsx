@@ -3,14 +3,14 @@ import { Loader2, Search, TriangleAlert } from "lucide-react"
 import { useMutation } from "@tanstack/react-query"
 import { previewGameApi } from "@/app/api/broadcast/broadcastApi"
 import type { TBattle } from "@/app/api/battle/battle.types"
-import type { GamePreview, PreviewPlayer, StaffGame } from "@/app/api/broadcast/games.types"
+import type { GamePreview, PreviewPlayer, RoomStatus, StaffGame } from "@/app/api/broadcast/games.types"
 import { formatClock, seriesWinner, SIDES, type DeskEvent, type DeskState, type HeroCard, type Side } from "@/broadcast/types"
 import SocialImage from "@/components/broadcast/SocialImage"
 import ModalDelete from "@/components/modals/ModalDelete"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useSetBattleWinner } from "@/hooks/battle"
-import { useGameActions, useGames } from "@/hooks/broadcast"
+import { useGameActions, useGames, useRoom } from "@/hooks/broadcast"
 import { canDo, type TournamentRole } from "@/lib/tournamentRoles"
 import { cn } from "@/lib/utils"
 import MatchClose from "./MatchClose"
@@ -26,6 +26,15 @@ const roomIdOf = (text: string) =>
 
 /** El juego muestra otro número, largo y sin letras, que Moonton no deja consultar. */
 const isBattleId = (id: string) => /^\d{15,}$/.test(id)
+
+/** Qué falta para poder leer el resultado de la sala creada desde el panel. */
+const ROOM_WAIT: Record<Exclude<RoomStatus, "result">, string> = {
+  create: "Tu sala todavía no se abrió en el juego.",
+  room: "Tu sala está abierta y espera a los jugadores.",
+  battle: "La partida de tu sala se está jugando. Al terminar, la traes desde aquí.",
+  closed: "Tu sala se cerró sin partida. Crea otra junto al cruce.",
+  unknown: "Mobile Legends no responde ahora. Seguimos intentando.",
+}
 
 const UNSET = "none"
 const HIDDEN = "Perfil oculto en el juego"
@@ -335,9 +344,14 @@ function CloseTab({ id, desk, heroes, battles, role, rosterOf, send, settled, on
   const [found, setFound] = useState<GamePreview | null>(null)
   const [image, setImage] = useState<StaffGame | null>(null)
   const search = useMutation({
-    mutationFn: (swap?: boolean) => previewGameApi(id, { matchId: matchId.trim(), swap }),
+    mutationFn: (payload: { matchId: string; swap?: boolean }) => previewGameApi(id, payload),
     onSuccess: setFound,
   })
+  const { data: room } = useRoom(id, desk)
+  const find = (code: string) => {
+    setFound(null)
+    search.mutate({ matchId: code })
+  }
   const ready = Boolean(desk.teams.blue.teamId && desk.teams.red.teamId)
   const saved = desk.result.gameId !== null
   const savedGame = games.find((game) => game.id === desk.result.gameId)
@@ -363,12 +377,24 @@ function CloseTab({ id, desk, heroes, battles, role, rosterOf, send, settled, on
         <>
           <section className="space-y-3">
             <h2 className="text-sm font-semibold text-admin-text">Leer el resultado del juego</h2>
+            {room && !found && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-admin-border bg-admin-surface p-4">
+                <p className="min-w-0 flex-[1_1_14rem] text-sm leading-5 text-admin-text">
+                  {room.status === "result" ? "La partida de tu sala terminó." : ROOM_WAIT[room.status]}
+                </p>
+                {room.status === "result" && (
+                  <Button type="button" className="h-11 md:h-9" disabled={search.isPending} onClick={() => find(room.id)}>
+                    {search.isPending && <Loader2 className="animate-spin" />}
+                    Traer resultado
+                  </Button>
+                )}
+              </div>
+            )}
             <form
               className="flex flex-wrap items-end gap-3"
               onSubmit={(event) => {
                 event.preventDefault()
-                setFound(null)
-                search.mutate(undefined)
+                find(matchId)
               }}
             >
               <label className="min-w-[min(100%,14rem)] flex-1 space-y-1.5 text-[13px] leading-5 text-admin-muted">
@@ -403,28 +429,25 @@ function CloseTab({ id, desk, heroes, battles, role, rosterOf, send, settled, on
                 ¿De dónde saco el ID de la sala?
               </summary>
               <p className="mt-2">
-                De la herramienta oficial de torneos de Mobile Legends. El Battle ID que muestra el juego es otro número y no sirve aquí.
+                No hace falta si creas la sala aquí: antes de jugar toca Crear sala, junto al cruce, y al terminar trae el resultado con un botón.
               </p>
-              <ol className="mt-2 list-decimal space-y-1 pl-5">
-                <li>
-                  Antes de jugar, crea la partida en la{" "}
-                  <a href={MATCH_TOOL} target="_blank" rel="noreferrer" className="text-admin-accent-text underline underline-offset-4">herramienta oficial</a>, en Create Game.
-                </li>
-                <li>Escanea el código QR con el celular para abrir la sala, y comparte el enlace con los jugadores.</li>
-                <li>Copia el ID que sale debajo del código QR. Cuando la partida termine, búscalo aquí.</li>
-              </ol>
+              <p className="mt-2">
+                Si la creaste en la{" "}
+                <a href={MATCH_TOOL} target="_blank" rel="noreferrer" className="text-admin-accent-text underline underline-offset-4">herramienta oficial</a>
+                , copia el ID que sale debajo del código QR. El Battle ID que muestra el juego es otro número y no sirve.
+              </p>
               <p className="mt-2">Si ya jugaron en una sala normal, escribe el resultado a mano más abajo.</p>
             </details>
             {found && (
               <Review
                 // Al cambiar de lado cambian el ganador y los nombres: se empieza de nuevo.
                 key={`${found.matchId}-${found.swap}`}
-                found={search.variables === undefined ? found : { ...found, sure: true }}
+                found={search.variables?.swap === undefined ? found : { ...found, sure: true }}
                 desk={desk}
                 heroes={heroes}
                 busy={search.isPending}
                 saving={actions.save.isPending}
-                onSwap={(swap) => search.mutate(swap)}
+                onSwap={(swap) => search.mutate({ matchId: found.matchId, swap })}
                 onCancel={() => setFound(null)}
                 onSave={(payload) =>
                   actions.save.mutate(

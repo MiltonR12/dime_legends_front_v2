@@ -2,6 +2,13 @@ import { URL_API } from "@/config";
 import axios from "axios";
 import { CustomToast } from "@/lib/handleToast";
 
+declare module "axios" {
+  interface AxiosRequestConfig {
+    /** Se repite sola: si falla no muestra un aviso cada vez. */
+    quiet?: boolean;
+  }
+}
+
 export const SESSION_EXPIRED_EVENT = "session-expired";
 
 const instance = axios.create({
@@ -41,11 +48,11 @@ instance.interceptors.response.use(
         localStorage.removeItem("token");
         CustomToast.error("Tu sesión expiró. Inicia sesión de nuevo");
         window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
-      } else if (status >= 400) {
+      } else if (status >= 400 && !error.config?.quiet) {
         const message = messageOf(data);
         CustomToast.error(message && !TECHNICAL.test(message) ? message : "El servidor no pudo completar la acción. Inténtalo de nuevo");
       }
-    } else {
+    } else if (!error.config?.quiet) {
       CustomToast.error(error.message || "No se pudo conectar con el servidor");
     }
     return Promise.reject(error);

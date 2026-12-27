@@ -1,7 +1,7 @@
 import axios from "@/lib/axios"
 import type { ApiResponse } from "../response"
 import type { DeskEvent, DeskState } from "@/broadcast/types"
-import type { GameHistory, GamePreview, PSaveGame, StaffGame } from "./games.types"
+import type { GameHistory, GamePreview, MatchRoom, PSaveGame, StaffGame } from "./games.types"
 
 export const openDeskApi = async (id: string) => {
   const { data } = await axios.post<ApiResponse<DeskState>>(`/broadcast/${id}`)
@@ -15,6 +15,16 @@ export const updateDeskApi = async (id: string, event: DeskEvent) => {
 
 /** Moonton puede tardar: estas esperan más que el resto. */
 const SLOW = { timeout: 15_000 }
+
+export const getRoomApi = async (id: string) => {
+  const { data } = await axios.get<ApiResponse<MatchRoom | null>>(`/broadcast/${id}/room`, { ...SLOW, quiet: true })
+  return data.data
+}
+
+export const createRoomApi = async (id: string) => {
+  const { data } = await axios.post<ApiResponse<MatchRoom>>(`/broadcast/${id}/room`, undefined, SLOW)
+  return data.data
+}
 
 export const previewGameApi = async (id: string, payload: { matchId: string; swap?: boolean }) => {
   const { data } = await axios.post<ApiResponse<GamePreview>>(`/broadcast/${id}/games/preview`, payload, SLOW)

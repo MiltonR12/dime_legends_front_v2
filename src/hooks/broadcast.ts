@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { deleteGameApi, assignPlayerApi, getGamesApi, getHistoryApi, saveGameApi } from "@/app/api/broadcast/broadcastApi"
+import { assignPlayerApi, createRoomApi, deleteGameApi, getGamesApi, getHistoryApi, getRoomApi, saveGameApi } from "@/app/api/broadcast/broadcastApi"
 import type { PSaveGame } from "@/app/api/broadcast/games.types"
 import {
   createDesignApi,
@@ -46,6 +46,35 @@ export function useGameActions(tournamentId: string, onDesk: (state: DeskState) 
       onSuccess,
     }),
   }
+}
+
+const LOOK_EVERY = 5000
+
+const roomKey = (tournamentId: string, { teams: { blue, red } }: DeskState) =>
+  queryKeys.broadcast.room(tournamentId, [blue.teamId ?? "", red.teamId ?? ""].sort().join("-"))
+
+/** Sala del cruce de la mesa. Se vuelve a mirar sola hasta que la partida termina. */
+export function useRoom(tournamentId: string, desk: DeskState) {
+  return useQuery({
+    queryKey: roomKey(tournamentId, desk),
+    queryFn: () => getRoomApi(tournamentId),
+    enabled: Boolean(desk.teams.blue.teamId && desk.teams.red.teamId),
+    retry: false,
+    refetchInterval: ({ state: { data } }) => (data && data.status !== "result" && data.status !== "closed" ? LOOK_EVERY : false),
+  })
+}
+
+export function useCreateRoom(tournamentId: string, desk: DeskState) {
+  const qc = useQueryClient()
+  const queryKey = roomKey(tournamentId, desk)
+  return useMutation({
+    mutationFn: async () => {
+      // Una consulta en camino no debe pisar a la sala nueva con la anterior.
+      await qc.cancelQueries({ queryKey })
+      return createRoomApi(tournamentId)
+    },
+    onSuccess: (room) => qc.setQueryData(queryKey, room),
+  })
 }
 
 export function useDesigns() {
