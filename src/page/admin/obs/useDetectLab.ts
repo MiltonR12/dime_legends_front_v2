@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { cellsOf, DEFAULT_BOXES, readBoxes, saveBoxes, shapeOf, SLOTS, type Boxes } from "@/broadcast/boxes"
+import { cellsOf, defaultBoxes, readBoxes, saveBoxes, shapeOf, SLOTS, type Boxes } from "@/broadcast/boxes"
 import type { HeroCard } from "@/broadcast/types"
 import { clearSamples, loadSamples, saveSamples, type Sample } from "@/ia/memory"
-import { judge, loadImage, loadRefs, scanShot, type Reading, type Refs, type Scan } from "@/ia/reader"
+import { judgeShot, loadImage, loadRefs, scanShot, type Reading, type Refs, type Scan } from "@/ia/reader"
 import { CustomToast } from "@/lib/handleToast"
 
 const KINDS = SLOTS.map(({ kind }) => kind)
@@ -56,7 +56,7 @@ const samplesOf = (shot: Pick<Shot, "id" | "truth">, scans: Scan[], slots: numbe
     const slug = shot.truth[slot]
     // Un fondo liso no enseña nada.
     if (slug === undefined || scans[slot].flat) return []
-    return [{ id: `${shot.id}:${slot}`, shot: shot.id, slot, kind: KINDS[slot], slug, pixels: scans[slot].pixels }]
+    return [{ id: `${shot.id}:${slot}`, shot: shot.id, slot, kind: KINDS[slot], slug, pixels: scans[slot].pixels, crop: 2 }]
   })
 
 export function useDetectLab(heroes: HeroCard[], open: boolean) {
@@ -74,7 +74,7 @@ export function useDetectLab(heroes: HeroCard[], open: boolean) {
     ready.current ??= loadSamples().catch(() => [])
     Promise.all([loadRefs(heroes), ready.current])
       .then(([nextRefs, saved]) => {
-        if (!alive) return
+        if (!alive) return nextRefs.close()
         setRefs(nextRefs)
         setSamples((current) => (current.length ? current : saved))
       })
@@ -83,6 +83,8 @@ export function useDetectLab(heroes: HeroCard[], open: boolean) {
       alive = false
     }
   }, [open, heroes, refs])
+
+  useEffect(() => () => refs?.close(), [refs])
 
   const learn = useCallback((next: Sample[]) => {
     if (!next.length) return
@@ -93,7 +95,8 @@ export function useDetectLab(heroes: HeroCard[], open: boolean) {
 
   // Lee de a una las capturas nuevas y las que quedaron con cuadros viejos.
   const pending = shots.find((shot) => shot.stale)
-  const boxes = (pending && placed[pending.shape]) ?? DEFAULT_BOXES
+  const shape = pending?.shape ?? ""
+  const boxes = useMemo(() => placed[shape] ?? defaultBoxes(shape), [placed, shape])
   useEffect(() => {
     if (!pending || !refs) return
     const control = new AbortController()
@@ -185,7 +188,7 @@ export function useDetectLab(heroes: HeroCard[], open: boolean) {
 
   // Una captura nunca se compara con sus propios recortes: siempre acertaría y la prueba no diría nada.
   const readings = useMemo(() => {
-    const read = (shot: Shot, memory: Sample[]) => shot.scans?.map((scan, slot) => judge(scan, memory.filter(({ kind }) => kind === KINDS[slot]))) ?? []
+    const read = (shot: Shot, memory: Sample[]) => (shot.scans ? judgeShot(shot.scans, memory) : [])
     const done = shots.filter(({ scans }) => scans)
     return {
       now: new Map(done.map((shot) => [shot.id, read(shot, samples.filter((sample) => sample.shot !== shot.id))])),

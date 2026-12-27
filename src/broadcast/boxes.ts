@@ -23,12 +23,25 @@ export const GROUPS: { key: GroupKey; side: Side; kind: SlotKind; label: string 
 /** Los veinte lugares, en el mismo orden que devuelve `cellsOf`. */
 export const SLOTS = GROUPS.flatMap((group) => Array.from({ length: COUNT }, (_, index) => ({ ...group, index })))
 
-/** Punto de partida: bans arriba y personajes a los costados. Cada pantalla se acomoda a mano. */
-export const DEFAULT_BOXES: Boxes = {
-  "blue-ban": { x: 0.16, y: 0.06, w: 0.232, h: 0.07, gap: 0.2 },
-  "red-ban": { x: 0.608, y: 0.06, w: 0.232, h: 0.07, gap: 0.2 },
-  "blue-pick": { x: 0.02, y: 0.17, w: 0.12, h: 0.7, gap: 0.1 },
-  "red-pick": { x: 0.86, y: 0.17, w: 0.12, h: 0.7, gap: 0.1 },
+/** Donde pone el juego cada zona, medido en altos de pantalla. `x` va desde el borde de su equipo. */
+const GAME = {
+  ban: { x: 0.12, y: 0.0081, w: 0.505, h: 0.0692, gap: 0.19 },
+  pick: { x: 0.0921, y: 0.1099, w: 0.2688, h: 0.7902, gap: 0.11 },
+}
+/** Forma de pantalla de celular en la que se midió: ahí los cuadros ya caen en su lugar. */
+const MEASURED = { from: 2.1, to: 2.35 }
+
+export const isMeasured = (shape: string) => Number(shape) >= MEASURED.from && Number(shape) <= MEASURED.to
+
+/** Punto de partida para una forma de pantalla: el juego pega sus zonas a los costados. */
+export function defaultBoxes(shape: string): Boxes {
+  const ratio = Math.max(Number(shape), 1.4)
+  const entries = GROUPS.map(({ key, side, kind }) => {
+    const { x, y, w, h, gap } = GAME[kind]
+    const left = side === "blue" ? x : ratio - w - (kind === "ban" ? x : 0.107)
+    return [key, { x: left / ratio, y, w: w / ratio, h, gap }] as const
+  })
+  return Object.fromEntries(entries) as Boxes
 }
 
 /** Parte la zona por su lado más largo. `ratio` es ancho entre alto de la imagen. */

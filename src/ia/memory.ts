@@ -9,6 +9,8 @@ export type Sample = {
   kind: SlotKind
   slug: string
   pixels: Uint8ClampedArray
+  /** Los picks sin esta marca son del recorte viejo, con bandera y nombre: guardan la respuesta, pero no se comparan. */
+  crop?: 2
 }
 
 const STORE = "samples"

@@ -1,6 +1,8 @@
 import type { Rect, SlotKind } from "@/broadcast/boxes"
 import type { HeroCard } from "@/broadcast/types"
 import type { Sample } from "./memory"
+import { FACE } from "./skinMatch"
+import { openSkins, skinsUrl, type FindSkin } from "./skins"
 
 /** Respuesta de un lugar donde todavía no hay personaje. */
 export const EMPTY = "_vacio"
@@ -16,6 +18,15 @@ const SURE = 0.8
 const LEAD = 0.05
 /** Por debajo no se propone a nadie: en 480 lugares simulados, lo equivocado nunca pasó de 0.67. */
 const DOUBT = 0.7
+/**
+ * En los picks manda la ventaja, no el parecido: en capturas reales, los aciertos le sacaron 0.07 o más al
+ * segundo y los que no estaban entre las skins quedaron empatados, aunque llegaran a 0.90.
+ */
+const PICK = { sure: 0.75, sureLead: 0.1, doubt: 0.72, doubtLead: 0.06 }
+/** La cara del pick, medida en altos del cuadro: el centro, sin bandera, rol ni nombre. */
+const CLOSE = { side: 0.55, top: 0.08 }
+/** Recorte que se aprende de un pick: un poco más amplio que la cara. */
+const WIDE = { side: 0.8, top: 0.05 }
 /** Debajo de esta variación el recorte es un fondo liso. */
 const FLAT = 9
 
@@ -29,6 +40,7 @@ const MASK = Array.from({ length: SIZE * SIZE }, (_, at) => at).filter((at) => {
 export type Guess = { slug: string; score: number }
 export type Reading = { slug: string; status: "sure" | "doubt" | "unknown"; guesses: Guess[] }
 export type Scan = {
+  kind: SlotKind
   /** Recorte para mostrar en pantalla. */
   thumb: string
   /** Recorte que se guarda al aprender. */
@@ -38,7 +50,7 @@ export type Scan = {
   /** Parecido con las imágenes de la web, sin nada aprendido. */
   known: Guess[]
 }
-export type Refs = Record<SlotKind, { slug: string; vector: Float32Array }[]>
+export type Refs = { icons: { slug: string; vector: Float32Array }[]; find: FindSkin; close: () => void }
 
 function canvasOf(width: number, height: number) {
   const canvas = document.createElement("canvas")
@@ -100,20 +112,48 @@ export function loadImage(url: string): Promise<HTMLImageElement | null> {
   })
 }
 
-/** Imágenes de la web: el ícono para los bans, y además el retrato para los personajes elegidos. */
+/** Íconos para los bans y skins para los personajes elegidos. */
 export async function loadRefs(heroes: HeroCard[]): Promise<Refs> {
-  const read = async (slug: string, url: string) => {
-    const image = await loadImage(url)
-    if (!image) return []
-    const side = Math.min(image.naturalWidth, image.naturalHeight)
-    return [{ slug, vector: vectorOf(pixelsOf(image, (image.naturalWidth - side) / 2, 0, side, side, SIZE)).vector }]
-  }
-  const [icons, portraits] = await Promise.all([
-    Promise.all(heroes.map((hero) => read(hero.slug, hero.iconUrl))),
-    Promise.all(heroes.map((hero) => read(hero.slug, hero.portraitUrl))),
+  const [icons, skins] = await Promise.all([
+    Promise.all(
+      heroes.map(async ({ slug, iconUrl }) => {
+        const image = await loadImage(iconUrl)
+        if (!image) return []
+        const side = Math.min(image.naturalWidth, image.naturalHeight)
+        return [{ slug, vector: vectorOf(pixelsOf(image, (image.naturalWidth - side) / 2, 0, side, side, SIZE)).vector }]
+      }),
+    ),
+    loadImage(skinsUrl),
   ])
   if (!icons.flat().length) throw new Error("No se pudieron cargar los íconos de los personajes.")
-  return { ban: icons.flat(), pick: [...icons.flat(), ...portraits.flat()] }
+  const { find, close } = await openSkins(skins, (image) => {
+    const { context } = canvasOf(image.naturalWidth, image.naturalHeight)
+    context.drawImage(image, 0, 0)
+    return context.getImageData(0, 0, image.naturalWidth, image.naturalHeight)
+  })
+  return { icons: icons.flat(), find, close }
+}
+
+/** Variación del recorte sin contar un degradado parejo: así se ve el fondo de un lugar vacío. */
+function textureOf(data: Uint8ClampedArray) {
+  const half = (SIZE - 1) / 2
+  let total = 0
+  for (let channel = 0; channel < 3; channel++) {
+    let [mean, slopeX, slopeY, squares] = [0, 0, 0, 0]
+    for (const at of MASK) {
+      const value = data[at * 4 + channel]
+      const [x, y] = [(at % SIZE) - half, Math.floor(at / SIZE) - half]
+      mean += value
+      slopeX += value * x
+      slopeY += value * y
+      squares += x * x
+    }
+    mean /= MASK.length
+    slopeX /= squares
+    slopeY /= squares
+    for (const at of MASK) total += (data[at * 4 + channel] - mean - slopeX * ((at % SIZE) - half) - slopeY * (Math.floor(at / SIZE) - half)) ** 2
+  }
+  return Math.sqrt(total / (MASK.length * 3))
 }
 
 function windowsOf(source: CanvasImageSource, x: number, y: number, w: number, h: number) {
@@ -124,42 +164,58 @@ function windowsOf(source: CanvasImageSource, x: number, y: number, w: number, h
   return windows
 }
 
-/** Lee un lugar de la captura y lo compara con las imágenes de la web. */
-function scanSlot(image: HTMLImageElement, rect: Rect, refs: Refs[SlotKind]): Scan {
+/** Lee un lugar de la captura: los bans se comparan con los íconos y los picks con todas las skins. */
+async function scanSlot(image: HTMLImageElement, rect: Rect, kind: SlotKind, refs: Refs, signal: AbortSignal): Promise<Scan | null> {
   const [w, h] = [rect.w * image.naturalWidth, rect.h * image.naturalHeight]
   const [x, y] = [rect.x * image.naturalWidth, rect.y * image.naturalHeight]
-  const side = Math.min(w, h)
-  const near = SCALES.flatMap((scale) => {
-    const part = side * scale
-    return windowsOf(image, x + (w - part) / 2, y + (h - part) / 2, part, part)
-  })
-  const best = new Map<string, number>()
-  for (const { slug, vector } of refs) best.set(slug, Math.max(best.get(slug) ?? -1, closest(near, vector)))
+  const cut = ({ side, top }: typeof CLOSE) => [x + (w - h * side) / 2, y + h * top, h * side, h * side] as const
+
+  let known: Guess[]
+  if (kind === "pick") {
+    const found = await refs.find(pixelsOf(image, ...cut(CLOSE), FACE), signal)
+    if (!found) return null
+    known = found
+  } else {
+    const side = Math.min(w, h)
+    const near = SCALES.flatMap((scale) => {
+      const part = side * scale
+      return windowsOf(image, x + (w - part) / 2, y + (h - part) / 2, part, part)
+    })
+    known = refs.icons.map(({ slug, vector }) => ({ slug, score: closest(near, vector) })).sort((a, b) => b.score - a.score)
+  }
 
   const thumb = canvasOf(Math.max(1, Math.round((w / h) * 96)), 96)
   thumb.context.drawImage(image, x, y, w, h, 0, 0, thumb.canvas.width, 96)
-  const pixels = pixelsOf(image, x, y, w, h, SIZE)
-  return {
-    thumb: thumb.canvas.toDataURL("image/jpeg", 0.85),
-    pixels,
-    flat: vectorOf(pixels).spread < FLAT,
-    windows: windowsOf(image, x, y, w, h),
-    known: [...best].map(([slug, score]) => ({ slug, score })).sort((a, b) => b.score - a.score),
-  }
+  const area = kind === "pick" ? cut(WIDE) : ([x, y, w, h] as const)
+  const pixels = pixelsOf(image, ...area, SIZE)
+  return { kind, thumb: thumb.canvas.toDataURL("image/jpeg", 0.85), pixels, flat: textureOf(pixels) < FLAT, windows: windowsOf(image, ...area), known }
 }
 
-/** Lee los lugares de a uno y suelta el hilo entre ellos, para que la pantalla siga respondiendo. */
+/** Lee todos los lugares. Los bans van de a uno y sueltan el hilo; los picks se reparten en segundo plano. */
 export async function scanShot(image: HTMLImageElement, cells: Rect[], kinds: SlotKind[], refs: Refs, signal: AbortSignal): Promise<Scan[] | null> {
-  const scans: Scan[] = []
+  const jobs: Promise<Scan | null>[] = []
   for (const [index, rect] of cells.entries()) {
     await new Promise((resolve) => setTimeout(resolve))
     if (signal.aborted) return null
-    scans.push(scanSlot(image, rect, refs[kinds[index]]))
+    jobs.push(scanSlot(image, rect, kinds[index], refs, signal))
   }
-  return scans
+  const scans = await Promise.all(jobs)
+  return signal.aborted ? null : scans.flatMap((scan) => scan ?? [])
 }
 
-const sampleVectors = new WeakMap<Sample, Float32Array>()
+function flipped(pixels: Uint8ClampedArray) {
+  const out = new Uint8ClampedArray(pixels.length)
+  for (let at = 0; at < SIZE * SIZE; at++) {
+    const from = at - (at % SIZE) + SIZE - 1 - (at % SIZE)
+    out.set(pixels.subarray(from * 4, from * 4 + 4), at * 4)
+  }
+  return out
+}
+
+/** Los picks también en espejo: el mismo personaje se ve al revés en el otro equipo. */
+const vectorsOf = ({ kind, pixels }: Sample) => (kind === "pick" ? [pixels, flipped(pixels)] : [pixels]).map((data) => vectorOf(data).vector)
+
+const sampleVectors = new WeakMap<Sample, Float32Array[]>()
 const scored = new WeakMap<Scan, WeakMap<Sample, number>>()
 
 /** Cada par se calcula una sola vez: al aprender algo nuevo solo se compara lo nuevo. */
@@ -168,21 +224,34 @@ function similarity(scan: Scan, sample: Sample) {
   scored.set(scan, scores)
   const done = scores.get(sample)
   if (done !== undefined) return done
-  const vector = sampleVectors.get(sample) ?? vectorOf(sample.pixels).vector
-  sampleVectors.set(sample, vector)
-  const score = closest(scan.windows, vector)
+  const vectors = sampleVectors.get(sample) ?? vectorsOf(sample)
+  sampleVectors.set(sample, vectors)
+  const score = Math.max(...vectors.map((vector) => closest(scan.windows, vector)))
   scores.set(sample, score)
   return score
 }
 
-/** Decide quién está en el lugar con las imágenes de la web y los recortes aprendidos que reciba. */
-export function judge(scan: Scan, samples: Sample[]): Reading {
+/** Decide quién está en el lugar con las imágenes de la web y los recortes aprendidos. `taken` ya está en otro lugar. */
+function judge(scan: Scan, samples: Sample[], taken: Set<string>): Reading {
   if (scan.flat) return { slug: EMPTY, status: "sure", guesses: [] }
   const best = new Map(scan.known.map(({ slug, score }) => [slug, score]))
-  for (const sample of samples) best.set(sample.slug, Math.max(best.get(sample.slug) ?? -1, similarity(scan, sample)))
-  const guesses = [...best].map(([slug, score]) => ({ slug, score })).sort((a, b) => b.score - a.score).slice(0, 3)
+  for (const sample of samples) if (sample.kind === scan.kind && (sample.kind === "ban" || sample.crop === 2)) best.set(sample.slug, Math.max(best.get(sample.slug) ?? -1, similarity(scan, sample)))
+  const guesses = [...best].map(([slug, score]) => ({ slug, score })).filter(({ slug }) => !taken.has(slug)).sort((a, b) => b.score - a.score).slice(0, 3)
   const [first, second] = guesses
-  if (!first || first.score < DOUBT) return { slug: first?.slug ?? EMPTY, status: "unknown", guesses }
-  const sure = first.score >= SURE && first.score - (second?.score ?? 0) >= LEAD
-  return { slug: first.slug, status: sure ? "sure" : "doubt", guesses }
+  if (!first) return { slug: EMPTY, status: "unknown", guesses }
+  const lead = first.score - (second?.score ?? 0)
+  const pick = scan.kind === "pick"
+  const doubt = pick ? first.score >= PICK.doubt && lead >= PICK.doubtLead : first.score >= DOUBT
+  const sure = pick ? first.score >= PICK.sure && lead >= PICK.sureLead : first.score >= SURE && lead >= LEAD
+  return { slug: first.slug, status: !doubt ? "unknown" : sure ? "sure" : "doubt", guesses }
+}
+
+/** Lee el draft entero: un personaje seguro en un lugar ya no puede estar en otro. */
+export function judgeShot(scans: Scan[], samples: Sample[]): Reading[] {
+  const alone = scans.map((scan) => judge(scan, samples, new Set()))
+  return scans.map((scan, slot) => {
+    if (alone[slot].status === "sure") return alone[slot]
+    const taken = new Set(alone.flatMap(({ slug, status }, other) => (other !== slot && status === "sure" && slug !== EMPTY ? [slug] : [])))
+    return judge(scan, samples, taken)
+  })
 }
