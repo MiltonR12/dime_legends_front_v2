@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react"
 import { Navigate } from "react-router-dom"
 import { createColumnHelper, getCoreRowModel, useReactTable } from "@tanstack/react-table"
-import { ChevronLeft, ChevronRight, UsersRound } from "lucide-react"
-import type { AccountRole, AccountUser, UserGroup } from "@/app/api/user/userApi"
+import { ChevronLeft, ChevronRight, Trash2, UsersRound, X } from "lucide-react"
+import type { AccountRole, AccountUser, UserGroup, UserStatus } from "@/app/api/user/userApi"
 import DataTable from "@/components/admin/DataTable"
 import EmptyState from "@/components/admin/EmptyState"
 import PageHeader from "@/components/admin/PageHeader"
@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { useAuth } from "@/hooks/auth"
-import { useApproveOrganizer, useRejectOrganizer, useSetUserRole, useSetUserStatus, useUsers } from "@/hooks/user"
+import { useApproveOrganizer, useDeleteUser, useRejectOrganizer, useSetUserRole, useSetUserStatus, useUsers } from "@/hooks/user"
 import { CustomToast } from "@/lib/handleToast"
 import { isManager, isSuperAdmin, roleLabel } from "@/lib/roles"
 import { REVIEW } from "@/lib/status"
@@ -23,7 +23,7 @@ const SEARCH_DELAY = 350
 const columnHelper = createColumnHelper<AccountUser>()
 
 type RoleValue = AccountRole | "Admin"
-type Action = { kind: "disable" | "reject" | "demote" | "promote" | "unmanage"; account: AccountUser; role?: AccountRole }
+type Action = { kind: "disable" | "reject" | "demote" | "promote" | "unmanage" | "delete"; account: AccountUser; role?: AccountRole }
 
 const ROLES: RoleValue[] = ["Admin", "Manager", "Creator"]
 
@@ -32,13 +32,20 @@ const roleValue = (account: AccountUser): RoleValue => ROLES.find((role) => role
 const GROUPS: { value: UserGroup; label: string; empty: string }[] = [
   { value: "all", label: "Todos", empty: "No se encontró a nadie" },
   { value: "pending", label: "Por aprobar", empty: "No hay solicitudes por aprobar" },
+  { value: "users", label: "Usuarios", empty: "No se encontraron usuarios" },
   { value: "organizers", label: "Organizadores", empty: "No se encontraron organizadores" },
   { value: "managers", label: "Administradores", empty: "No se encontraron administradores" },
 ]
 
+const STATUSES: { value: UserStatus; label: string }[] = [
+  { value: "all", label: "Cualquier estado" },
+  { value: "enabled", label: "Habilitadas" },
+  { value: "disabled", label: "Deshabilitadas" },
+]
+
 const fullName = (account: AccountUser) => `${account.firstName} ${account.lastName}`.trim()
 
-const CONFIRM: Record<Action["kind"], { title: (name: string) => string; description: string; confirmLabel: string }> = {
+const CONFIRM: Record<Action["kind"], { title: (name: string) => string; description: string | ((account: AccountUser) => string); confirmLabel: string }> = {
   disable: {
     title: (name) => `¿Deshabilitar la cuenta de ${name}?`,
     description: "No podrá iniciar sesión hasta que la habilites de nuevo desde esta lista.",
@@ -64,6 +71,18 @@ const CONFIRM: Record<Action["kind"], { title: (name: string) => string; descrip
     description: "Dejará de gestionar organizadores y usuarios. Si pasa a usuario, tampoco podrá manejar sus torneos y su página dejará de mostrarse.",
     confirmLabel: "Quitar administrador",
   },
+  delete: {
+    title: (name) => `¿Eliminar a ${name}?`,
+    description: ({ tournaments = 0 }) =>
+      [
+        "Se borran su cuenta, su página, sus diseños sin aprobar y los equipos que no juegan ningún torneo. No se puede deshacer.",
+        tournaments > 0 && (tournaments === 1 ? "Su torneo no se borra: pasa al superadmin." : `Sus ${tournaments} torneos no se borran: pasan al superadmin.`),
+        "Podría registrarse otra vez con el mismo correo. Para impedirlo, deshabilita la cuenta en vez de eliminarla.",
+      ]
+        .filter(Boolean)
+        .join(" "),
+    confirmLabel: "Eliminar usuario",
+  },
 }
 
 function AdminUsersPage() {
@@ -72,12 +91,19 @@ function AdminUsersPage() {
   const [typed, setTyped] = useState("")
   const [search, setSearch] = useState("")
   const [group, setGroup] = useState<UserGroup>("all")
+  const [state, setState] = useState<UserStatus>("all")
   const superAdmin = isSuperAdmin(user)
   const [action, setAction] = useState<Action | null>(null)
-  const { data, isLoading: loadingUsers, isError, refetch } = useUsers(page, search, group, isManager(user))
+  const { data, isLoading: loadingUsers, isError, refetch } = useUsers(page, { search, group, status: state }, isManager(user))
   const users = data?.items ?? NO_USERS
   const pages = data?.pages ?? 1
   const total = data?.total ?? 0
+  const filtered = Boolean(typed) || group !== "all" || state !== "all"
+
+  // Al eliminar a la última persona de la última página, esa página deja de existir.
+  useEffect(() => {
+    if (page > pages && data) setPage(pages)
+  }, [data, page, pages])
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -91,7 +117,8 @@ function AdminUsersPage() {
   const setStatus = useSetUserStatus()
   const approve = useApproveOrganizer()
   const reject = useRejectOrganizer()
-  const busy = setRole.isPending || setStatus.isPending || approve.isPending || reject.isPending
+  const remove = useDeleteUser()
+  const busy = setRole.isPending || setStatus.isPending || approve.isPending || reject.isPending || remove.isPending
 
   const done = (message: string) => ({
     onSuccess: () => {
@@ -105,6 +132,7 @@ function AdminUsersPage() {
     const { kind, account, role = "User" } = action
     const name = fullName(account)
     if (kind === "disable") setStatus.mutate({ id: account._id, status: false }, done(`Cuenta de ${name} deshabilitada`))
+    if (kind === "delete") remove.mutate(account._id, done(`${name} fue eliminado`))
     if (kind === "reject") reject.mutate(account._id, done(`Solicitud de ${name} rechazada`))
     if (kind === "demote") setRole.mutate({ id: account._id, role: "User" }, done(`${name} ahora es usuario`))
     if (kind === "promote" || kind === "unmanage") setRole.mutate({ id: account._id, role: kind === "promote" ? "Manager" : role }, done(`${name} ahora es ${roleLabel(kind === "promote" ? "Manager" : role).toLowerCase()}`))
@@ -187,6 +215,22 @@ function AdminUsersPage() {
     )
   }
 
+  const erase = (account: AccountUser) =>
+    !isLocked(account) && (
+      <Button
+        type="button"
+        size="icon-sm"
+        variant="ghost"
+        className="text-admin-muted hover:text-admin-danger max-md:h-11 max-md:w-11"
+        disabled={busy}
+        aria-label={`Eliminar a ${fullName(account)}`}
+        title="Eliminar usuario"
+        onClick={() => setAction({ kind: "delete", account })}
+      >
+        <Trash2 />
+      </Button>
+    )
+
   const columns = [
     columnHelper.display({
       id: "name",
@@ -198,7 +242,10 @@ function AdminUsersPage() {
           {/* En el celular la solicitud y la cuenta van aquí, para no desplazar la tabla de lado. */}
           <div className="mt-2 space-y-2 md:hidden">
             {(original.page?.review || roleValue(original) === "Creator") && request(original)}
-            {status(original)}
+            <div className="flex items-center gap-2">
+              {status(original)}
+              {erase(original)}
+            </div>
           </div>
         </div>
       ),
@@ -229,6 +276,7 @@ function AdminUsersPage() {
     }),
     columnHelper.display({ id: "request", header: "Organizador", cell: ({ row }) => request(row.original) }),
     columnHelper.display({ id: "status", header: "Cuenta", cell: ({ row }) => status(row.original) }),
+    columnHelper.display({ id: "delete", header: () => <span className="sr-only">Eliminar</span>, cell: ({ row }) => erase(row.original) }),
   ]
 
   const table = useReactTable({
@@ -245,18 +293,18 @@ function AdminUsersPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-5">
-      <PageHeader title="Usuarios" description={superAdmin ? "Aprueba y quita organizadores, nombra administradores y habilita cuentas." : "Aprueba y quita organizadores, y habilita cuentas."} />
+      <PageHeader title="Usuarios" description={superAdmin ? "Aprueba y quita organizadores, nombra administradores, y habilita o elimina cuentas." : "Aprueba y quita organizadores, y habilita o elimina cuentas."} />
 
       <DataTable
         table={table}
         label="Usuarios"
-        columnClass={{ request: "hidden md:table-cell", status: "hidden md:table-cell" }}
+        columnClass={{ request: "hidden md:table-cell", status: "hidden md:table-cell", delete: "hidden w-12 md:table-cell" }}
         loading={loadingUsers}
         error={isError}
         onRetry={() => refetch()}
         toolbar={
           <>
-            <SearchInput value={typed} onChange={setTyped} placeholder="Buscar por nombre o correo" />
+            <SearchInput value={typed} onChange={setTyped} placeholder="Buscar por nombre, correo o página" className="sm:max-w-none sm:flex-1" />
             <Select
               value={group}
               onValueChange={(value) => {
@@ -273,9 +321,40 @@ function AdminUsersPage() {
                 ))}
               </SelectContent>
             </Select>
+            <Select
+              value={state}
+              onValueChange={(value) => {
+                setState(value as UserStatus)
+                setPage(1)
+              }}
+            >
+              <SelectTrigger aria-label="Estado de la cuenta" className="w-full sm:w-44">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {STATUSES.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {filtered && (
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  setTyped("")
+                  setSearch("")
+                  setGroup("all")
+                  setState("all")
+                  setPage(1)
+                }}
+              >
+                <X /> Limpiar
+              </Button>
+            )}
           </>
         }
-        empty={<EmptyState icon={UsersRound} title={GROUPS.find((item) => item.value === group)!.empty} text={search ? "Prueba con otro nombre o correo." : undefined} />}
+        empty={<EmptyState icon={UsersRound} title={GROUPS.find((item) => item.value === group)!.empty} text={filtered ? "Prueba con otro nombre o cambia los filtros." : undefined} />}
         footer={
           <div className="flex items-center justify-between gap-3 text-[13px] text-admin-muted">
             <span className="tabular-nums">
@@ -300,7 +379,7 @@ function AdminUsersPage() {
         pending={busy}
         destructive={action?.kind !== "promote"}
         title={copy?.title(fullName(action!.account))}
-        description={copy?.description}
+        description={typeof copy?.description === "function" ? copy.description(action!.account) : copy?.description}
         confirmLabel={copy?.confirmLabel}
       />
     </div>

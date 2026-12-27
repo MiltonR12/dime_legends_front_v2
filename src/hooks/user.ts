@@ -1,19 +1,20 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   approveOrganizerApi,
+  deleteUserApi,
   listUsersApi,
   rejectOrganizerApi,
   updateUserRoleApi,
   updateUserStatusApi,
   type AccountRole,
-  type UserGroup,
+  type UserFilters,
 } from "@/app/api/user/userApi"
 import { queryKeys } from "./queryKeys"
 
-export function useUsers(page: number, search: string, group: UserGroup, enabled = true) {
+export function useUsers(page: number, filters: UserFilters, enabled = true) {
   return useQuery({
-    queryKey: [...queryKeys.users.all, page, search, group] as const,
-    queryFn: () => listUsersApi(page, search, group),
+    queryKey: [...queryKeys.users.all, page, filters] as const,
+    queryFn: () => listUsersApi(page, filters),
     placeholderData: keepPreviousData,
     enabled,
   })
@@ -37,6 +38,15 @@ export function useSetUserStatus() {
   return useMutation({
     mutationFn: ({ id, status }: { id: string; status: boolean }) => updateUserStatusApi(id, status),
     onSuccess: refresh,
+  })
+}
+
+export function useDeleteUser() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => deleteUserApi(id),
+    // Sus torneos cambian de dueño y su página desaparece: también cambian otras listas.
+    onSuccess: () => qc.invalidateQueries(),
   })
 }
 
