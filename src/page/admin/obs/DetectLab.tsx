@@ -29,7 +29,9 @@ function DetectLab({ heroes }: { heroes: { list: HeroCard[]; map: Map<string, He
   const [askForget, setAskForget] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const lab = useDetectLab(heroes.list, open)
-  const { shots, samples, placed, readings } = lab
+  const { shots, samples, shared, placed, readings } = lab
+  const lessons = [...new Map([...shared, ...samples].map((sample) => [sample.id, sample])).values()]
+  const taught = samples.length > 0 || shared.some(({ mine }) => mine)
 
   const shot = shots.find(({ id }) => id === current) ?? shots[0]
   const reading = shot && readings.now.get(shot.id)
@@ -96,7 +98,7 @@ function DetectLab({ heroes }: { heroes: { list: HeroCard[]; map: Map<string, He
         <DialogContent className="h-[calc(100dvh-2rem)] max-w-6xl">
           <DialogHeader>
             <DialogTitle>Probar la detección del draft</DialogTitle>
-            <DialogDescription>Las capturas se leen en esta computadora. No se envían a ningún lado. Skins: MLBBDex.</DialogDescription>
+            <DialogDescription>Las capturas se leen en esta computadora y no se envían. Solo se guarda el recorte de cada personaje que corriges, para reconocerlo mejor la próxima vez. Skins: MLBBDex.</DialogDescription>
           </DialogHeader>
           <DialogBody className="space-y-5">
             <input
@@ -242,12 +244,12 @@ function DetectLab({ heroes }: { heroes: { list: HeroCard[]; map: Map<string, He
               </>
             )}
 
-            {samples.length > 0 && (
+            {lessons.length > 0 && (
               <div className="flex flex-wrap items-center gap-3 border-t border-admin-border pt-4">
                 <p className="text-sm text-admin-muted">
-                  Aprendió {count(samples.length, "recorte", "recortes")} de {count(new Set(samples.map(({ slug }) => slug)).size, "personaje", "personajes")}. Se guardan en este navegador.
+                  Aprendió {count(lessons.length, "recorte", "recortes")} de {count(new Set(lessons.map(({ slug }) => slug)).size, "personaje", "personajes")}.
                 </p>
-                <Button type="button" variant="ghost" size="sm" onClick={() => setAskForget(true)}>Borrar lo aprendido</Button>
+                {taught && <Button type="button" variant="ghost" size="sm" onClick={() => setAskForget(true)}>Borrar lo que enseñé</Button>}
               </div>
             )}
           </DialogBody>
@@ -261,8 +263,8 @@ function DetectLab({ heroes }: { heroes: { list: HeroCard[]; map: Map<string, He
           setAskForget(false)
           lab.forget()
         }}
-        title="¿Borrar lo aprendido?"
-        description="Se olvidan los personajes confirmados y se reinicia la revisión. Las capturas abiertas y la posición de los cuadros se quedan."
+        title="¿Borrar lo que enseñaste?"
+        description="Se olvidan los personajes que confirmaste, también en el servidor, y se reinicia la revisión. Las capturas abiertas y la posición de los cuadros se quedan."
         confirmLabel="Borrar"
       />
     </section>

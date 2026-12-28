@@ -1,4 +1,5 @@
 import {
+  ClipboardCheck,
   Contact,
   GitBranch,
   Info,
@@ -6,6 +7,7 @@ import {
   Palette,
   Radio,
   Swords,
+  Trophy,
   UserCog,
   UserRound,
   UsersRound,
@@ -31,6 +33,8 @@ export const CREATE_PATH = "/admin/torneo/create"
 export const NAV: NavItem[] = [
   { to: "/admin", label: "Resumen", icon: LayoutDashboard, access: "any", end: true },
   { to: "/admin/equipos", label: "Mis equipos", icon: UsersRound, access: "any" },
+  { to: "/admin/participaciones", label: "Torneos que juego", icon: Trophy, access: "any" },
+  { to: "/admin/resultados", label: "Subir resultados", icon: ClipboardCheck, access: "any" },
   { to: "/admin/organizador", label: "Página de organizador", icon: Contact, access: "any" },
   { to: "/admin/disenos", label: "Diseños", icon: Palette, access: "organizer" },
   { to: "/admin/usuarios", label: "Usuarios", icon: UserCog, access: "manager" },
@@ -44,6 +48,7 @@ const TOURNAMENT_PAGES: TournamentPage[] = [
   { segment: "equipos", label: "Equipos", icon: UsersRound, area: "compete" },
   { segment: "versus", label: "Versus", icon: Swords, area: "compete" },
   { segment: "bracket", label: "Bracket", icon: GitBranch, area: "compete" },
+  { segment: "resultados", label: "Resultados", icon: ClipboardCheck, area: "compete" },
 ]
 
 const OBS_PAGE: TournamentPage = { segment: "obs", label: "Transmisión", icon: Radio, area: "broadcast" }

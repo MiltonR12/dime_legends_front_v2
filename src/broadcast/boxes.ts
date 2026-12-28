@@ -25,7 +25,7 @@ export const SLOTS = GROUPS.flatMap((group) => Array.from({ length: COUNT }, (_,
 
 /** Donde pone el juego cada zona, medido en altos de pantalla. `x` va desde el borde de su equipo. */
 const GAME = {
-  ban: { x: 0.12, y: 0.0081, w: 0.505, h: 0.0692, gap: 0.19 },
+  ban: { x: 0.1312, y: 0.0056, w: 0.4783, h: 0.0722, gap: 0.406 },
   pick: { x: 0.0921, y: 0.1099, w: 0.2688, h: 0.7902, gap: 0.11 },
 }
 /** Forma de pantalla de celular en la que se midió: ahí los cuadros ya caen en su lugar. */

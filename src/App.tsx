@@ -18,12 +18,16 @@ import TeamPublicPage from './page/public/team/TeamPublicPage'
 import OrganizerPublicPage from './page/public/organizer/OrganizerPublicPage'
 import { useRouteTitle } from './lib/pageTitle'
 import InvitePage from './page/invite/InvitePage'
+import JoinTeamPage from './page/invite/JoinTeamPage'
 
 // El panel y la transmisión se descargan solo al entrar: quien visita la web no los necesita.
 const AdminLayout = lazy(() => import('./layout/AdminLayout'))
 const DashboardPage = lazy(() => import('./page/admin/dashboard/DashboardPage'))
 const AdminUsersPage = lazy(() => import('./page/admin/users/AdminUsersPage'))
 const MyTeamsPage = lazy(() => import('./page/admin/teams/MyTeamsPage'))
+const PlayingPage = lazy(() => import('./page/admin/playing/PlayingPage'))
+const MyResultsPage = lazy(() => import('./page/admin/results/MyResultsPage'))
+const TournamentResultsPage = lazy(() => import('./page/admin/results/TournamentResultsPage'))
 const OrganizerPage = lazy(() => import('./page/admin/organizer/OrganizerPage'))
 const ProfilePage = lazy(() => import('./page/admin/profile/ProfilePage'))
 const CreateTorneoPage = lazy(() => import('./page/admin/CreateTorneoPage'))
@@ -53,6 +57,7 @@ function App() {
           <Route path="torneos" element={<TorneoListPage />} />
           <Route path='torneo/:id' element={<TorneoPage />} />
           <Route path="invitacion/:token" element={<InvitePage />} />
+          <Route path="equipo/unirse/:code" element={<JoinTeamPage />} />
           <Route path="equipo/:id" element={<TeamPublicPage />} />
           <Route path="organizador/:id" element={<OrganizerPublicPage />} />
         </Route>
@@ -68,6 +73,8 @@ function App() {
             <Route index element={<DashboardPage />} />
             <Route path="usuarios" element={<AdminUsersPage />} />
             <Route path="equipos" element={<MyTeamsPage />} />
+            <Route path="participaciones" element={<PlayingPage />} />
+            <Route path="resultados" element={<MyResultsPage />} />
             <Route path="organizador" element={<OrganizerPage />} />
             <Route path="perfil" element={<ProfilePage />} />
             <Route path="torneo/create" element={<CreateTorneoPage />} />
@@ -75,6 +82,7 @@ function App() {
             <Route path='torneo/equipos/:id' element={<AdminTeamPage />} />
             <Route path='torneo/versus/:id' element={<AdminBattlePage />} />
             <Route path="torneo/bracket/:id" element={<AdminBracketPage />} />
+            <Route path="torneo/resultados/:id" element={<TournamentResultsPage />} />
             <Route path="disenos" element={<DesignsPage />} />
             <Route path="torneo/obs/:id" element={<AdminObsPage />} />
           </Route>

@@ -9,7 +9,8 @@ const HALF = FACE / 2
 /** Tamaños del retrato: cuánto se acerca el juego a la cara cambia con cada skin. */
 const SCALES = [20, 23, 26, 30, 35, 41, 48]
 const COARSE = [10, 13, 17, 21, 24]
-const KEEP = 90
+/** De cuántos retratos se compara la cara en detalle. */
+const KEEP = 50
 
 export type Atlas = { data: Uint8ClampedArray; width: number; tile: number; columns: number; slugs: string[] }
 export type Found = { slug: string; score: number }
@@ -130,44 +131,75 @@ function queryOf(face: Uint8ClampedArray, side: number, flip: boolean) {
   return out.map((value) => value / length)
 }
 
-/** `face`: la cara en `FACE`×`FACE`, RGBA. Devuelve el mejor parecido de cada personaje, de mayor a menor. */
-export function findFace(bank: SkinBank, face: Uint8ClampedArray): Found[] {
-  const amount = bank.slugs.length
-  const hints: { index: number; flip: boolean; score: number; scale: number; x: number; y: number }[] = []
-  for (const flip of [false, true]) {
-    const query = queryOf(face, HALF, flip)
-    const best = Array.from({ length: amount }, (_, index) => ({ index, flip, score: -1, scale: 0, x: 0, y: 0 }))
-    for (const { size, data, norms } of bank.coarse) {
-      const span = size - HALF + 1
-      let at = 0
-      for (let index = 0; index < amount; index++) {
-        let top = -1
-        let place = 0
+type Hint = { index: number; flip: boolean; score: number; level: number; x: number; y: number }
+
+/** Parecido de la cara chica en una posición; -1 si se sale del retrato. */
+function coarseAt(bank: SkinBank, query: Float32Array, index: number, level: number, x: number, y: number) {
+  const { size, data, norms } = bank.coarse[level]
+  const span = size - HALF + 1
+  if (x < 0 || y < 0 || x >= span || y >= span) return -1
+  return dotAt(query, data, (index * size * size + y * size + x) * 3, size, HALF) / norms[(index * span + y) * span + x]
+}
+
+/**
+ * Mira la mitad de las posiciones, en tablero, y en cada tamaño completa las vecinas de la mejor.
+ * Con menos se pierden caras difíciles: en una de cada cuatro, Cici dejaba de reconocerse.
+ */
+function hintsOf(bank: SkinBank, face: Uint8ClampedArray): Hint[] {
+  const queries = [false, true].map((flip) => queryOf(face, HALF, flip))
+  const hints: Hint[] = []
+  for (const [side, query] of queries.entries()) {
+    for (let index = 0; index < bank.slugs.length; index++) {
+      // Una pista por tamaño: el mejor de la primera mirada puede no ser el mejor al afinar.
+      for (let level = 0; level < bank.coarse.length; level++) {
+        const best: Hint = { index, flip: side === 1, score: -1, level, x: 0, y: 0 }
+        const { size, data, norms } = bank.coarse[level]
+        const span = size - HALF + 1
         for (let y = 0; y < span; y++) {
-          for (let x = 0; x < span; x++) {
-            const score = dotAt(query, data, (index * size * size + y * size + x) * 3, size, HALF) / norms[at++]
-            if (score > top) {
-              top = score
-              place = y * span + x
+          for (let x = y & 1; x < span; x += 2) {
+            const score = dotAt(query, data, (index * size * size + y * size + x) * 3, size, HALF) / norms[(index * span + y) * span + x]
+            if (score > best.score) {
+              best.score = score
+              best.x = x
+              best.y = y
             }
           }
         }
-        if (top > best[index].score) best[index] = { index, flip, score: top, scale: size, x: (place % span) / size, y: Math.floor(place / span) / size }
+        hints.push(best)
       }
     }
-    hints.push(...best)
+  }
+  for (const hint of hints) {
+    const { x: cx, y: cy } = hint
+    for (let y = cy - 1; y <= cy + 1; y++) {
+      for (let x = cx - 1; x <= cx + 1; x++) {
+        const score = coarseAt(bank, queries[hint.flip ? 1 : 0], hint.index, hint.level, x, y)
+        if (score > hint.score) Object.assign(hint, { score, x, y })
+      }
+    }
   }
   hints.sort((a, b) => b.score - a.score)
+  const seen = new Set<number>()
+  return hints
+    .filter(({ index, flip }) => {
+      const key = index * 2 + Number(flip)
+      return !seen.has(key) && seen.add(key)
+    })
+    .slice(0, KEEP)
+}
 
+/** `face`: la cara en `FACE`×`FACE`, RGBA. Devuelve el mejor parecido de cada personaje, de mayor a menor. */
+export function findFace(bank: SkinBank, face: Uint8ClampedArray): Found[] {
   const found = new Map<string, number>()
   const queries = [queryOf(face, FACE, false), queryOf(face, FACE, true)]
-  for (const hint of hints.slice(0, KEEP)) {
+  for (const hint of hintsOf(bank, face)) {
+    const scale = bank.coarse[hint.level].size
     let top = -1
     for (const { size, data } of bank.fine) {
-      if (size < hint.scale * 2 * 0.72 || size > hint.scale * 2 * 1.35) continue
+      if (size < scale * 2 * 0.72 || size > scale * 2 * 1.35) continue
       const last = size - FACE
       // El centro de la cara queda donde lo vio la primera pasada, un poco más o menos.
-      const [cx, cy] = [hint.x + HALF / hint.scale / 2, hint.y + HALF / hint.scale / 2].map((part) => Math.round(part * size - FACE / 2))
+      const [cx, cy] = [(hint.x + HALF / 2) / scale, (hint.y + HALF / 2) / scale].map((part) => Math.round(part * size - FACE / 2))
       for (let y = Math.max(0, cy - 4); y <= Math.min(last, cy + 4); y++) {
         for (let x = Math.max(0, cx - 4); x <= Math.min(last, cx + 4); x++) {
           const start = (hint.index * size * size + y * size + x) * 3

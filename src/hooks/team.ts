@@ -5,11 +5,15 @@ import {
   createOwnedTeamApi,
   createTeamApi,
   deleteTeamApi,
+  getJoinLinkApi,
   getMyTeamsApi,
   getPublicTeamApi,
   getTeamByTournamentApi,
   inscribeTeamApi,
+  joinTeamApi,
+  previewJoinApi,
   previewImportApi,
+  removeMemberApi,
   updateStatusTeamApi,
   updateTeamApi,
 } from "@/app/api/team/teamApi"
@@ -38,6 +42,36 @@ export function useMyTeams(enabled = true) {
     queryFn: getMyTeamsApi,
     enabled,
   })
+}
+
+export function useJoinLink() {
+  return useMutation({ mutationFn: getJoinLinkApi })
+}
+
+export function useJoinPreview(code?: string) {
+  return useQuery({
+    queryKey: queryKeys.teams.join(code ?? ""),
+    queryFn: () => previewJoinApi(code!),
+    enabled: !!code,
+    retry: false,
+  })
+}
+
+/** Entrar o salir de un equipo cambia también los versus que se ven. */
+function useRefreshMembership() {
+  const qc = useQueryClient()
+  return () => {
+    qc.invalidateQueries({ queryKey: queryKeys.teams.all })
+    qc.invalidateQueries({ queryKey: queryKeys.results.all })
+  }
+}
+
+export function useJoinTeam() {
+  return useMutation({ mutationFn: joinTeamApi, onSuccess: useRefreshMembership() })
+}
+
+export function useRemoveMember() {
+  return useMutation({ mutationFn: removeMemberApi, onSuccess: useRefreshMembership() })
 }
 
 export function useCreateOwnedTeam() {

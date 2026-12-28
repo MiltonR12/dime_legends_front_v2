@@ -117,6 +117,8 @@ export interface SummaryTournament {
   dateStart: string
   accepted: number
   myRole?: TournamentRole | null
+  /** Resultados que esperan revisión. */
+  results: number
 }
 
 export interface PendingTeam {

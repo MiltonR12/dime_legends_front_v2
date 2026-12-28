@@ -32,6 +32,7 @@ import { openTournament, pagesFor, tournamentHome, tournamentPath } from "./navi
 /** A partir de esta cantidad hace falta buscar. */
 const SEARCH_FROM = 7
 const NO_TOURNAMENTS: MyTournament[] = []
+const NOTHING = {}
 
 const initials = (name = "") =>
   name
@@ -64,14 +65,20 @@ function PendingCount({ value }: { value: number }) {
 const sharedAs = ({ myRole }: MyTournament) =>
   myRole && myRole !== "owner" ? `Tu rol: ${ROLE_INFO[myRole].label}` : "Compartido contigo"
 
+/** Lo que espera respuesta en cada sección del torneo. */
+type Pending = Record<string, number>
+
+const totalOf = (pending: Pending) => Object.values(pending).reduce((sum, value) => sum + value, 0)
+
 type ItemProps = {
   item: MyTournament
-  pending: number
+  pending: Pending
   shared: boolean
 }
 
 /** Menú contraído: el icono abre las secciones del torneo a un lado. */
 function CompactItem({ item, pending }: ItemProps) {
+  const total = totalOf(pending)
   const current = openTournament(useLocation().pathname)
 
   return (
@@ -79,13 +86,13 @@ function CompactItem({ item, pending }: ItemProps) {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <SidebarMenuButton
-            tooltip={pending ? `${item.name} · ${pending} por validar` : item.name}
+            tooltip={total ? `${item.name} · ${total} por validar` : item.name}
             isActive={current?.id === item._id}
             aria-label={item.name}
             className="relative"
           >
             <Thumb item={item} className="h-6 w-6" />
-            {pending > 0 && (
+            {total > 0 && (
               <i className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-admin-warning ring-2 ring-admin-sidebar" aria-hidden />
             )}
           </SidebarMenuButton>
@@ -99,7 +106,7 @@ function CompactItem({ item, pending }: ItemProps) {
                 <Link to={tournamentPath(item._id, page.segment)} aria-current={here ? "page" : undefined}>
                   <page.icon />
                   {page.label}
-                  {page.segment === "equipos" && <PendingCount value={pending} />}
+                  <PendingCount value={pending[page.segment] ?? 0} />
                 </Link>
               </DropdownMenuItem>
             )
@@ -133,7 +140,7 @@ function FullItem({ item, pending, shared }: ItemProps) {
                 <span className="sr-only">{sharedAs(item)}</span>
               </>
             )}
-            {!open && <PendingCount value={pending} />}
+            {!open && <PendingCount value={totalOf(pending)} />}
           </Link>
         </SidebarMenuButton>
         <CollapsibleTrigger
@@ -151,7 +158,7 @@ function FullItem({ item, pending, shared }: ItemProps) {
                   <SidebarMenuSubButton asChild isActive={here}>
                     <Link to={tournamentPath(item._id, page.segment)} aria-current={here ? "page" : undefined}>
                       <span>{page.label}</span>
-                      {page.segment === "equipos" && <PendingCount value={pending} />}
+                      <PendingCount value={pending[page.segment] ?? 0} />
                     </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
@@ -176,9 +183,15 @@ function TournamentNav({ userId, organizer }: { userId: string; organizer: boole
 
   const { phases, pending } = useMemo(() => {
     const phases = new Map<string, TournamentPhase>()
-    const pending = new Map<string, number>()
-    for (const row of summary?.list ?? []) phases.set(row._id, row.phase)
-    for (const row of summary?.pending ?? []) pending.set(row.tournamentId, (pending.get(row.tournamentId) ?? 0) + 1)
+    const pending = new Map<string, Pending>()
+    for (const row of summary?.list ?? []) {
+      phases.set(row._id, row.phase)
+      pending.set(row._id, { equipos: 0, resultados: row.results })
+    }
+    for (const row of summary?.pending ?? []) {
+      const counts = pending.get(row.tournamentId)
+      if (counts) counts.equipos += 1
+    }
     return { phases, pending }
   }, [summary])
 
@@ -191,7 +204,7 @@ function TournamentNav({ userId, organizer }: { userId: string; organizer: boole
   const row = (item: MyTournament) => {
     const props = {
       item,
-      pending: pending.get(item._id) ?? 0,
+      pending: pending.get(item._id) ?? NOTHING,
       shared: !!item.createdBy && item.createdBy !== userId,
     }
     return compact ? <CompactItem key={item._id} {...props} /> : <FullItem key={item._id} {...props} />

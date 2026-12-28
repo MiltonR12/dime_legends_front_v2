@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { cellsOf, defaultBoxes, readBoxes, saveBoxes, shapeOf, SLOTS, type Boxes } from "@/broadcast/boxes"
 import type { HeroCard } from "@/broadcast/types"
+import { clearSamplesApi, getSamplesApi, saveSamplesApi, type SharedSample } from "@/app/api/broadcast/samplesApi"
 import { clearSamples, loadSamples, saveSamples, type Sample } from "@/ia/memory"
 import { judgeShot, loadImage, loadRefs, scanShot, type Reading, type Refs, type Scan } from "@/ia/reader"
 import { CustomToast } from "@/lib/handleToast"
@@ -62,6 +63,8 @@ const samplesOf = (shot: Pick<Shot, "id" | "truth">, scans: Scan[], slots: numbe
 export function useDetectLab(heroes: HeroCard[], open: boolean) {
   const [shots, setShots] = useState<Shot[]>([])
   const [samples, setSamples] = useState<Sample[]>([])
+  /** Lo enseñado desde otras computadoras. Va aparte: ayuda a reconocer, pero no cuenta como revisado aquí. */
+  const [shared, setShared] = useState<SharedSample[]>([])
   const [placed, setPlaced] = useState(readBoxes)
   const [refs, setRefs] = useState<Refs | null>(null)
   const [error, setError] = useState("")
@@ -85,6 +88,19 @@ export function useDetectLab(heroes: HeroCard[], open: boolean) {
   }, [open, heroes, refs])
 
   useEffect(() => () => refs?.close(), [refs])
+
+  // Llega cuando llega: sin servidor se sigue con lo guardado en este navegador.
+  useEffect(() => {
+    if (!open) return
+    let alive = true
+    getSamplesApi().then(
+      (list) => alive && setShared(list),
+      () => undefined,
+    )
+    return () => {
+      alive = false
+    }
+  }, [open])
 
   const learn = useCallback((next: Sample[]) => {
     if (!next.length) return
@@ -177,11 +193,23 @@ export function useDetectLab(heroes: HeroCard[], open: boolean) {
     const truth = shot.truth.map((old, slot) => answers.get(slot) ?? old)
     setShots((list) => list.map((item) => (item.id === shot.id ? { ...item, truth } : item)))
     learn(samplesOf({ id: shot.id, truth }, shot.scans, [...answers.keys()]))
+
+    // Al servidor va solo lo que el lector no sabía por su cuenta, y lo que corrige una respuesta anterior.
+    const plain = readings.plain.get(shot.id)
+    const lessons = [...answers].flatMap(([slot, slug]) => {
+      const known = plain?.[slot].status === "sure" && plain[slot].slug === slug
+      const changed = shot.truth[slot] !== undefined && shot.truth[slot] !== slug
+      return known && !changed ? [] : [slot]
+    })
+    const next = samplesOf({ id: shot.id, truth }, shot.scans, lessons)
+    if (next.length) saveSamplesApi(next).catch(() => CustomToast.warning("Lo aprendido quedó solo en este navegador: no se pudo guardar en el servidor."))
   }
 
   function forget() {
     ready.current = Promise.resolve([])
     setSamples([])
+    setShared((list) => list.filter(({ mine }) => !mine))
+    clearSamplesApi().catch(() => CustomToast.error("No se pudo borrar lo aprendido en el servidor."))
     setShots((list) => list.map((shot) => ({ ...shot, truth: shot.truth.map(() => undefined) })))
     clearSamples().catch(() => CustomToast.error("El navegador no dejó borrar lo aprendido."))
   }
@@ -190,11 +218,13 @@ export function useDetectLab(heroes: HeroCard[], open: boolean) {
   const readings = useMemo(() => {
     const read = (shot: Shot, memory: Sample[]) => (shot.scans ? judgeShot(shot.scans, memory) : [])
     const done = shots.filter(({ scans }) => scans)
+    const own = new Set(samples.map(({ id }) => id))
+    const memory = [...shared.filter(({ id }) => !own.has(id)), ...samples]
     return {
-      now: new Map(done.map((shot) => [shot.id, read(shot, samples.filter((sample) => sample.shot !== shot.id))])),
+      now: new Map(done.map((shot) => [shot.id, read(shot, memory.filter((sample) => sample.shot !== shot.id))])),
       plain: new Map(done.map((shot) => [shot.id, read(shot, [])])),
     }
-  }, [shots, samples])
+  }, [shots, samples, shared])
 
-  return { shots, samples, placed, readings, error, loading: !refs && !error, add, remove, place, review, forget }
+  return { shots, samples, shared, placed, readings, error, loading: !refs && !error, add, remove, place, review, forget }
 }

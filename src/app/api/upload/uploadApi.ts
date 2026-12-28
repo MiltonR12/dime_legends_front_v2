@@ -7,7 +7,7 @@ const VIDEO_TYPES = ["video/mp4", "video/webm"];
 const MAX_BYTES = 8 * 1024 * 1024;
 const VIDEO_MAX_BYTES = 32 * 1024 * 1024;
 
-export type UploadFolder = "tournament" | "team" | "page" | "voucher" | "broadcast";
+export type UploadFolder = "tournament" | "team" | "page" | "voucher" | "broadcast" | "result";
 
 /** Sube la imagen por la API y devuelve la URL pública. En broadcast también acepta video. */
 export const uploadFile = async (

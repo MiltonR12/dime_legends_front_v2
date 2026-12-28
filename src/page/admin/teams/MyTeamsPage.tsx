@@ -1,57 +1,68 @@
 import { useState } from "react"
 import { Link, useNavigate, useSearchParams } from "react-router-dom"
-import { Pencil, Plus, TriangleAlert, UsersRound } from "lucide-react"
+import { LogOut, Pencil, Plus, TriangleAlert, UserPlus, UsersRound } from "lucide-react"
 import type { OwnedTeam } from "@/app/api/team/team.types"
 import EmptyState from "@/components/admin/EmptyState"
 import FormPanel from "@/components/admin/FormPanel"
 import PageHeader from "@/components/admin/PageHeader"
-import StatusBadge from "@/components/admin/StatusBadge"
 import TeamRosterForm from "@/components/form/TeamRosterForm"
+import ModalDelete from "@/components/modals/ModalDelete"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { useMyTeams } from "@/hooks/team"
-import { TEAM_STATUS } from "@/lib/status"
+import { useAuth } from "@/hooks/auth"
+import { useMyTeams, useRemoveMember } from "@/hooks/team"
+import { CustomToast } from "@/lib/handleToast"
+import TeamPeople from "./TeamPeople"
 
 const NO_TEAMS: OwnedTeam[] = []
 
-function TeamItem({ team, onEdit }: { team: OwnedTeam; onEdit: () => void }) {
-  const inscriptions = team.inscriptions ?? []
+type ItemProps = { team: OwnedTeam; onEdit: () => void; onPeople: () => void; onLeave: () => void }
+
+function TeamItem({ team, onEdit, onPeople, onLeave }: ItemProps) {
+  const owner = team.relation === "owner"
+  const playing = (team.inscriptions ?? []).filter(({ tournament }) => tournament.phase !== "finished").length
 
   return (
-    <li className="border-b border-admin-border last:border-0">
-      <div className="flex flex-wrap items-center gap-3 px-4 py-3">
-        <Avatar className="h-10 w-10 rounded-md">
-          <AvatarImage src={team.image || undefined} alt="" className="object-cover" />
-          <AvatarFallback className="rounded-md">{team.name.slice(0, 2).toUpperCase()}</AvatarFallback>
-        </Avatar>
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate text-sm font-medium text-admin-text">{team.name}</h2>
-          <p className="truncate text-[13px] text-admin-muted">
-            {team.players.length} {team.players.length === 1 ? "jugador" : "jugadores"}. Capitán: {team.captain}
-          </p>
-        </div>
-        <div className="flex gap-2 max-sm:w-full max-sm:[&>*]:flex-1">
-          <Button type="button" variant="ghost" size="sm" onClick={onEdit} aria-label={`Editar ${team.name}`}>
-            <Pencil /> Editar
-          </Button>
-          <Button asChild variant="outline" size="sm">
-            <Link to="/torneos">Inscribir en un torneo</Link>
-          </Button>
-        </div>
+    <li className="flex flex-wrap items-center gap-3 border-b border-admin-border px-4 py-3 last:border-0">
+      <Avatar className="h-10 w-10 rounded-md">
+        <AvatarImage src={team.image || undefined} alt="" className="object-cover" />
+        <AvatarFallback className="rounded-md">{team.name.slice(0, 2).toUpperCase()}</AvatarFallback>
+      </Avatar>
+      <div className="min-w-0 flex-[1_1_12rem]">
+        <h3 className="truncate text-sm font-medium text-admin-text">
+          <Link to={`/equipo/${team._id}`} className="underline-offset-4 hover:underline">
+            {team.name}
+          </Link>
+        </h3>
+        <p className="truncate text-[13px] text-admin-muted">
+          {team.players.length} {team.players.length === 1 ? "jugador" : "jugadores"}. Capitán: {team.captain}
+        </p>
+        {playing > 0 && (
+          <Link to="/admin/participaciones" className="text-[13px] text-admin-accent-text underline-offset-4 hover:underline">
+            {playing === 1 ? "Juega 1 torneo" : `Juega ${playing} torneos`}
+          </Link>
+        )}
       </div>
-      {inscriptions.length > 0 && (
-        <ul className="space-y-1 px-4 pb-3 sm:pl-[4.25rem]">
-          {inscriptions.map(({ tournament, status }) => (
-            <li key={tournament._id} className="flex items-center justify-between gap-3 text-sm">
-              <Link to={`/torneo/${tournament._id}`} className="truncate py-1 text-admin-text underline-offset-4 hover:underline">
-                {tournament.name}
-              </Link>
-              <StatusBadge status={TEAM_STATUS[status]} />
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:[&>*]:flex-1">
+        {owner ? (
+          <>
+            <Button type="button" variant="ghost" size="sm" onClick={onEdit} aria-label={`Editar ${team.name}`}>
+              <Pencil /> Editar
+            </Button>
+            <Button type="button" variant="outline" size="sm" onClick={onPeople} aria-label={`Jugadores de ${team.name}`}>
+              <UserPlus /> Jugadores
+            </Button>
+            <Button asChild variant="outline" size="sm">
+              <Link to="/torneos">Inscribir en un torneo</Link>
+            </Button>
+          </>
+        ) : (
+          <Button type="button" variant="ghost" size="sm" onClick={onLeave} aria-label={`Salir de ${team.name}`}>
+            <LogOut /> Salir
+          </Button>
+        )}
+      </div>
     </li>
   )
 }
@@ -65,6 +76,16 @@ function MyTeamsPage() {
   const [open, setOpen] = useState(searchParams.get("nuevo") === "1")
   // Se conserva al cerrar para que el título no cambie durante la salida.
   const [selected, setSelected] = useState<OwnedTeam | null>(null)
+
+  const { user } = useAuth()
+  const { mutate: leave, isPending: leavingNow } = useRemoveMember()
+  const [leaving, setLeaving] = useState<OwnedTeam | null>(null)
+  const [peopleOf, setPeopleOf] = useState<string | null>(null)
+  const [peopleOpen, setPeopleOpen] = useState(false)
+  const groups = [
+    { title: "A cargo", teams: teams.filter((team) => team.relation === "owner") },
+    { title: "Participas", teams: teams.filter((team) => team.relation === "member") },
+  ].filter((group) => group.teams.length > 0)
 
   const edit = (team: OwnedTeam | null) => {
     setSelected(team)
@@ -83,7 +104,7 @@ function MyTeamsPage() {
     <div className="pagina-corta space-y-5">
       <PageHeader
         title="Mis equipos"
-        description="Arma tu equipo una vez e inscríbelo en los torneos que quieras."
+        description="Los equipos que llevas y los equipos donde juegas."
         actions={
           <Button type="button" onClick={() => edit(null)}>
             <Plus /> Crear equipo
@@ -113,13 +134,27 @@ function MyTeamsPage() {
             }
           />
         ) : teams.length === 0 ? (
-          <EmptyState icon={UsersRound} title="Todavía no tienes un equipo" text="Crea uno con su logo y sus jugadores. Después lo inscribes sin volver a llenar los datos." />
+          <EmptyState icon={UsersRound} title="Todavía no tienes un equipo" text="Crea uno con su logo y sus jugadores, o pide a quien lleva tu equipo el enlace para unirte." />
         ) : (
-          <ul>
-            {teams.map((team) => (
-              <TeamItem key={team._id} team={team} onEdit={() => edit(team)} />
-            ))}
-          </ul>
+          groups.map((group) => (
+            <div key={group.title} className="border-b border-admin-border last:border-0">
+              <h2 className="border-b border-admin-border px-4 py-3 text-sm font-semibold text-admin-text">{group.title}</h2>
+              <ul>
+                {group.teams.map((team) => (
+                  <TeamItem
+                    key={team._id}
+                    team={team}
+                    onEdit={() => edit(team)}
+                    onPeople={() => {
+                      setPeopleOf(team._id)
+                      setPeopleOpen(true)
+                    }}
+                    onLeave={() => setLeaving(team)}
+                  />
+                ))}
+              </ul>
+            </div>
+          ))
         )}
       </section>
 
@@ -131,6 +166,29 @@ function MyTeamsPage() {
       >
         <TeamRosterForm key={selected?._id ?? "nuevo"} team={selected} onDone={finish} />
       </FormPanel>
+
+      <TeamPeople key={peopleOf} team={teams.find((team) => team._id === peopleOf) ?? null} open={peopleOpen} onClose={() => setPeopleOpen(false)} />
+      <ModalDelete
+        isOpen={leaving !== null}
+        onClose={() => setLeaving(null)}
+        pending={leavingNow}
+        title={`¿Salir de ${leaving?.name}?`}
+        description="Dejarás de ver sus torneos y resultados. Para volver necesitarás el enlace del equipo."
+        confirmLabel="Salir del equipo"
+        onSuccess={() =>
+          leaving &&
+          user &&
+          leave(
+            { id: leaving._id, user: user._id },
+            {
+              onSuccess: () => {
+                setLeaving(null)
+                CustomToast.success("Saliste del equipo")
+              },
+            }
+          )
+        }
+      />
     </div>
   )
 }

@@ -19,6 +19,13 @@ export const TEAM_STATUS: Record<string, Status> = {
   inactive: { label: "Rechazado", tone: "destructive" },
 }
 
+/** Resultado que subió un equipo. */
+export const RESULT_STATUS: Record<"pending" | "approved" | "rejected", Status> = {
+  pending: { label: "En revisión", tone: "warning" },
+  approved: { label: "Confirmado", tone: "success" },
+  rejected: { label: "Rechazado", tone: "destructive" },
+}
+
 export const REVIEW: Record<"pending" | "approved" | "rejected", Status> = {
   pending: { label: "En revisión", tone: "warning" },
   approved: { label: "Aprobada", tone: "success" },

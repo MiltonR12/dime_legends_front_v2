@@ -21,7 +21,9 @@ function CreateTeamPage() {
   const { id } = useParams()
   const { isAuthenticated, isLoading: abriendoSesion } = useAuth()
   const { data: torneo, isLoading } = useTournament(id)
-  const { data: mios = SIN_MIOS, isLoading: cargandoMios } = useMyTeams(isAuthenticated)
+  const { data: equipos = SIN_MIOS, isLoading: cargandoMios } = useMyTeams(isAuthenticated)
+  // Solo inscribe quien lleva el equipo.
+  const mios = equipos.filter((equipo) => equipo.relation === "owner")
   const { data: inscritos = SIN_EQUIPOS } = useTeamsByTournament(id)
   const { mutateAsync: inscribir } = useInscribeTeam()
   const [listo, setListo] = useState(false)

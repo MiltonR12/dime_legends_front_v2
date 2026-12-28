@@ -12,6 +12,7 @@ import type {
   ImportPreviewTeam,
   ImportResult,
   ImportTeam,
+  JoinPreview,
   OwnedTeam,
   PublicTeam,
   Team,
@@ -41,6 +42,24 @@ export const getPublicTeamApi = async (id: string) => {
 export const getMyTeamsApi = async () => {
   const { data } = await axios.get<ApiResponse<OwnedTeam[]>>("/team/mine");
   return data.data;
+};
+
+export const getJoinLinkApi = async ({ id, renew = false }: { id: string; renew?: boolean }) => {
+  const { data } = await axios.post<ApiResponse<{ code: string }>>(`/team/${id}/enlace`, { renew });
+  return data.data.code;
+};
+
+export const previewJoinApi = async (code: string) => {
+  const { data } = await axios.get<ApiResponse<JoinPreview>>(`/team/unirse/${code}`, { quiet: true });
+  return data.data;
+};
+
+export const joinTeamApi = async (code: string) => {
+  await axios.post<ApiResponse>(`/team/unirse/${code}`);
+};
+
+export const removeMemberApi = async ({ id, user }: { id: string; user: string }) => {
+  await axios.delete<ApiResponse>(`/team/${id}/miembros/${user}`);
 };
 
 export const createOwnedTeamApi = async (payload: PCreateOwnedTeam) => {

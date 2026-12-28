@@ -15,6 +15,12 @@ export const queryKeys = {
     list: (tournamentId: string) => ["teams", tournamentId] as const,
     mine: ["teams", "mine"] as const,
     public: (id: string) => ["teams", "public", id] as const,
+    join: (code: string) => ["teams", "join", code] as const,
+  },
+  results: {
+    all: ["results"] as const,
+    mine: ["results", "mine"] as const,
+    list: (tournamentId: string) => ["results", tournamentId] as const,
   },
   broadcast: {
     heroes: ["broadcast", "heroes"] as const,

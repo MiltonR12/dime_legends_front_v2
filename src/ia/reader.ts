@@ -3,7 +3,7 @@ import type { Side } from "@/broadcast/types"
 import type { HeroCard } from "@/broadcast/types"
 import type { Sample } from "./memory"
 import { FACE } from "./skinMatch"
-import { lanesUrl, openSkins, skinsUrl, type FindSkin } from "./skins"
+import { bansUrl, lanesUrl, openSkins, skinsUrl, type FindSkin } from "./skins"
 
 /** Respuesta de un lugar donde todavía no hay personaje. */
 export const EMPTY = "_vacio"
@@ -11,7 +11,8 @@ export const EMPTY = "_vacio"
 const SIZE = 30
 /** Margen que se recorta de más, para buscar el mejor encaje moviendo la comparación. */
 const EDGE = 2
-const FIELD = SIZE + EDGE * 2
+/** Los bans no caen justo en el mismo punto en todos los celulares: su marca de vacío se busca un poco más lejos. */
+const BAN_EDGE = 4
 /** El ícono puede verse más o menos cerca que en la web. */
 const SCALES = [1, 0.88, 0.76]
 /** Parecido desde el que se da por seguro, y ventaja que debe sacarle al segundo. */
@@ -40,11 +41,16 @@ const MASK = Array.from({ length: SIZE * SIZE }, (_, at) => at).filter((at) => {
   return x * x + y * y <= (SIZE / 2) ** 2
 })
 
-/** Parecido con un ícono de línea desde el que el lugar se da por vacío. */
-const LANE = 0.8
-const LANES = 5
+/**
+ * Parecido con una marca desde el que el lugar se da por vacío. En los bans, los vacíos dieron 0.96 o más y
+ * los personajes, aun muy oscurecidos, 0.83 o menos.
+ */
+const MARK: Record<SlotKind, number> = { ban: 0.9, pick: 0.8 }
 /** El juego inclina algunos dibujos: si de frente queda la duda, se prueba también así. En grados. */
 const TILTS = [-20, 20]
+/** Parecido desde el que dos recortes son la misma cara: entre una captura y otra solo cambia el ruido. */
+const SAME = 0.985
+const REMEMBERED = 200
 
 type Slot = { kind: SlotKind; side: Side }
 export type Guess = { slug: string; score: number }
@@ -60,7 +66,7 @@ export type Scan = {
   /** Parecido con las imágenes de la web, sin nada aprendido. */
   known: Guess[]
 }
-export type Refs = { icons: { slug: string; vector: Float32Array }[]; lanes: Float32Array[]; find: FindSkin; close: () => void }
+export type Refs = { icons: { slug: string; vector: Float32Array }[]; marks: Record<SlotKind, Float32Array[]>; find: FindSkin; close: () => void; seen: { face: Float32Array; known: Guess[] }[] }
 
 function canvasOf(width: number, height: number) {
   const canvas = document.createElement("canvas")
@@ -129,7 +135,7 @@ export function loadImage(url: string): Promise<HTMLImageElement | null> {
 
 /** Íconos para los bans y skins para los personajes elegidos. */
 export async function loadRefs(heroes: HeroCard[]): Promise<Refs> {
-  const [icons, skins, strip] = await Promise.all([
+  const [icons, skins, lanes, bans] = await Promise.all([
     Promise.all(
       heroes.map(async ({ slug, iconUrl }) => {
         const image = await loadImage(iconUrl)
@@ -140,6 +146,7 @@ export async function loadRefs(heroes: HeroCard[]): Promise<Refs> {
     ),
     loadImage(skinsUrl),
     loadImage(lanesUrl),
+    loadImage(bansUrl),
   ])
   if (!icons.flat().length) throw new Error("No se pudieron cargar los íconos de los personajes.")
   const { find, close } = await openSkins(skins, (image) => {
@@ -147,8 +154,9 @@ export async function loadRefs(heroes: HeroCard[]): Promise<Refs> {
     context.drawImage(image, 0, 0)
     return context.getImageData(0, 0, image.naturalWidth, image.naturalHeight)
   })
-  const lanes = strip ? Array.from({ length: LANES }, (_, at) => vectorOf(pixelsOf(strip, at * SIZE, 0, SIZE, SIZE, SIZE)).vector) : []
-  return { icons: icons.flat(), lanes, find, close }
+  const marksOf = (strip: HTMLImageElement | null) =>
+    strip ? Array.from({ length: Math.floor(strip.naturalWidth / SIZE) }, (_, at) => vectorOf(pixelsOf(strip, at * SIZE, 0, SIZE, SIZE, SIZE)).vector) : []
+  return { icons: icons.flat(), marks: { ban: marksOf(bans), pick: marksOf(lanes) }, find, close, seen: [] }
 }
 
 /** Variación del recorte sin contar un degradado parejo: así se ve el fondo de un lugar vacío. */
@@ -186,6 +194,35 @@ function isShade(data: Uint8ClampedArray) {
 /** Si el primero le saca suficiente ventaja al segundo. */
 const isClear = ([first, second]: Guess[]) => !!first && first.score >= PICK.sure && first.score - (second?.score ?? 0) >= PICK.sureLead
 
+function faceVector(data: Uint8ClampedArray) {
+  const out = new Float32Array(FACE * FACE * 3)
+  let total = 0
+  for (let channel = 0; channel < 3; channel++) {
+    let mean = 0
+    for (let at = 0; at < FACE * FACE; at++) mean += data[at * 4 + channel] / (FACE * FACE)
+    for (let at = 0; at < FACE * FACE; at++) {
+      const value = data[at * 4 + channel] - mean
+      out[at * 3 + channel] = value
+      total += value * value
+    }
+  }
+  const length = Math.sqrt(total) || 1
+  return out.map((value) => value / length)
+}
+
+/** Quien ya eligió se ve igual en las capturas siguientes: se recuerda la respuesta en vez de buscarla otra vez. */
+async function recallPick(image: HTMLImageElement, area: readonly [number, number, number, number], { find, seen }: Refs, signal: AbortSignal) {
+  const face = faceVector(pixelsOf(image, ...area, FACE))
+  const before = seen.find((item) => dot(item.face, face) >= SAME)
+  if (before) return before.known
+  const known = await findPick(image, area, find, signal)
+  if (known) {
+    seen.push({ face, known })
+    if (seen.length > REMEMBERED) seen.shift()
+  }
+  return known
+}
+
 /** Busca la cara de frente y, solo si no queda claro, también inclinada. */
 async function findPick(image: HTMLImageElement, [x, y, w, h]: readonly [number, number, number, number], find: FindSkin, signal: AbortSignal): Promise<Guess[] | null> {
   const straight = await find(pixelsOf(image, x, y, w, h, FACE), signal)
@@ -198,11 +235,12 @@ async function findPick(image: HTMLImageElement, [x, y, w, h]: readonly [number,
   return [...best].map(([slug, score]) => ({ slug, score })).sort((a, b) => b.score - a.score)
 }
 
-function windowsOf(source: CanvasImageSource, x: number, y: number, w: number, h: number) {
-  const [mx, my] = [(w * EDGE) / SIZE, (h * EDGE) / SIZE]
-  const field = pixelsOf(source, x - mx, y - my, w + mx * 2, h + my * 2, FIELD)
+function windowsOf(source: CanvasImageSource, x: number, y: number, w: number, h: number, edge = EDGE) {
+  const [mx, my] = [(w * edge) / SIZE, (h * edge) / SIZE]
+  const size = SIZE + edge * 2
+  const field = pixelsOf(source, x - mx, y - my, w + mx * 2, h + my * 2, size)
   const windows: Float32Array[] = []
-  for (let top = 0; top <= EDGE * 2; top++) for (let left = 0; left <= EDGE * 2; left++) windows.push(vectorOf(field, FIELD, left, top).vector)
+  for (let top = 0; top <= edge * 2; top++) for (let left = 0; left <= edge * 2; left++) windows.push(vectorOf(field, size, left, top).vector)
   return windows
 }
 
@@ -215,13 +253,14 @@ async function scanSlot(image: HTMLImageElement, rect: Rect, { kind, side: team 
   const area = kind === "pick" ? cut(WIDE) : ([x, y, w, h] as const)
   const pixels = pixelsOf(image, ...area, SIZE)
   const windows = windowsOf(image, ...area)
-  const flat = textureOf(pixels) < FLAT[kind] || (kind === "pick" && ((team === "red" && isShade(pixels)) || refs.lanes.some((lane) => closest(windows, lane) >= LANE)))
+  const around = kind === "ban" ? windowsOf(image, ...area, BAN_EDGE) : windows
+  const flat = textureOf(pixels) < FLAT[kind] || (kind === "pick" && team === "red" && isShade(pixels)) || refs.marks[kind].some((mark) => closest(around, mark) >= MARK[kind])
 
   let known: Guess[] = []
   if (flat) {
     // Nadie eligió todavía: no hay a quién buscar.
   } else if (kind === "pick") {
-    const found = await findPick(image, cut(CLOSE), refs.find, signal)
+    const found = await recallPick(image, cut(CLOSE), refs, signal)
     if (!found) return null
     known = found
   } else {
