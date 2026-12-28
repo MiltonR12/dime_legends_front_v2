@@ -323,36 +323,39 @@ export function Draft({ state, heroes, battles }: ScreenProps) {
   )
 }
 
-/** Franja bajo el marcador del juego. Las kills y el reloj solo salen si se usan en la mesa. */
+/** Franja pegada a la barra del juego, entre el minimapa y la esquina. Las kills y el reloj solo salen si se usan en la mesa. */
 export function Marcador({ state }: ScreenProps) {
   const { clock, game, series } = state
   const now = useNow(clock.running)
   const ms = clockMs(clock, now)
   const kills = game.kills.blue + game.kills.red > 0
+  const single = series.bestOf === 1
   return (
     <div className="h-full">
-      <div className="absolute left-1/2 top-[112px] flex w-[1260px] -translate-x-1/2 items-stretch gap-3">
+      <div className="absolute left-1/2 top-[64px] flex w-[1060px] -translate-x-1/2 items-stretch gap-2.5">
         {SIDES.map((side) => {
           const team = state.teams[side]
           const red = side === "red"
           return (
-            <Placa key={side} small tone={side} turn={0} from={red ? "der" : "izq"} className={cn("h-[84px] min-w-0 flex-1 gap-4 px-6", red && "order-3 flex-row-reverse")}>
+            <Placa key={side} small tone={side} turn={0} from={red ? "der" : "izq"} className={cn("h-[84px] min-w-0 flex-1 gap-3.5 px-4", red && "order-3 flex-row-reverse")}>
               <Escudo team={team} size={66} />
-              <Texto size={40} lines={2} height={76} align={red ? "right" : "left"} className="flex-1">{team.name}</Texto>
+              <div className={cn("flex min-w-0 flex-1 flex-col justify-center gap-1", red ? "items-end" : "items-start")}>
+                <Texto size={38} lines={single ? 2 : 1} height={single ? 76 : 48} align={red ? "right" : "left"} className="w-full">{team.name}</Texto>
+                <Ganadas state={state} side={red ? "red" : "blue"} size={18} />
+              </div>
               {kills && (
-                <span key={game.kills[side]} className="ov-t ov-num ov-late" style={{ "--s": 46 } as React.CSSProperties}>{game.kills[side]}</span>
+                <span key={game.kills[side]} className={cn("ov-t ov-num ov-late", red ? "ml-4" : "mr-4")} style={{ "--s": 46 } as React.CSSProperties}>{game.kills[side]}</span>
               )}
-              <Ganadas state={state} side={side} size={20} />
             </Placa>
           )
         })}
-        <Panel small turn={0} className="order-2 grid w-[190px] place-items-center px-4">
+        <Panel small turn={0} className="order-2 grid w-[176px] shrink-0 place-items-center px-3">
           <Texto size={ms > 0 ? 40 : 32} align="center" className="ov-num w-full">
-            {ms > 0 ? formatClock(ms) : series.bestOf === 1 ? "Partida" : `Partida ${gameNumber(state)}`}
+            {ms > 0 ? formatClock(ms) : single ? "Partida" : `Partida ${gameNumber(state)}`}
           </Texto>
         </Panel>
       </div>
-      <Esquina state={state} className="absolute right-6 top-[112px]" />
+      <Esquina state={state} />
     </div>
   )
 }

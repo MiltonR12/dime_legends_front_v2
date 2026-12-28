@@ -160,18 +160,26 @@ export function Pie({ state, className }: { state: DeskState; className?: string
   )
 }
 
-/** Cuadro opaco sobre la partida: un patrocinador a la vez y, debajo, quiénes narran. */
-export function Esquina({ state, className }: { state: DeskState; className?: string }) {
+/**
+ * Bloque opaco de la esquina, del tamaño del minimapa: tapa la cámara y la repetición que el juego muestra a
+ * quien transmite, y termina justo antes de la lista de jugadores. Va pegado al borde para que no asome nada.
+ */
+export function Esquina({ state }: { state: DeskState }) {
   const casters = state.casters.filter((caster) => caster.name).slice(0, 4)
+  const sponsored = state.sponsors.some((sponsor) => sponsor.logoUrl || sponsor.name)
+  const { name, brandUrl, logoUrl } = state.tournament
+  // Sin patrocinadores va el torneo: la esquina nunca queda destapada.
+  const shown = sponsored ? state.sponsors : [{ id: "torneo", name, logoUrl: brandUrl || logoUrl }]
+  const crowded = casters.length > 2
   return (
-    <div className={cn("flex w-[280px] flex-col gap-3", className)}>
-      <Patrocinador sponsors={state.sponsors} className="ov-cuadro h-[280px] w-[280px] !p-5" />
+    <div className="absolute right-0 top-0 flex h-[340px] w-[420px] flex-col gap-3 p-3.5" style={{ background: "var(--su)" }}>
+      <Patrocinador sponsors={shown} className="min-h-0 w-full flex-1 !p-4" />
       {casters.length > 0 && (
-        <Panel small turn={1} className="px-6 py-3">
-          {casters.map((caster, index) => (
-            <div key={caster.id} className="py-2 text-center" style={{ borderTop: index ? "3px solid var(--li)" : undefined }}>
-              <Texto size={36} align="center">{caster.name}</Texto>
-              {caster.role && <Texto size={22} align="center" className="ov-acento">{caster.role}</Texto>}
+        <Panel small turn={1} className={cn("grid shrink-0 items-center gap-x-4 px-5 py-2", casters.length > 1 && "grid-cols-2")}>
+          {casters.map((caster) => (
+            <div key={caster.id} className="min-w-0 text-center">
+              <Texto size={crowded ? 26 : 34} align="center">{caster.name}</Texto>
+              {caster.role && <Texto size={crowded ? 16 : 20} align="center" className="ov-acento">{caster.role}</Texto>}
             </div>
           ))}
         </Panel>
