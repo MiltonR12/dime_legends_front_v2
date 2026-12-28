@@ -220,6 +220,7 @@ function DetectLab({ heroes }: { heroes: { list: HeroCard[]; map: Map<string, He
                     {GROUPS.map(({ key, side, label }) => (
                       <section key={key} className="space-y-2">
                         <h3 className={cn("text-[13px] font-medium", side === "blue" ? "text-[#7fb0ff]" : "text-[#ff9aa1]")}>{label}</h3>
+                        {key === "red-pick" && <p className="text-[13px] leading-5 text-admin-muted">El juego no muestra los roles del equipo rival.</p>}
                         <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
                           {SLOTS.map((slot, at) =>
                             slot.key === key && shot.scans ? (

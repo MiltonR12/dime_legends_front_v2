@@ -1,9 +1,8 @@
 import type { Rect, SlotKind } from "@/broadcast/boxes"
-import type { Side } from "@/broadcast/types"
-import type { HeroCard } from "@/broadcast/types"
+import { LANES, type HeroCard, type Lane, type Side } from "@/broadcast/types"
 import type { Sample } from "./memory"
 import { FACE } from "./skinMatch"
-import { bansUrl, lanesUrl, openSkins, skinsUrl, type FindSkin } from "./skins"
+import { bansUrl, lanesUrl, openSkins, rolesUrl, skinsUrl, type FindSkin } from "./skins"
 
 /** Respuesta de un lugar donde todavía no hay personaje. */
 export const EMPTY = "_vacio"
@@ -31,6 +30,14 @@ const CLOSE = { side: 0.55, top: 0.08 }
 const SHIFT: Record<Side, number> = { blue: 0, red: 0.275 }
 /** Recorte que se aprende de un pick: un poco más amplio que la cara. */
 const WIDE = { side: 0.8, top: 0.05 }
+/** Dónde va el ícono del rol: grande mientras no hay personaje, y después pequeño bajo la bandera. Medido en altos del cuadro. */
+const ROLE_SPOTS = [
+  { left: 0.128, top: 0.39, side: 0.295 },
+  { left: 0.462, top: 0.145, side: 0.61 },
+]
+const ROLE_EDGE = 4
+/** Ahí también puede salir el logo de un escuadrón: por debajo de esto no se dice ningún rol. */
+const ROLE = 0.65
 /** Debajo de esta variación no hay personaje. El ban perdido, con un "?", llega a 11; uno oscurecido puede bajar de 18. */
 const FLAT: Record<SlotKind, number> = { ban: 13, pick: 9 }
 
@@ -54,7 +61,7 @@ const REMEMBERED = 200
 
 type Slot = { kind: SlotKind; side: Side }
 export type Guess = { slug: string; score: number }
-export type Reading = { slug: string; status: "sure" | "doubt" | "unknown"; guesses: Guess[] }
+export type Reading = { slug: string; status: "sure" | "doubt" | "unknown"; guesses: Guess[]; lane: Lane | null }
 export type Scan = {
   kind: SlotKind
   /** Recorte para mostrar en pantalla. */
@@ -65,8 +72,10 @@ export type Scan = {
   windows: Float32Array[]
   /** Parecido con las imágenes de la web, sin nada aprendido. */
   known: Guess[]
+  /** Rol que muestra el juego junto al jugador. El del equipo rival no se ve. */
+  lane: Lane | null
 }
-export type Refs = { icons: { slug: string; vector: Float32Array }[]; marks: Record<SlotKind, Float32Array[]>; find: FindSkin; close: () => void; seen: { face: Float32Array; known: Guess[] }[] }
+export type Refs = { roles: { lane: Lane; vector: Float32Array }[]; icons: { slug: string; vector: Float32Array }[]; marks: Record<SlotKind, Float32Array[]>; find: FindSkin; close: () => void; seen: { face: Float32Array; known: Guess[] }[] }
 
 function canvasOf(width: number, height: number) {
   const canvas = document.createElement("canvas")
@@ -135,7 +144,7 @@ export function loadImage(url: string): Promise<HTMLImageElement | null> {
 
 /** Íconos para los bans y skins para los personajes elegidos. */
 export async function loadRefs(heroes: HeroCard[]): Promise<Refs> {
-  const [icons, skins, lanes, bans] = await Promise.all([
+  const [icons, skins, lanes, bans, roles] = await Promise.all([
     Promise.all(
       heroes.map(async ({ slug, iconUrl }) => {
         const image = await loadImage(iconUrl)
@@ -147,6 +156,7 @@ export async function loadRefs(heroes: HeroCard[]): Promise<Refs> {
     loadImage(skinsUrl),
     loadImage(lanesUrl),
     loadImage(bansUrl),
+    loadImage(rolesUrl),
   ])
   if (!icons.flat().length) throw new Error("No se pudieron cargar los íconos de los personajes.")
   const { find, close } = await openSkins(skins, (image) => {
@@ -156,7 +166,7 @@ export async function loadRefs(heroes: HeroCard[]): Promise<Refs> {
   })
   const marksOf = (strip: HTMLImageElement | null) =>
     strip ? Array.from({ length: Math.floor(strip.naturalWidth / SIZE) }, (_, at) => vectorOf(pixelsOf(strip, at * SIZE, 0, SIZE, SIZE, SIZE)).vector) : []
-  return { icons: icons.flat(), marks: { ban: marksOf(bans), pick: marksOf(lanes) }, find, close, seen: [] }
+  return { icons: icons.flat(), marks: { ban: marksOf(bans), pick: marksOf(lanes) }, roles: marksOf(roles).map((vector, at) => ({ lane: LANES[at % LANES.length], vector })), find, close, seen: [] }
 }
 
 /** Variación del recorte sin contar un degradado parejo: así se ve el fondo de un lugar vacío. */
@@ -244,6 +254,19 @@ function windowsOf(source: CanvasImageSource, x: number, y: number, w: number, h
   return windows
 }
 
+/** El rol del jugador, o nada si el juego no lo muestra: en 1 contra 1 y en el equipo rival no sale. */
+export function laneOf(image: CanvasImageSource, x: number, y: number, h: number, roles: Refs["roles"]): Lane | null {
+  let best: { lane: Lane | null; score: number } = { lane: null, score: ROLE }
+  for (const { left, top, side } of ROLE_SPOTS) {
+    const windows = windowsOf(image, x + h * left, y + h * top, h * side, h * side, ROLE_EDGE)
+    for (const { lane, vector } of roles) {
+      const score = closest(windows, vector)
+      if (score > best.score) best = { lane, score }
+    }
+  }
+  return best.lane
+}
+
 /** Lee un lugar de la captura: los bans se comparan con los íconos y los picks con todas las skins. */
 async function scanSlot(image: HTMLImageElement, rect: Rect, { kind, side: team }: Slot, refs: Refs, signal: AbortSignal): Promise<Scan | null> {
   const [w, h] = [rect.w * image.naturalWidth, rect.h * image.naturalHeight]
@@ -274,7 +297,7 @@ async function scanSlot(image: HTMLImageElement, rect: Rect, { kind, side: team 
 
   const thumb = canvasOf(Math.max(1, Math.round((w / h) * 96)), 96)
   thumb.context.drawImage(image, x, y, w, h, 0, 0, thumb.canvas.width, 96)
-  return { kind, thumb: thumb.canvas.toDataURL("image/jpeg", 0.85), pixels, flat, windows, known }
+  return { kind, thumb: thumb.canvas.toDataURL("image/jpeg", 0.85), pixels, flat, windows, known, lane: kind === "pick" && team === "blue" ? laneOf(image, x, y, h, refs.roles) : null }
 }
 
 /** Lee todos los lugares. Los bans van de a uno y sueltan el hilo; los picks se reparten en segundo plano. */
@@ -319,17 +342,18 @@ function similarity(scan: Scan, sample: Sample) {
 
 /** Decide quién está en el lugar con las imágenes de la web y los recortes aprendidos. `taken` ya está en otro lugar. */
 function judge(scan: Scan, samples: Sample[], taken: Set<string>): Reading {
-  if (scan.flat) return { slug: EMPTY, status: "sure", guesses: [] }
+  const { lane } = scan
+  if (scan.flat) return { slug: EMPTY, status: "sure", guesses: [], lane }
   const best = new Map(scan.known.map(({ slug, score }) => [slug, score]))
   for (const sample of samples) if (sample.kind === scan.kind && (sample.kind === "ban" || sample.crop === 3)) best.set(sample.slug, Math.max(best.get(sample.slug) ?? -1, similarity(scan, sample)))
   const guesses = [...best].map(([slug, score]) => ({ slug, score })).filter(({ slug }) => !taken.has(slug)).sort((a, b) => b.score - a.score).slice(0, 3)
   const [first, second] = guesses
-  if (!first) return { slug: EMPTY, status: "unknown", guesses }
+  if (!first) return { slug: EMPTY, status: "unknown", guesses, lane }
   const lead = first.score - (second?.score ?? 0)
   const pick = scan.kind === "pick"
   const doubt = pick ? first.score >= PICK.doubt && lead >= PICK.doubtLead : first.score >= DOUBT
   const sure = pick ? first.score >= PICK.sure && lead >= PICK.sureLead : first.score >= SURE && lead >= LEAD
-  return { slug: first.slug, status: !doubt ? "unknown" : sure ? "sure" : "doubt", guesses }
+  return { slug: first.slug, status: !doubt ? "unknown" : sure ? "sure" : "doubt", guesses, lane }
 }
 
 /** Lee el draft entero: un personaje seguro en un lugar ya no puede estar en otro. */

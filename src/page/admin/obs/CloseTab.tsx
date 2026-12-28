@@ -4,7 +4,8 @@ import { useMutation } from "@tanstack/react-query"
 import { previewGameApi } from "@/app/api/broadcast/broadcastApi"
 import type { TBattle } from "@/app/api/battle/battle.types"
 import type { GamePreview, PreviewPlayer, RoomStatus, StaffGame } from "@/app/api/broadcast/games.types"
-import { formatClock, seriesWinner, SIDES, type DeskEvent, type DeskState, type HeroCard, type Side } from "@/broadcast/types"
+import { formatClock, seriesWinner, SIDES, type DeskEvent, type DeskNames, type DeskState, type HeroCard, type Side } from "@/broadcast/types"
+import FilterTabs from "@/components/admin/FilterTabs"
 import SocialImage from "@/components/broadcast/SocialImage"
 import ModalDelete from "@/components/modals/ModalDelete"
 import { Button } from "@/components/ui/button"
@@ -39,6 +40,21 @@ const ROOM_WAIT: Record<Exclude<RoomStatus, "result">, string> = {
 const UNSET = "none"
 const HIDDEN = "Perfil oculto en el juego"
 const keyOf = (row: { side: Side; name: string }) => `${row.side}:${row.name}`
+
+const NAME_OPTIONS: { value: DeskNames; label: string }[] = [
+  { value: "game", label: "Del juego" },
+  { value: "registered", label: "Del inscrito" },
+]
+
+/** Con qué nombre salen los jugadores. Vale para esta partida y las siguientes. */
+function NameSwitch({ desk, send }: Pick<Props, "desk" | "send">) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <span className="text-[13px] leading-5 text-admin-muted">Nombre en pantalla</span>
+      <FilterTabs label="Nombre en pantalla" value={desk.names} options={NAME_OPTIONS} onChange={(names) => names !== desk.names && void send({ type: "names", names })} />
+    </div>
+  )
+}
 
 type HeroMap = Map<string, HeroCard>
 type Actions = ReturnType<typeof useGameActions>
@@ -75,12 +91,13 @@ function PlayerLine({ name, note, hero, stats, mvp }: { name: string; note?: str
 }
 
 /** Partida encontrada: se revisa antes de guardarla. */
-function Review({ found, desk, heroes, busy, saving, onSwap, onSave, onCancel }: {
+function Review({ found, desk, heroes, busy, saving, send, onSwap, onSave, onCancel }: {
   found: GamePreview
   desk: DeskState
   heroes: HeroMap
   busy: boolean
   saving: boolean
+  send: Props["send"]
   onSwap: (swap: boolean) => void
   onSave: (payload: { assignments: { side: Side; name: string; player: string }[]; score: { blue: number; red: number }; swap: boolean }) => void
   onCancel: () => void
@@ -132,17 +149,20 @@ function Review({ found, desk, heroes, busy, saving, onSwap, onSave, onCancel }:
         </div>
       </div>
 
+      <NameSwitch desk={desk} send={send} />
+
       <div className="grid gap-5 sm:grid-cols-2">
         {SIDES.map((side) => (
           <div key={side} className="min-w-0">
             <h3 className="mb-1 truncate text-sm font-semibold text-admin-text">{desk.teams[side].name}</h3>
             {found.players.filter((row) => row.side === side).map((row, index) => {
               const chosen = row.player ?? names[keyOf(row)]
+              const inGame = desk.names === "game"
               return (
                 <div key={index}>
                   <PlayerLine
-                    name={chosen ?? (row.hidden ? HIDDEN : row.name)}
-                    note={chosen && chosen !== row.name ? `En el juego: ${row.name}` : undefined}
+                    name={(inGame ? row.name || chosen : chosen || row.name) || HIDDEN}
+                    note={chosen && row.name && chosen !== row.name ? (inGame ? `Inscrito: ${chosen}` : `En el juego: ${row.name}`) : undefined}
                     hero={row.heroSlug ? heroes.get(row.heroSlug) : undefined}
                     stats={[row.kills, row.deaths, row.assists]}
                     mvp={row.mvp}
@@ -371,6 +391,7 @@ function CloseTab({ id, desk, heroes, battles, role, rosterOf, send, settled, on
               {!over && <Button type="button" onClick={() => send({ type: "nextGame" })}>Siguiente partida</Button>}
             </div>
           </div>
+          {desk.result.rows.length > 0 && <NameSwitch desk={desk} send={send} />}
           <BracketStep desk={desk} battles={battles} role={role} />
         </section>
       ) : (
@@ -447,6 +468,7 @@ function CloseTab({ id, desk, heroes, battles, role, rosterOf, send, settled, on
                 heroes={heroes}
                 busy={search.isPending}
                 saving={actions.save.isPending}
+                send={send}
                 onSwap={(swap) => search.mutate({ matchId: found.matchId, swap })}
                 onCancel={() => setFound(null)}
                 onSave={(payload) =>

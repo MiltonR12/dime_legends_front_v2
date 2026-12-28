@@ -51,6 +51,8 @@ function SocialImage({ game, desk, heroes, onClose }: Props) {
     return own.backdrop === "base" ? own : { ...own, backdrop: "base" as const, backgroundUrl: "" }
   }, [desk.designs.resultado])
 
+  /** El mismo nombre que sale en la transmisión. */
+  const nameOf = (row: StaffGame["players"][number]) => (desk.names === "game" && game?.source === "moonton" && row.gameName) || row.name
   const mvp = game?.players.find((row) => row.mvp)
   const portrait = mvp?.heroSlug ? heroes.get(mvp.heroSlug)?.portraitUrl : undefined
 
@@ -130,7 +132,7 @@ function SocialImage({ game, desk, heroes, onClose }: Props) {
                         {game.players.filter((row) => row.side === side).slice(0, 5).map((row, index) => (
                           <div key={index} className="w-[176px] text-center">
                             <div className="flex justify-center"><IconoHeroe hero={heroCopy(row.heroSlug)} size={104} /></div>
-                            <Texto size={27} align="center" className="mt-2">{row.name}</Texto>
+                            <Texto size={27} align="center" className="mt-2">{nameOf(row)}</Texto>
                             <Texto size={27} align="center" className="ov-num ov-suave">{row.kills}/{row.deaths}/{row.assists}</Texto>
                           </div>
                         ))}
@@ -140,7 +142,7 @@ function SocialImage({ game, desk, heroes, onClose }: Props) {
                       {src(portrait) && <img src={src(portrait)} alt="" className="w-[320px] shrink-0 object-cover object-top" />}
                       <div className="flex min-w-0 flex-1 flex-col justify-center px-10 py-6">
                         <Texto size={46} className="ov-acento">Gana {game[game.winner].name}</Texto>
-                        {mvp && <Texto size={76}>{mvp.name}</Texto>}
+                        {mvp && <Texto size={76}>{nameOf(mvp)}</Texto>}
                         {mvp && <Texto size={44} className="ov-num">MVP, {mvp.kills}/{mvp.deaths}/{mvp.assists}</Texto>}
                         {game.durationSec > 0 && <Texto size={32} className="ov-suave ov-num">Duró {minutes(game.durationSec)}</Texto>}
                       </div>

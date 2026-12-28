@@ -125,6 +125,9 @@ export const formatClock = (ms: number) => {
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 };
 
+/** Qué nombre sale en el resultado: el que trae la partida o el de la inscripción. */
+export type DeskNames = "game" | "registered";
+
 export type DeskState = {
   tournament: {
     name: string;
@@ -164,6 +167,7 @@ export type DeskState = {
     /** Partida del registro, cuando ya se guardó. */
     gameId: string | null;
   };
+  names: DeskNames;
   wait: { title: string; until: string | null; battleId: string | null };
   activeOverlay: OverlayId;
   updatedAt: string;
@@ -233,6 +237,7 @@ export type DeskEvent =
   | { type: "score"; side: Side; step: 1 | -1 }
   | { type: "kill"; side: Side; step: 1 | -1 }
   | { type: "mvp"; playerId: string | null }
+  | { type: "names"; names: DeskNames }
   | { type: "brand"; url: string }
   | { type: "design"; screens: ScreenId[]; look?: Look; designId?: string }
   | { type: "wait"; title?: string; until?: string | null; battleId?: string | null }

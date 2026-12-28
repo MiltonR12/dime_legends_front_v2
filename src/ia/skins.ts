@@ -86,6 +86,8 @@ export async function openSkins(image: HTMLImageElement | null, read: (image: HT
 
 /** Los íconos de línea que ocupan el lugar de quien todavía no elige, en fila. */
 export const lanesUrl = `${SKINS}/lineas.png`
+/** El ícono pequeño del rol, en el orden de `LANES`, tomado de dos partidas. */
+export const rolesUrl = `${SKINS}/roles.png`
 /** Los bans sin personaje, con la marca de prohibido: "?" y candado de cada equipo, en fila. */
 export const bansUrl = `${SKINS}/bans.png`
 export const skinsUrl = `${SKINS}/skins.webp`

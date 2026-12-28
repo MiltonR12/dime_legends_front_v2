@@ -69,6 +69,7 @@ export const SAMPLE_DESK: DeskState = {
   game: { kills: { blue: 21, red: 13 } },
   result: { winner: "blue", durationSec: 1034, kda: [], mvp: null, rows, gameId: "2" },
   wait: { title: "Volvemos pronto", until: null, battleId: "b" },
+  names: "game",
   activeOverlay: "presentacion",
   updatedAt: "2026-01-01T00:00:00.000Z",
 }

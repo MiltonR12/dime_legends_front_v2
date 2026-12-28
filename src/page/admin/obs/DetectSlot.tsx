@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react"
 import { Check, Pencil } from "lucide-react"
-import type { HeroCard } from "@/broadcast/types"
+import { LANE_LABEL, type HeroCard } from "@/broadcast/types"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -117,6 +117,7 @@ function DetectSlot({ label, thumb, reading, truth, heroes, onTruth }: Props) {
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm text-admin-text">{shown ? nameOf(heroes, shown) : `¿${read}?`}</span>
           <span className={cn("block truncate text-[13px] leading-5", tone)}>{note}</span>
+          {reading.lane && <span className="block truncate text-[13px] leading-5 text-admin-muted">Rol: {LANE_LABEL[reading.lane]}</span>}
         </span>
         <span className="flex shrink-0">
           {truth === undefined && (
