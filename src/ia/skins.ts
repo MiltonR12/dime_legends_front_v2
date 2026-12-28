@@ -63,4 +63,6 @@ export async function openSkins(image: HTMLImageElement | null, read: (image: HT
   }
 }
 
+/** Los íconos de línea que ocupan el lugar de quien todavía no elige, en fila. */
+export const lanesUrl = `${SKINS}/lineas.png`
 export const skinsUrl = `${SKINS}/skins.webp`
