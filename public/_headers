@@ -3,3 +3,6 @@
   Cache-Control: public, max-age=31536000, immutable
 /heroes/skins-v1/*
   Cache-Control: public, max-age=31536000, immutable
+# Video de cómo inscribirse: si cambia, va en una carpeta con otra versión
+/videos/v1/*
+  Cache-Control: public, max-age=31536000, immutable

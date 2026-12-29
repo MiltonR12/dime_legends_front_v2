@@ -96,6 +96,7 @@ export const inscribeTeamApi = async (payload: PInscribeTeam) => {
     `/team/${payload.teamId}/inscribir/${payload.tournamentId}`,
     {
       voucher,
+      playerIds: payload.playerIds,
     },
   );
   return data.data;

@@ -6,6 +6,8 @@ import { DRAFT_ORDER, sameSlot, type DraftSlot } from "@/broadcast/steps"
 import ModalDelete from "@/components/modals/ModalDelete"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { Input } from "@/components/ui/input"
+import { isPlayerId } from "@/lib/mlbbId"
 import DetectLab from "./DetectLab"
 import HeroPicker from "./HeroPicker"
 
@@ -23,6 +25,27 @@ const takenHeroes = (desk: DeskState, current: string | null) => {
   }
   if (current) taken.delete(current)
   return taken
+}
+
+/** Un equipo inscrito con sus ID no trae nombres: el que sale en pantalla se escribe aquí. */
+function NickInput({ nick, label, onSave }: { nick: string; label: string; onSave: (nick: string) => void }) {
+  const [value, setValue] = useState(nick)
+  const save = () => {
+    if (value.trim() !== nick) onSave(value.trim())
+  }
+
+  return (
+    <Input
+      value={value}
+      maxLength={NICK}
+      aria-label={label}
+      placeholder="Nombre"
+      onChange={(event) => setValue(event.target.value)}
+      onBlur={save}
+      onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
+      className="m-2 w-32 shrink-0 self-center"
+    />
+  )
 }
 
 type Props = {
@@ -117,7 +140,14 @@ function DraftTab({ desk, teams, heroes, send }: Props) {
                           </span>
                         </span>
                       </button>
-                      {bench.length > 0 && (
+                      {roster.some(isPlayerId) ? (
+                        <NickInput
+                          key={player.nick}
+                          nick={player.nick}
+                          label={`Nombre de ${LANE_LABEL[player.lane]}`}
+                          onSave={(nick) => send({ type: "nick", side, index, nick })}
+                        />
+                      ) : bench.length > 0 && (
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button type="button" variant="ghost" size="icon" className="h-auto w-11 md:h-auto" aria-label={`Cambiar a ${player.nick || LANE_LABEL[player.lane]}`}>

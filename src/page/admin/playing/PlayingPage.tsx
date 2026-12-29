@@ -1,6 +1,6 @@
 import { useMemo } from "react"
 import { Link } from "react-router-dom"
-import { ClipboardCheck, Trophy, TriangleAlert } from "lucide-react"
+import { ClipboardCheck, MessageCircle, Trophy, TriangleAlert } from "lucide-react"
 import type { OwnedTeam, TeamInscription } from "@/app/api/team/team.types"
 import type { MyMatch } from "@/app/api/result/result.types"
 import EmptyState from "@/components/admin/EmptyState"
@@ -57,6 +57,13 @@ function PlayingItem({ entry, matches }: { entry: Entry; matches: MyMatch[] }) {
       <div className="flex flex-wrap items-center gap-2">
         <StatusBadge status={PHASE[phaseOf(entry)]} />
         {status !== "active" && <StatusBadge status={TEAM_STATUS[status]} />}
+        {entry.groupUrl && phaseOf(entry) !== "finished" && (
+          <Button asChild size="sm" variant="outline">
+            <a href={entry.groupUrl} target="_blank" rel="noreferrer">
+              <MessageCircle /> Grupo de WhatsApp
+            </a>
+          </Button>
+        )}
         {own.length > 0 && (
           <Button asChild size="sm" variant={toReport ? "default" : "outline"}>
             <Link to={`/admin/resultados?torneo=${tournament._id}`}>

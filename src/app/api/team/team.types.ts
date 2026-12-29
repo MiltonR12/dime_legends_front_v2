@@ -2,6 +2,9 @@ import type { TournamentPhase } from "../tournament/tournament.types"
 
 export interface TeamInscription {
   status: "pending" | "active" | "inactive" | string
+  /** Grupo de WhatsApp del torneo, si el organizador puso uno. */
+  groupUrl?: string | null
+  playerIds?: string[]
   tournament: { _id: string; name: string; game?: string; dateStart?: string; phase?: TournamentPhase; image?: string | null }
 }
 
@@ -73,6 +76,10 @@ export interface Team {
   phone: string
   players: string[]
   image: string | null
+  /** Mobile Legends: solo llegan a quien organiza. */
+  playerIds?: string[]
+  /** Solo llega al inscribirse. */
+  groupUrl?: string | null
   voucher: string | null
   status: string
   deleted: boolean

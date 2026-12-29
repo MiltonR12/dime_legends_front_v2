@@ -7,8 +7,17 @@ const identidad = {
   bannerSlots: Yup.array().min(1, "Sube al menos una imagen del banner"),
 };
 
+/** Opcional. Igual que en el servidor. */
+export const groupUrlSchema = Yup.string()
+  .trim()
+  .matches(/^https:\/\/(chat\.whatsapp\.com|(www\.)?whatsapp\.com\/channel)\/[\w-]+\/?(\?\S*)?$/i, {
+    message: "Pega el enlace de invitación: empieza con https://chat.whatsapp.com/",
+    excludeEmptyString: true,
+  });
+
 const juego = {
   description: Yup.string().trim().required("Descripción requerida"),
+  groupUrl: groupUrlSchema,
 };
 
 const cupos = {
@@ -47,7 +56,7 @@ const cupos = {
 
 export const stepFields = {
   identidad: ["name", "game", "dateStart", "bannerSlots"] as const,
-  juego: ["description"] as const,
+  juego: ["description", "groupUrl"] as const,
   cupos: ["minPlayers", "maxPlayers", "maxTeams", "amount", "qrImage"] as const,
 };
 

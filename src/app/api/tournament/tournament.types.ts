@@ -79,6 +79,8 @@ export interface TournamentOne {
   coorganizers?: PublicOrganizer[];
   name: string;
   formUrl: string | null;
+  /** Solo llega a quien administra el torneo. */
+  groupUrl?: string | null;
   dateStart: string;
   game: string;
   prize: string | null;

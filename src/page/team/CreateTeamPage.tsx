@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from "react"
 import { Link, Navigate, useParams } from "react-router-dom"
 import { Formik } from "formik"
+import { FaWhatsapp } from "react-icons/fa"
+import * as Yup from "yup"
 import { ArrowLeft, Loader2 } from "lucide-react"
 import type { OwnedTeam, Team } from "@/app/api/team/team.types"
 import type { TournamentOne } from "@/app/api/tournament/tournament.types"
@@ -8,14 +10,18 @@ import { useAuth } from "@/hooks/auth"
 import { useInscribeTeam, useMyTeams, useTeamsByTournament } from "@/hooks/team"
 import { useTournament } from "@/hooks/tournament"
 import { cuposMaximos, escenaTorneo, inscripcionAbierta, partesFecha, textoInscripcion } from "@/lib/torneo"
+import { isPlayerId, playerIdRows, playerIdsSchema, usesPlayerIds } from "@/lib/mlbbId"
 import { cn } from "@/lib/utils"
 import { bannerUrls } from "@/components/input/BannerGallery"
+import PlayerIdsInput from "@/components/form/PlayerIdsInput"
 import UploadField from "@/components/form/UploadField"
 import LoadingTournament from "@/components/loader/LoadingTournament"
 import EscudoEquipo from "@/components/torneo/EscudoEquipo"
+import VideoInscripcion from "@/components/torneo/VideoInscripcion"
 
 const SIN_MIOS: OwnedTeam[] = []
 const SIN_EQUIPOS: Team[] = []
+const CON_ID = Yup.object({ playerIds: playerIdsSchema })
 
 function CreateTeamPage() {
   const { id } = useParams()
@@ -26,7 +32,7 @@ function CreateTeamPage() {
   const mios = equipos.filter((equipo) => equipo.relation === "owner")
   const { data: inscritos = SIN_EQUIPOS } = useTeamsByTournament(id)
   const { mutateAsync: inscribir } = useInscribeTeam()
-  const [listo, setListo] = useState(false)
+  const [listo, setListo] = useState<{ grupo?: string | null } | null>(null)
 
   if (abriendoSesion || isLoading) return <LoadingTournament />
   if (!isAuthenticated) return <Navigate to={`/login?next=${encodeURIComponent(`/torneo/team/create/${id}`)}`} replace />
@@ -43,11 +49,18 @@ function CreateTeamPage() {
   const enFase = (torneo.phase ?? "inscription") === "inscription"
   const yaInscritos = new Set(inscritos.map((equipo) => equipo._id))
   const disponibles = mios.filter((equipo) => !yaInscritos.has(equipo._id))
-  const crearEquipo = `/admin/equipos?nuevo=1&next=${encodeURIComponent(`/torneo/team/create/${id}`)}`
+  // En Mobile Legends cada jugador entra con su ID; en los demás juegos, con su nombre.
+  const conId = usesPlayerIds(torneo.game)
+  const minimo = torneo.config?.minPlayers || 1
+  const maximo = Math.max(minimo, torneo.config?.maxPlayers || 10)
+  const idsDe = (equipo?: OwnedTeam) => (conId ? playerIdRows(equipo?.players, minimo, maximo) : [])
+  const abierto = inscripcionAbierta(torneo, ocupados)
+  const crearEquipo = `/admin/equipos?nuevo=1&juego=${conId ? `mlbb&minimo=${minimo}` : "otro"}&next=${encodeURIComponent(`/torneo/team/create/${id}`)}`
 
   return (
     <main className="min-h-screen bg-noche-950 pb-24">
       <div className="mx-auto grid max-w-[1320px] items-start gap-8 px-4 pt-28 sm:px-6 lg:grid-cols-[380px_1fr] lg:gap-12">
+        {!listo && abierto && <VideoInscripcion />}
         <Resumen torneo={torneo} ocupados={ocupados} />
 
         <section className="min-w-0">
@@ -59,10 +72,16 @@ function CreateTeamPage() {
                   ? `Tu equipo queda pendiente hasta que el organizador revise el pago de ${torneo.name}.`
                   : `Tu equipo ya participa en ${torneo.name}.`
               }
+              nota={listo.grupo ? "Entra al grupo y comparte el enlace con tu equipo: ahí se avisan los horarios. También queda en tu panel, en Torneos que juego." : undefined}
             >
-              <Link to={`/torneo/${id}`} className="btn btn-aji escalon">Ver el torneo</Link>
+              {listo.grupo && (
+                <a href={listo.grupo} target="_blank" rel="noreferrer" className="btn btn-aji escalon">
+                  <FaWhatsapp className="h-6 w-6" /> Entrar al grupo de WhatsApp
+                </a>
+              )}
+              <Link to={`/torneo/${id}`} className={cn("btn escalon", listo.grupo ? "btn-borde" : "btn-aji")}>Ver el torneo</Link>
             </Aviso>
-          ) : !inscripcionAbierta(torneo, ocupados) ? (
+          ) : !abierto ? (
             <Aviso
               titulo={enFase ? "Torneo completo" : "Inscripciones cerradas"}
               texto={enFase ? "Este torneo ya llegó al máximo de equipos." : "Este torneo ya no acepta inscripciones."}
@@ -76,12 +95,13 @@ function CreateTeamPage() {
               <Link to={crearEquipo} className="btn btn-aji escalon">Crear equipo</Link>
             </Aviso>
           ) : (
-            <Formik<{ teamId: string; voucher: File | null }>
+            <Formik<{ teamId: string; voucher: File | null; playerIds: string[] }>
               enableReinitialize
-              initialValues={{ teamId: disponibles[0]?._id ?? "", voucher: null }}
-              onSubmit={({ teamId, voucher }, { setSubmitting }) => {
-                inscribir({ teamId, tournamentId: id, voucher })
-                  .then(() => setListo(true))
+              initialValues={{ teamId: disponibles[0]?._id ?? "", voucher: null, playerIds: idsDe(disponibles[0]) }}
+              validationSchema={conId ? CON_ID : undefined}
+              onSubmit={({ teamId, voucher, playerIds }, { setSubmitting }) => {
+                inscribir({ teamId, tournamentId: id, voucher, playerIds: conId ? playerIds : undefined })
+                  .then((equipo) => setListo({ grupo: equipo.groupUrl }))
                   .catch(() => undefined)
                   .finally(() => setSubmitting(false))
               }}
@@ -110,7 +130,11 @@ function CreateTeamPage() {
                                 value={equipo._id}
                                 checked={elegido}
                                 disabled={inscrito}
-                                onChange={() => setFieldValue("teamId", equipo._id)}
+                                onChange={() => {
+                                  setFieldValue("teamId", equipo._id)
+                                  // Un equipo con ID guardados los trae; si no tiene, se queda lo que ya escribió.
+                                  if (conId && equipo.players.some(isPlayerId)) setFieldValue("playerIds", idsDe(equipo))
+                                }}
                                 className="sr-only"
                               />
                               <EscudoEquipo nombre={equipo.name} imagen={equipo.image} className="h-14 w-14 text-2xl" />
@@ -128,6 +152,10 @@ function CreateTeamPage() {
                       <Link to={crearEquipo} className="font-semibold text-maiz-500 underline underline-offset-4 hover:text-sal">Crear otro equipo</Link>
                     </p>
                   </div>
+
+                  {conId && disponibles.length > 0 && (
+                    <PlayerIdsInput name="playerIds" minPlayers={minimo} maxPlayers={maximo} disabled={isSubmitting} />
+                  )}
 
                   {torneo.payment && (
                     <div>
@@ -191,11 +219,12 @@ function Resumen({ torneo, ocupados }: { torneo: TournamentOne; ocupados: number
   )
 }
 
-function Aviso({ titulo, texto, children }: { titulo: string; texto: string; children: ReactNode }) {
+function Aviso({ titulo, texto, nota, children }: { titulo: string; texto: string; nota?: string; children: ReactNode }) {
   return (
     <div role="status" className="escalon escalon-lg bg-noche-900 p-8 sm:p-12">
       <h1 className="titular text-[clamp(3rem,7vw,5.5rem)]">{titulo}</h1>
       <p className="mt-4 max-w-xl text-lg text-noche-100">{texto}</p>
+      {nota && <p className="mt-3 max-w-xl text-lg text-noche-100">{nota}</p>}
       <div className="mt-8 flex flex-wrap gap-3">{children}</div>
     </div>
   )

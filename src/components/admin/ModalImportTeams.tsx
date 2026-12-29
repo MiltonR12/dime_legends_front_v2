@@ -21,6 +21,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { CustomToast } from "@/lib/handleToast";
+import { isPlayerId } from "@/lib/mlbbId";
 import { useCommitImport, usePreviewImport } from "@/hooks/team";
 import type {
   ImportPreviewTeam,
@@ -59,13 +60,15 @@ const splitPlayers = (value: string) =>
     .map((player) => player.trim())
     .filter(Boolean);
 
-const issueOf = (row: Row) => {
+const issueOf = (row: Row, withIds?: boolean) => {
   if (row.serverIssue === DUPLICATE && row.name.trim() === row.originalName)
     return DUPLICATE;
   if (!row.name.trim()) return "Falta el nombre";
   if (!row.captain.trim()) return "Falta el capitán";
   if (!row.phone.trim()) return "Falta el teléfono";
-  if (splitPlayers(row.players).length === 0) return "Faltan los jugadores";
+  if (splitPlayers(row.players).length === 0) return withIds ? "Faltan los ID de los jugadores" : "Faltan los jugadores";
+  if (withIds && !splitPlayers(row.players).every(isPlayerId))
+    return "Cada jugador necesita su ID y su servidor: 123456789 (1234)";
   return null;
 };
 
@@ -138,12 +141,14 @@ function UploadStep({
 
 function ReviewStep({
   rows,
+  withIds,
   setRows,
   pending,
   onBack,
   onCommit,
 }: {
   rows: Row[];
+  withIds?: boolean;
   setRows: (update: (rows: Row[]) => Row[]) => void;
   pending: boolean;
   onBack: () => void;
@@ -154,7 +159,7 @@ function ReviewStep({
       current.map((row) => (row.key === key ? { ...row, ...patch } : row)),
     );
 
-  const ready = rows.filter((row) => row.include && !issueOf(row)).length;
+  const ready = rows.filter((row) => row.include && !issueOf(row, withIds)).length;
 
   return (
     <>
@@ -168,7 +173,7 @@ function ReviewStep({
 
       <div className="space-y-3">
         {rows.map((row) => {
-          const issue = issueOf(row);
+          const issue = issueOf(row, withIds);
           return (
             <div
               key={row.key}
@@ -236,7 +241,7 @@ function ReviewStep({
                     include: true,
                   })
                 }
-                placeholder="Jugadores separados por coma"
+                placeholder={withIds ? "123456789 (1234), 987654321 (2001)" : "Jugadores separados por coma"}
                 aria-label="Jugadores"
                 className="mt-2"
               />
@@ -321,7 +326,7 @@ function ResultStep({
   );
 }
 
-function ModalImportTeams({ id, disabled }: { id: string; disabled?: boolean }) {
+function ModalImportTeams({ id, disabled, withIds }: { id: string; disabled?: boolean; withIds?: boolean }) {
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<Row[] | null>(null);
   const [result, setResult] = useState<ImportResult | null>(null);
@@ -366,7 +371,7 @@ function ModalImportTeams({ id, disabled }: { id: string; disabled?: boolean }) 
   const handleCommit = () => {
     if (!rows) return;
     const teams = rows
-      .filter((row) => row.include && !issueOf(row))
+      .filter((row) => row.include && !issueOf(row, withIds))
       .map((row) => ({
         name: row.name.trim(),
         captain: row.captain.trim(),
@@ -394,6 +399,7 @@ function ModalImportTeams({ id, disabled }: { id: string; disabled?: boolean }) 
           <DialogDescription>
             La IA lee el archivo y propone los equipos. Tú decides cuáles
             importar.
+            {withIds && " Es un torneo de Mobile Legends: el Excel debe traer el ID y el servidor de cada jugador."}
           </DialogDescription>
         </DialogHeader>
 
@@ -402,6 +408,7 @@ function ModalImportTeams({ id, disabled }: { id: string; disabled?: boolean }) 
         ) : rows ? (
           <ReviewStep
             rows={rows}
+            withIds={withIds}
             setRows={(update) =>
               setRows((current) => (current ? update(current) : current))
             }

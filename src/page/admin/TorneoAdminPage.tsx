@@ -29,6 +29,7 @@ import { useDeleteTournament, useTournament, useTournamentSummary, useUpdateTour
 import { formatDate } from "@/lib/date"
 import { CustomToast } from "@/lib/handleToast"
 import { PHASE, PHASES } from "@/lib/status"
+import { groupUrlSchema } from "@/lib/validationTorneo"
 import TournamentStaff from "@/page/admin/TournamentStaff"
 import { listGames } from "@/payments/games"
 
@@ -51,11 +52,13 @@ const tournamentSchema = Yup.object({
     .required()
     .min(Yup.ref("minPlayers"), "Debe ser mayor o igual al mínimo"),
   maxTeams: Yup.number().min(1).required(),
+  groupUrl: groupUrlSchema,
 })
 
 const formOf = (tournament: TournamentOne) => ({
   name: tournament.name,
   description: tournament.description ?? "",
+  groupUrl: tournament.groupUrl ?? "",
   game: tournament.game,
   dateStart: new Date(tournament.dateStart),
   tipo: tournament.config?.tipo ?? ("simple" as const),
@@ -104,6 +107,13 @@ function TournamentFields({ values, accepted, paid }: { values: Values; accepted
         </div>
       </FormSection>
 
+      <FormSection title="Grupo de WhatsApp" description="Se muestra a cada equipo cuando termina de inscribirse.">
+        <div>
+          <CustomInput label="Grupo de WhatsApp (opcional)" name="groupUrl" placeholder="https://chat.whatsapp.com/..." variant="dark" />
+          <p className="mt-1.5 text-[13px] leading-5 text-admin-muted">Solo lo ven los equipos que se inscriben, para que entren al grupo.</p>
+        </div>
+      </FormSection>
+
       <FormSection title="Reglas y premios" description="Uno por línea. Enter añade el siguiente.">
         <ArrayInput label="Reglas" name="rules" values={values.rules} itemLabel="Regla" addLabel="Añadir regla" minPlayers={0} maxPlayers={12} />
         <ArrayInput label="Premios" name="award" values={values.award} itemLabel="Premio" addLabel="Añadir premio" minPlayers={0} maxPlayers={12} />
@@ -140,6 +150,7 @@ function TournamentSettings({ tournament }: { tournament: TournamentOne }) {
       _id: tournament._id,
       name: values.name,
       description: values.description,
+      groupUrl: values.groupUrl.trim(),
       game: values.game,
       dateStart: values.dateStart.toISOString(),
       rules: values.rules,

@@ -24,6 +24,7 @@ import { useTournamentRole } from "@/hooks/staff"
 import { useTournament } from "@/hooks/tournament"
 import { tournamentPath } from "@/layout/admin/navigation"
 import { CustomToast } from "@/lib/handleToast"
+import { isPlayerId, usesPlayerIds } from "@/lib/mlbbId"
 import { canDo } from "@/lib/tournamentRoles"
 import { cn } from "@/lib/utils"
 
@@ -42,7 +43,16 @@ const copyPhone = (phone: string) =>
     .then(() => CustomToast.info("Teléfono copiado"))
     .catch(() => CustomToast.error("No se pudo copiar el teléfono"))
 
+const copyIds = (ids: string[]) =>
+  navigator.clipboard
+    .writeText(ids.join("\n"))
+    .then(() => CustomToast.info("ID copiados"))
+    .catch(() => CustomToast.error("No se pudieron copiar los ID"))
+
 function TeamDetail({ team }: { team: Team }) {
+  const ids = team.playerIds ?? []
+  // Un equipo puede tener nombres y haberse inscrito con los ID: se ven las dos listas.
+  const names = team.players?.filter((player) => !isPlayerId(player)) ?? []
   return (
     <div className="space-y-3 pl-0 sm:pl-10">
       <p className="text-[13px] text-admin-muted lg:hidden">
@@ -56,7 +66,25 @@ function TeamDetail({ team }: { team: Team }) {
           </>
         )}
       </p>
-      {team.players?.length ? (
+      {ids.length > 0 && (
+        <div>
+          <div className="mb-1 flex items-center gap-2">
+            <h3 className="text-[13px] text-admin-muted">ID de Mobile Legends (servidor)</h3>
+            <Button type="button" variant="ghost" size="sm" onClick={() => copyIds(ids)}>
+              <Copy /> Copiar todos
+            </Button>
+          </div>
+          <ol className="grid gap-x-6 gap-y-1 text-sm tabular-nums sm:grid-cols-2 lg:grid-cols-3">
+            {ids.map((id, index) => (
+              <li key={id} className="flex gap-2.5">
+                <span className="w-5 shrink-0 text-right text-admin-muted">{index + 1}</span>
+                <span className="select-all">{id}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+      {ids.length > 0 && names.length === 0 ? null : team.players?.length ? (
         <ol className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2 lg:grid-cols-3">
           {team.players.map((player, index) => (
             <li key={`${player}-${index}`} className="flex gap-2.5">
@@ -84,6 +112,7 @@ function AdminTeamPage() {
   const [search, setSearch] = useState("")
 
   // El servidor solo acepta equipos nuevos mientras el torneo está en inscripción.
+  const withIds = usesPlayerIds(tournament?.game)
   const closed = !!tournament?.phase && tournament.phase !== "inscription"
   const count = (status: string) => teams.filter((team) => team.status === status).length
   const max = tournament?.config?.maxTeams ?? 0
@@ -211,8 +240,8 @@ function AdminTeamPage() {
         }
         actions={
           <>
-            <ModalImportTeams id={id} disabled={closed || full} />
-            <ModalCreateTeam id={id} disabled={closed || full} />
+            <ModalImportTeams id={id} disabled={closed || full} withIds={withIds} />
+            <ModalCreateTeam id={id} disabled={closed || full} withIds={withIds} />
           </>
         }
       />

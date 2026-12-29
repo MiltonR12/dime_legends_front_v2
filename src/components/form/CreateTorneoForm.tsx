@@ -7,6 +7,7 @@ import UnsavedGuard from "@/components/admin/UnsavedGuard"
 import { useCreateTournament } from "@/hooks/tournament"
 import { tournamentPath } from "@/layout/admin/navigation"
 import { CustomToast } from "@/lib/handleToast"
+import { usesPlayerIds } from "@/lib/mlbbId"
 import { cn } from "@/lib/utils"
 import { stepFields, validationTournament } from "@/lib/validationTorneo"
 import { listGames } from "@/payments/games"
@@ -38,6 +39,7 @@ const FEES = [
 type TournamentValues = {
   name: string
   formUrl: string
+  groupUrl: string
   bannerSlots: BannerSlot[]
   dateStart: Date
   description: string
@@ -56,6 +58,7 @@ type TournamentValues = {
 const emptyTournament = (): TournamentValues => ({
   name: "",
   formUrl: "",
+  groupUrl: "",
   bannerSlots: [],
   dateStart: new Date(),
   description: "",
@@ -147,6 +150,7 @@ function CreateTorneoForm() {
             game: values.game,
             dateStart: values.dateStart.toISOString(),
             formUrl: values.formUrl,
+            groupUrl: values.groupUrl.trim(),
             award: values.award.filter((item) => item.trim()),
             rules: values.rules.filter((item) => item.trim()),
             config: {
@@ -173,6 +177,11 @@ function CreateTorneoForm() {
               blocked.forEach((field) => setFieldTouched(field, true, false))
               window.setTimeout(() => form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(), 50)
               return
+            }
+            if (step === "identidad" && usesPlayerIds(values.game) && values.minPlayers === 1 && values.maxPlayers === 50) {
+              // Con el mínimo en 1, un equipo de cinco podría inscribirse con un solo ID.
+              void setFieldValue("minPlayers", 5)
+              void setFieldValue("maxPlayers", 7)
             }
             if (last) await submitForm()
             else setStep(steps[currentIndex + 1].id)
@@ -211,6 +220,10 @@ function CreateTorneoForm() {
                     <ArrayInput label="Reglas" name="rules" values={values.rules} itemLabel="Regla" addLabel="Añadir regla" maxPlayers={12} />
                     <ArrayInput label="Premios" name="award" values={values.award} itemLabel="Premio" addLabel="Añadir premio" maxPlayers={12} />
                     <CustomInput label="Enlace de inscripción (opcional)" name="formUrl" placeholder="https://forms.gle/..." variant="dark" />
+                    <div>
+                      <CustomInput label="Grupo de WhatsApp (opcional)" name="groupUrl" placeholder="https://chat.whatsapp.com/..." variant="dark" />
+                      <p className="mt-1.5 text-[13px] leading-5 text-admin-muted">Solo lo ven los equipos que se inscriben, para que entren al grupo.</p>
+                    </div>
                   </>
                 )}
 

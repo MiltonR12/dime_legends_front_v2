@@ -11,6 +11,7 @@ import { newTeamSchema } from "@/lib/validateTeam"
 type Props = {
   id: string
   disabled?: boolean
+  withIds?: boolean
 }
 
 type Values = {
@@ -23,7 +24,7 @@ type Values = {
 
 const EMPTY: Values = { name: "", captain: "", phone: "", image: null, players: [""] }
 
-function ModalCreateTeam({ id, disabled }: Props) {
+function ModalCreateTeam({ id, disabled, withIds }: Props) {
   const { mutateAsync: createTeam } = useCreateTeam()
   const [isOpen, setIsOpen] = useState(false)
 
@@ -40,7 +41,7 @@ function ModalCreateTeam({ id, disabled }: Props) {
       >
         <Formik<Values>
           initialValues={EMPTY}
-          validationSchema={newTeamSchema}
+          validationSchema={newTeamSchema(withIds)}
           onSubmit={(values, { setSubmitting }) => {
             createTeam({ id, ...values })
               .then(() => {
@@ -52,7 +53,7 @@ function ModalCreateTeam({ id, disabled }: Props) {
           }}
         >
           <PanelForm submitLabel="Crear equipo">
-            <TeamFields withCaptain withPhone />
+            <TeamFields withCaptain withPhone withIds={withIds} />
           </PanelForm>
         </Formik>
       </FormPanel>

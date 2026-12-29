@@ -18,6 +18,7 @@ export interface PInscribeTeam {
   teamId: string;
   tournamentId: string;
   voucher: File | null;
+  playerIds?: string[];
 }
 
 export interface PUpdateTeam {

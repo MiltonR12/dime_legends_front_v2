@@ -15,6 +15,7 @@ export interface IPayment {
 export interface PTournament {
   name: string;
   formUrl: string;
+  groupUrl?: string;
   dateStart: string;
   game: string;
   image: File;
@@ -30,6 +31,7 @@ export interface PUpdateTournament {
   _id: string;
   name?: string;
   formUrl?: string;
+  groupUrl?: string;
   dateStart?: string;
   game?: string;
   image?: File;

@@ -72,6 +72,10 @@ function MyTeamsPage() {
   const [searchParams] = useSearchParams()
   const rawNext = searchParams.get("next")
   const next = rawNext && rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : null
+  // Lo pone la inscripción de un torneo. Sin él, quien crea el equipo elige nombre o ID.
+  const game = searchParams.get("juego")
+  const withIds = game ? game === "mlbb" : undefined
+  const minPlayers = Math.min(Math.max(Number(searchParams.get("minimo")) || 1, 1), 10)
   const { data: teams = NO_TEAMS, isLoading, isError, refetch } = useMyTeams()
   const [open, setOpen] = useState(searchParams.get("nuevo") === "1")
   // Se conserva al cerrar para que el título no cambie durante la salida.
@@ -164,7 +168,7 @@ function MyTeamsPage() {
         title={selected ? `Editar ${selected.name}` : "Crear equipo"}
         description="El capitán es tu cuenta."
       >
-        <TeamRosterForm key={selected?._id ?? "nuevo"} team={selected} onDone={finish} />
+        <TeamRosterForm key={selected?._id ?? "nuevo"} team={selected} withIds={selected ? undefined : withIds} minPlayers={minPlayers} onDone={finish} />
       </FormPanel>
 
       <TeamPeople key={peopleOf} team={teams.find((team) => team._id === peopleOf) ?? null} open={peopleOpen} onClose={() => setPeopleOpen(false)} />
