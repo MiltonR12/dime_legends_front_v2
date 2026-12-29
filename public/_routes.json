@@ -1,5 +1,5 @@
 {
   "version": 1,
-  "include": ["/", "/torneos", "/torneo/*", "/equipo/*", "/organizador/*", "/sobre-nosotros", "/contacto", "/robots.txt", "/sitemap.xml"],
+  "include": ["/", "/torneos", "/torneo/*", "/equipo/*", "/organizador/*", "/sobre-nosotros", "/contacto", "/robots.txt", "/sitemap.xml", "/videos/*"],
   "exclude": ["/torneo/team/*", "/equipo/unirse/*"]
 }

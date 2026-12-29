@@ -150,7 +150,8 @@ function TournamentSettings({ tournament }: { tournament: TournamentOne }) {
       _id: tournament._id,
       name: values.name,
       description: values.description,
-      groupUrl: values.groupUrl.trim(),
+      // Solo si cambió: con datos guardados de antes de entrar, el campo sale vacío y borraría el enlace.
+      groupUrl: values.groupUrl.trim() === (tournament.groupUrl ?? "") ? undefined : values.groupUrl.trim(),
       game: values.game,
       dateStart: values.dateStart.toISOString(),
       rules: values.rules,
