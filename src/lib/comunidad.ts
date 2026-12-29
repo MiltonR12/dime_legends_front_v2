@@ -11,3 +11,19 @@ export const COMUNIDAD: Canal[] = [
 ]
 
 export const WHATSAPP = COMUNIDAD[0].url
+
+const WHATSAPP_ADMIN = "59169795574"
+
+type Solicitante = { firstName?: string; lastName?: string; email?: string; page?: { name?: string | null } | null }
+
+/** Abre un chat con el administrador y deja escrito el pedido para que habilite la cuenta como organizador. */
+export const pedirOrganizador = (usuario: Solicitante) => {
+  const nombre = [usuario.firstName, usuario.lastName].filter(Boolean).join(" ")
+  const lineas = [
+    "Hola, quiero que habilites mi cuenta como organizador en Dime Legends.",
+    nombre && `Nombre: ${nombre}`,
+    usuario.email && `Correo: ${usuario.email}`,
+    usuario.page?.name && `Página: ${usuario.page.name}`,
+  ].filter(Boolean)
+  return `https://wa.me/${WHATSAPP_ADMIN}?text=${encodeURIComponent(lineas.join("\n"))}`
+}

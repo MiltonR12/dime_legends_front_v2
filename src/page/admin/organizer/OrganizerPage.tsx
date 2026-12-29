@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react"
 import { Link } from "react-router-dom"
 import { Form, Formik } from "formik"
 import { Loader2 } from "lucide-react"
+import { FaWhatsapp } from "react-icons/fa"
 import type { MyTournament } from "@/app/api/tournament/tournament.types"
 import FormSection from "@/components/admin/FormSection"
 import PageHeader from "@/components/admin/PageHeader"
@@ -19,6 +20,7 @@ import { useAuth, useCreateUserPage, useUpdateUserPage } from "@/hooks/auth"
 import { useAddPageNetwork } from "@/hooks/page"
 import { useMyTournaments } from "@/hooks/tournament"
 import { tournamentPath } from "@/layout/admin/navigation"
+import { pedirOrganizador } from "@/lib/comunidad"
 import { formatDate } from "@/lib/date"
 import { CustomToast } from "@/lib/handleToast"
 import { isOrganizer, pageReview } from "@/lib/roles"
@@ -154,7 +156,7 @@ function OrganizerPage() {
     const payload = { name, description, image, banner }
     if (resubmit) {
       await createPage(payload)
-      CustomToast.success("Solicitud enviada. Queda pendiente de aprobación")
+      CustomToast.success("Solicitud enviada. Avísanos por WhatsApp para que la aprobemos")
       return
     }
     await updatePage(payload)
@@ -180,6 +182,20 @@ function OrganizerPage() {
               ? "Corrige los datos y vuelve a enviar la solicitud."
               : "Cuando se apruebe podrás crear y administrar torneos."}
           </p>
+        </div>
+      )}
+
+      {!organizer && (
+        <div className="flex flex-col gap-3 rounded-lg border border-admin-border bg-admin-surface px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1">
+            <p className="text-sm font-medium text-admin-text">Pide que te habiliten por WhatsApp</p>
+            <p className="text-sm text-admin-muted">Se abre un mensaje ya escrito con tu nombre y tu correo. Solo tienes que enviarlo.</p>
+          </div>
+          <Button asChild className="self-start sm:shrink-0 sm:self-center">
+            <a href={pedirOrganizador(user)} target="_blank" rel="noreferrer">
+              <FaWhatsapp /> Escribir por WhatsApp
+            </a>
+          </Button>
         </div>
       )}
 
