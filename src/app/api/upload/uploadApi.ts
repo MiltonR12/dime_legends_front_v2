@@ -1,4 +1,5 @@
 import axios from "@/lib/axios";
+import { compressImage } from "@/lib/compressImage";
 import { CustomToast } from "@/lib/handleToast";
 import type { ApiResponse } from "../response";
 
@@ -31,13 +32,16 @@ export const uploadFile = async (
     throw new Error(message);
   }
 
+  // El afiche y la foto del organizador salen al compartir: tienen que pesar poco.
+  const body = folder === "tournament" || folder === "page" ? await compressImage(file) : file;
+
   const { data } = await axios.post<ApiResponse<{ url: string }>>(
     `/upload?folder=${folder}`,
-    file,
+    body,
     {
-      headers: { "Content-Type": file.type },
+      headers: { "Content-Type": body.type },
       timeout: video ? 120000 : 30000,
-      transformRequest: [(body) => body],
+      transformRequest: [(content) => content],
     },
   );
 

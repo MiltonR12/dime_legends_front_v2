@@ -37,6 +37,7 @@ import Aparece from "@/components/motion/Aparece"
 import Brasas from "@/components/motion/Brasas"
 import CuentaAtras from "@/components/motion/CuentaAtras"
 import Titular from "@/components/motion/Titular"
+import CompartirTorneo from "@/components/torneo/CompartirTorneo"
 import Cupos from "@/components/torneo/Cupos"
 import EscudoEquipo from "@/components/torneo/EscudoEquipo"
 import { Selector } from "@/components/torneo/Filtros"
@@ -216,6 +217,7 @@ function Portada({ torneo, children }: { torneo: TournamentOne; children: React.
               </DialogContent>
             </Dialog>
           )}
+          <CompartirTorneo id={torneo._id} nombre={torneo.name} />
           {banners.length > 1 && (
             <div role="group" aria-label="Imágenes del torneo" className="flex gap-2">
               {banners.map((banner, i) => (

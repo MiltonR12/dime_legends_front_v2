@@ -1,5 +1,6 @@
 import { useEffect } from "react"
 import { matchPath, useLocation } from "react-router-dom"
+import { TITULO_INICIO } from "@/seo/seo"
 
 const SITE = "Dime Legends"
 
@@ -8,7 +9,7 @@ export const titleOf = (name?: string | null) => (name ? `${name} | ${SITE}` : S
 // Páginas con título fijo. Las que dependen de datos (torneo, equipo, organizador) lo ponen con `usePageTitle`.
 const ROUTE_TITLES: [pattern: string, title: string][] = [
   ["/", SITE],
-  ["/torneos", "Torneos"],
+  ["/torneos", "Torneos con inscripciones abiertas"],
   ["/sobre-nosotros", "Sobre nosotros"],
   ["/contacto", "Contacto"],
   ["/login", "Iniciar sesión"],
@@ -42,7 +43,7 @@ export function useRouteTitle() {
     if (DYNAMIC.some((pattern) => matchPath({ path: pattern, end: true }, pathname))) return
 
     const found = ROUTE_TITLES.find(([pattern]) => matchPath({ path: pattern, end: true }, pathname))
-    document.title = found ? (found[0] === "/" ? SITE : titleOf(found[1])) : titleOf("Página no encontrada")
+    document.title = found ? (found[0] === "/" ? TITULO_INICIO : titleOf(found[1])) : titleOf("Página no encontrada")
   }, [pathname])
 }
 
