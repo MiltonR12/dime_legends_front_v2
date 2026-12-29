@@ -7,6 +7,7 @@ import FormPanel from "@/components/admin/FormPanel"
 import PageHeader from "@/components/admin/PageHeader"
 import TeamRosterForm from "@/components/form/TeamRosterForm"
 import ModalDelete from "@/components/modals/ModalDelete"
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -14,6 +15,7 @@ import { useAuth } from "@/hooks/auth"
 import { useMyTeams, useRemoveMember } from "@/hooks/team"
 import { CustomToast } from "@/lib/handleToast"
 import TeamPeople from "./TeamPeople"
+import TeamPlayers from "./TeamPlayers"
 
 const NO_TEAMS: OwnedTeam[] = []
 
@@ -24,45 +26,59 @@ function TeamItem({ team, onEdit, onPeople, onLeave }: ItemProps) {
   const playing = (team.inscriptions ?? []).filter(({ tournament }) => tournament.phase !== "finished").length
 
   return (
-    <li className="flex flex-wrap items-center gap-3 border-b border-admin-border px-4 py-3 last:border-0">
-      <Avatar className="h-10 w-10 rounded-md">
-        <AvatarImage src={team.image || undefined} alt="" className="object-cover" />
-        <AvatarFallback className="rounded-md">{team.name.slice(0, 2).toUpperCase()}</AvatarFallback>
-      </Avatar>
-      <div className="min-w-0 flex-[1_1_12rem]">
-        <h3 className="truncate text-sm font-medium text-admin-text">
-          <Link to={`/equipo/${team._id}`} className="underline-offset-4 hover:underline">
-            {team.name}
-          </Link>
-        </h3>
-        <p className="truncate text-[13px] text-admin-muted">
-          {team.players.length} {team.players.length === 1 ? "jugador" : "jugadores"}. Capitán: {team.captain}
-        </p>
-        {playing > 0 && (
-          <Link to="/admin/participaciones" className="text-[13px] text-admin-accent-text underline-offset-4 hover:underline">
-            {playing === 1 ? "Juega 1 torneo" : `Juega ${playing} torneos`}
-          </Link>
-        )}
-      </div>
-      <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:[&>*]:flex-1">
-        {owner ? (
-          <>
-            <Button type="button" variant="ghost" size="sm" onClick={onEdit} aria-label={`Editar ${team.name}`}>
-              <Pencil /> Editar
-            </Button>
-            <Button type="button" variant="outline" size="sm" onClick={onPeople} aria-label={`Jugadores de ${team.name}`}>
-              <UserPlus /> Jugadores
-            </Button>
-            <Button asChild variant="outline" size="sm">
-              <Link to="/torneos">Inscribir en un torneo</Link>
-            </Button>
-          </>
-        ) : (
-          <Button type="button" variant="ghost" size="sm" onClick={onLeave} aria-label={`Salir de ${team.name}`}>
-            <LogOut /> Salir
-          </Button>
-        )}
-      </div>
+    <li className="border-b border-admin-border last:border-0">
+      <Accordion type="single" collapsible>
+        <AccordionItem value="jugadores" className="border-0">
+          <div className="flex flex-wrap items-center gap-3 px-4 py-3">
+            <Avatar className="h-10 w-10 rounded-md">
+              <AvatarImage src={team.image || undefined} alt="" className="object-cover" />
+              <AvatarFallback className="rounded-md">{team.name.slice(0, 2).toUpperCase()}</AvatarFallback>
+            </Avatar>
+            <div className="min-w-0 flex-[1_1_12rem]">
+              <h3 className="truncate text-sm font-medium text-admin-text">
+                <Link to={`/equipo/${team._id}`} className="underline-offset-4 hover:underline">
+                  {team.name}
+                </Link>
+              </h3>
+              <p className="truncate text-[13px] text-admin-muted">Capitán: {team.captain}</p>
+              {team.players.length > 0 ? (
+                <AccordionTrigger className="flex-none justify-start gap-1 rounded-sm py-1 text-[13px] text-admin-accent-text underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-admin-accent">
+                  {team.players.length} {team.players.length === 1 ? "jugador" : "jugadores"}
+                </AccordionTrigger>
+              ) : (
+                <p className="text-[13px] text-admin-muted">Sin jugadores</p>
+              )}
+              {playing > 0 && (
+                <Link to="/admin/participaciones" className="text-[13px] text-admin-accent-text underline-offset-4 hover:underline">
+                  {playing === 1 ? "Juega 1 torneo" : `Juega ${playing} torneos`}
+                </Link>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:[&>*]:flex-1">
+              {owner ? (
+                <>
+                  <Button type="button" variant="ghost" size="sm" onClick={onEdit} aria-label={`Editar ${team.name}`}>
+                    <Pencil /> Editar
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" onClick={onPeople} aria-label={`Invitar jugadores a ${team.name}`}>
+                    <UserPlus /> Invitar
+                  </Button>
+                  <Button asChild variant="outline" size="sm">
+                    <Link to="/torneos">Inscribir en un torneo</Link>
+                  </Button>
+                </>
+              ) : (
+                <Button type="button" variant="ghost" size="sm" onClick={onLeave} aria-label={`Salir de ${team.name}`}>
+                  <LogOut /> Salir
+                </Button>
+              )}
+            </div>
+          </div>
+          <AccordionContent className="px-4">
+            <TeamPlayers players={team.players} />
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
     </li>
   )
 }
