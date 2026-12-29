@@ -72,10 +72,10 @@ function MyTeamsPage() {
   const [searchParams] = useSearchParams()
   const rawNext = searchParams.get("next")
   const next = rawNext && rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : null
-  // Lo pone la inscripción de un torneo. Sin él, quien crea el equipo elige nombre o ID.
+  // Lo pone la inscripción de un torneo. Sin él, quien crea el equipo elige el juego.
   const game = searchParams.get("juego")
   const withIds = game ? game === "mlbb" : undefined
-  const minPlayers = Math.min(Math.max(Number(searchParams.get("minimo")) || 1, 1), 10)
+  const minPlayers = Math.min(Math.max(Number(searchParams.get("minimo")) || 5, 1), 10)
   const { data: teams = NO_TEAMS, isLoading, isError, refetch } = useMyTeams()
   const [open, setOpen] = useState(searchParams.get("nuevo") === "1")
   // Se conserva al cerrar para que el título no cambie durante la salida.

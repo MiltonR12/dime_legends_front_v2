@@ -18,14 +18,14 @@ type Props = {
 }
 
 const KINDS = [
-  { ids: false, label: "Por nombre" },
-  { ids: true, label: "Por ID de Mobile Legends" },
+  { ids: true, label: "Mobile Legends", hint: "Cada jugador va con su ID." },
+  { ids: false, label: "Otro juego", hint: "Cada jugador va con su nombre." },
 ]
 
 /** Va dentro de FormPanel, que pone el título y las acciones. */
 function TeamRosterForm({ team, withIds, minPlayers = 1, onDone }: Props) {
   const saved = team?.players ?? []
-  const [ids, setIds] = useState(withIds ?? saved.some(isPlayerId))
+  const [ids, setIds] = useState(withIds ?? (team ? saved.some(isPlayerId) : true))
   const { mutateAsync: createTeam } = useCreateOwnedTeam()
   const { mutateAsync: updateTeam } = useUpdateTeam()
 
@@ -73,8 +73,8 @@ function TeamRosterForm({ team, withIds, minPlayers = 1, onDone }: Props) {
         <PanelForm submitLabel={team ? "Guardar cambios" : "Crear equipo"}>
           {withIds === undefined && (
             <fieldset>
-              <legend className="mb-1.5 text-sm font-medium leading-5 text-admin-text">Cómo anotas a los jugadores</legend>
-              <div className="flex flex-wrap gap-2">
+              <legend className="mb-1.5 text-sm font-medium leading-5 text-admin-text">¿Para qué juego es el equipo?</legend>
+              <div className="grid grid-cols-2 gap-2">
                 {KINDS.map((kind) => (
                   <button
                     key={kind.label}
@@ -86,11 +86,12 @@ function TeamRosterForm({ team, withIds, minPlayers = 1, onDone }: Props) {
                       setFieldValue("players", rowsFor(kind.ids), false)
                     }}
                     className={cn(
-                      "h-10 rounded-md border border-admin-border-strong bg-admin-input px-3 text-sm text-admin-text transition-colors duration-150 hover:border-admin-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-admin-accent md:h-9",
-                      ids === kind.ids && "border-admin-accent bg-admin-accent/10 font-medium"
+                      "rounded-md border border-admin-border-strong bg-admin-input px-3 py-2.5 text-left text-sm text-admin-text transition-colors duration-150 hover:border-admin-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-admin-accent",
+                      ids === kind.ids && "border-admin-accent bg-admin-accent/10"
                     )}
                   >
-                    {kind.label}
+                    <span className="block font-medium">{kind.label}</span>
+                    <span className="mt-0.5 block text-[13px] leading-5 text-admin-muted">{kind.hint}</span>
                   </button>
                 ))}
               </div>
