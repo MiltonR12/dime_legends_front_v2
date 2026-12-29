@@ -75,7 +75,7 @@ function TeamItem({ team, onEdit, onPeople, onLeave }: ItemProps) {
             </div>
           </div>
           <AccordionContent className="px-4">
-            <TeamPlayers players={team.players} />
+            <TeamPlayers players={team.players} names={team.playerNames} />
           </AccordionContent>
         </AccordionItem>
       </Accordion>

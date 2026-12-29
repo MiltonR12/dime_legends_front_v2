@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useSetBattleWinner } from "@/hooks/battle"
 import { useGameActions, useGames, useRoom } from "@/hooks/broadcast"
+import { playerLabel } from "@/lib/mlbbId"
 import { canDo, type TournamentRole } from "@/lib/tournamentRoles"
 import { cn } from "@/lib/utils"
 import MatchClose from "./MatchClose"
@@ -57,10 +58,12 @@ function NameSwitch({ desk, send }: Pick<Props, "desk" | "send">) {
 }
 
 type HeroMap = Map<string, HeroCard>
+/** Nombre del juego de quienes se inscribieron con su ID. */
+type PlayerNames = Record<string, string>
 type Actions = ReturnType<typeof useGameActions>
 
 /** Nombre del juego que no está entre los inscritos: en rojo y con a quién asignarlo. */
-function UnknownPlayer({ name, roster, value, disabled, onAssign }: { name: string; roster: string[]; value?: string; disabled?: boolean; onAssign: (player: string) => void }) {
+function UnknownPlayer({ name, roster, playerNames, value, disabled, onAssign }: { name: string; roster: string[]; playerNames: PlayerNames; value?: string; disabled?: boolean; onAssign: (player: string) => void }) {
   return (
     <div className="space-y-2 rounded-md border border-admin-danger/60 bg-admin-danger/10 p-3">
       <p className="flex items-start gap-2 text-sm font-medium text-admin-danger">
@@ -71,7 +74,7 @@ function UnknownPlayer({ name, roster, value, disabled, onAssign }: { name: stri
         label="¿Quién es del equipo?"
         value={value ?? UNSET}
         onChange={(player) => player !== UNSET && !disabled && onAssign(player)}
-        options={[{ value: UNSET, label: "Sin asignar" }, ...roster.map((player) => ({ value: player, label: player }))]}
+        options={[{ value: UNSET, label: "Sin asignar" }, ...roster.map((player) => ({ value: player, label: playerLabel(player, playerNames) }))]}
       />
     </div>
   )
@@ -91,8 +94,9 @@ function PlayerLine({ name, note, hero, stats, mvp }: { name: string; note?: str
 }
 
 /** Partida encontrada: se revisa antes de guardarla. */
-function Review({ found, desk, heroes, busy, saving, send, onSwap, onSave, onCancel }: {
+function Review({ found, playerNames, desk, heroes, busy, saving, send, onSwap, onSave, onCancel }: {
   found: GamePreview
+  playerNames: PlayerNames
   desk: DeskState
   heroes: HeroMap
   busy: boolean
@@ -156,7 +160,8 @@ function Review({ found, desk, heroes, busy, saving, send, onSwap, onSave, onCan
           <div key={side} className="min-w-0">
             <h3 className="mb-1 truncate text-sm font-semibold text-admin-text">{desk.teams[side].name}</h3>
             {found.players.filter((row) => row.side === side).map((row, index) => {
-              const chosen = row.player ?? names[keyOf(row)]
+              const picked = row.player ?? names[keyOf(row)]
+              const chosen = picked && playerLabel(picked, playerNames)
               const inGame = desk.names === "game"
               return (
                 <div key={index}>
@@ -171,6 +176,7 @@ function Review({ found, desk, heroes, busy, saving, send, onSwap, onSave, onCan
                     <UnknownPlayer
                       name={row.name}
                       roster={rosterFor(row)}
+                      playerNames={playerNames}
                       value={names[keyOf(row)]}
                       onAssign={(player) => setNames({ ...names, [keyOf(row)]: player })}
                     />
@@ -260,9 +266,10 @@ function BracketStep({ desk, battles, role }: { desk: DeskState; battles: TBattl
   )
 }
 
-function GameLog({ games, rosterOf, heroes, actions, onImage }: {
+function GameLog({ games, rosterOf, playerNames, heroes, actions, onImage }: {
   games: StaffGame[]
   rosterOf: (teamId: string) => string[]
+  playerNames: PlayerNames
   heroes: HeroMap
   actions: Actions
   onImage: (game: StaffGame) => void
@@ -312,6 +319,7 @@ function GameLog({ games, rosterOf, heroes, actions, onImage }: {
                               <UnknownPlayer
                                 name={row.gameName}
                                 roster={rosterOf(game[side].id).filter((player) => !taken.has(player))}
+                                playerNames={playerNames}
                                 disabled={actions.assign.isPending}
                                 onAssign={(player) => actions.assign.mutate({ teamId: game[side].id, name: row.gameName, player })}
                               />
@@ -351,13 +359,14 @@ type Props = {
   battles: TBattle[]
   role: TournamentRole
   rosterOf: (teamId: string) => string[]
+  playerNames: PlayerNames
   send: (event: DeskEvent) => Promise<boolean>
   /** Espera los cambios que todavía se están enviando. */
   settled: () => Promise<boolean[]>
   onDesk: (state: DeskState) => void
 }
 
-function CloseTab({ id, desk, heroes, battles, role, rosterOf, send, settled, onDesk }: Props) {
+function CloseTab({ id, desk, heroes, battles, role, rosterOf, playerNames, send, settled, onDesk }: Props) {
   const { data: games = [] } = useGames(id)
   const actions = useGameActions(id, onDesk)
   const [matchId, setMatchId] = useState("")
@@ -461,6 +470,7 @@ function CloseTab({ id, desk, heroes, battles, role, rosterOf, send, settled, on
             </details>
             {found && (
               <Review
+                playerNames={playerNames}
                 // Al cambiar de lado cambian el ganador y los nombres: se empieza de nuevo.
                 key={`${found.matchId}-${found.swap}`}
                 found={search.variables?.swap === undefined ? found : { ...found, sure: true }}
@@ -502,7 +512,7 @@ function CloseTab({ id, desk, heroes, battles, role, rosterOf, send, settled, on
 
       <section className="space-y-3">
         <h2 className="text-sm font-semibold text-admin-text">Registro de partidas</h2>
-        <GameLog games={games} rosterOf={rosterOf} heroes={heroes} actions={actions} onImage={setImage} />
+        <GameLog games={games} rosterOf={rosterOf} playerNames={playerNames} heroes={heroes} actions={actions} onImage={setImage} />
       </section>
 
       <SocialImage game={image} desk={desk} heroes={heroes} onClose={() => setImage(null)} />

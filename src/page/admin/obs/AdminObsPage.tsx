@@ -99,6 +99,8 @@ function Desk({ id }: { id: string }) {
   const accepted = teams.filter((team) => team.status === "active")
   const rosterOf = (teamId: string) => (teams.find((team) => team._id === teamId)?.players ?? []).filter(Boolean)
 
+  const playerNames = Object.assign({}, ...teams.map((team) => team.playerNames)) as Record<string, string>
+
   return (
     <div className="mx-auto max-w-7xl space-y-5 text-admin-text">
       <PageHeader title="Transmisión" description="Prepara cada pantalla en la vista previa y ponla al aire cuando esté lista." />
@@ -128,7 +130,7 @@ function Desk({ id }: { id: string }) {
           <TabsContent value="control"><ControlTab desk={desk} send={send} /></TabsContent>
           <TabsContent value="draft"><DraftTab desk={desk} teams={teams} heroes={heroes} send={send} /></TabsContent>
           <TabsContent value="cierre">
-            <CloseTab id={id} desk={desk} heroes={heroes.map} battles={battles} role={role} rosterOf={rosterOf} send={send} settled={settled} onDesk={put} />
+            <CloseTab id={id} desk={desk} heroes={heroes.map} battles={battles} role={role} rosterOf={rosterOf} playerNames={playerNames} send={send} settled={settled} onDesk={put} />
           </TabsContent>
           <TabsContent value="espera"><WaitTab desk={desk} battles={battles} send={send} /></TabsContent>
           <TabsContent value="diseno">

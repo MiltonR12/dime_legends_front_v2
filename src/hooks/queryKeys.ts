@@ -17,6 +17,9 @@ export const queryKeys = {
     public: (id: string) => ["teams", "public", id] as const,
     join: (code: string) => ["teams", "join", code] as const,
   },
+  players: {
+    name: (player: string) => ["players", player] as const,
+  },
   results: {
     all: ["results"] as const,
     mine: ["results", "mine"] as const,

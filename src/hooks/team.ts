@@ -5,6 +5,7 @@ import {
   createOwnedTeamApi,
   createTeamApi,
   deleteTeamApi,
+  findPlayerApi,
   getJoinLinkApi,
   getMyTeamsApi,
   getPublicTeamApi,
@@ -41,6 +42,18 @@ export function useMyTeams(enabled = true) {
     queryKey: queryKeys.teams.mine,
     queryFn: getMyTeamsApi,
     enabled,
+  })
+}
+
+/** Nombre del juego de un ID, para confirmarlo mientras se escribe. */
+export function usePlayerName(player: string, enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.players.name(player),
+    queryFn: () => findPlayerApi(player),
+    enabled,
+    retry: false,
+    staleTime: (query) => (query.state.data?.status === "unknown" ? 0 : 10 * 60 * 1000),
+    refetchOnWindowFocus: false,
   })
 }
 

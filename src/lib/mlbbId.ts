@@ -15,6 +15,9 @@ export const splitPlayerId = (value: string) => {
 
 export const joinPlayerId = (id: string, server: string) => (server ? `${id} (${server})` : id)
 
+/** Cómo mostrar a un jugador: su nombre del juego si se inscribió con su ID y ya se conoce. */
+export const playerLabel = (player: string, names?: Record<string, string>) => names?.[player] ?? player
+
 const accountOf = (value?: string | null) => splitPlayerId(value ?? "").id
 
 export const playerIdsSchema = Yup.array()

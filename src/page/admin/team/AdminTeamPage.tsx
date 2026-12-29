@@ -78,7 +78,10 @@ function TeamDetail({ team }: { team: Team }) {
             {ids.map((id, index) => (
               <li key={id} className="flex gap-2.5">
                 <span className="w-5 shrink-0 text-right text-admin-muted">{index + 1}</span>
-                <span className="select-all">{id}</span>
+                <span className="min-w-0">
+                  {team.playerNames?.[id] && <span className="block truncate font-medium">{team.playerNames[id]}</span>}
+                  <span className={cn("select-all", team.playerNames?.[id] && "text-admin-muted")}>{id}</span>
+                </span>
               </li>
             ))}
           </ol>

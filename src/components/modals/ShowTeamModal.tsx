@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { Check, Copy } from "lucide-react"
 import type { Team } from "@/app/api/team/team.types"
+import { playerLabel } from "@/lib/mlbbId"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
@@ -86,7 +87,7 @@ function ShowTeamModal({ team, trigger }: Props) {
               {players.map((player, index) => (
                 <li key={`${player}-${index}`} className="flex items-center gap-3 py-1.5 text-sm">
                   <span className="w-5 text-right tabular-nums text-admin-muted">{index + 1}</span>
-                  <span className="truncate">{player}</span>
+                  <span className="truncate">{playerLabel(player, team.playerNames)}</span>
                 </li>
               ))}
             </ol>

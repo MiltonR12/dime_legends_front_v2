@@ -24,6 +24,12 @@ export interface ImportResult {
   skipped: { name: string; reason: string }[]
 }
 
+/** missing: ese ID no existe. unknown: Mobile Legends no respondió. */
+export interface PlayerLookup {
+  status: "found" | "missing" | "unknown"
+  name: string | null
+}
+
 export interface TeamMember {
   _id: string
   firstName: string
@@ -46,6 +52,8 @@ export interface OwnedTeam {
   phone: string
   players: string[]
   image: string | null
+  /** Nombre del juego de cada ID que ya se conoce. */
+  playerNames?: Record<string, string>
   relation: "owner" | "member"
   /** Solo llega a quien lleva el equipo. */
   members: TeamMember[]
@@ -78,6 +86,8 @@ export interface Team {
   image: string | null
   /** Mobile Legends: solo llegan a quien organiza. */
   playerIds?: string[]
+  /** Nombre del juego de cada ID que ya se conoce. */
+  playerNames?: Record<string, string>
   /** Solo llega al inscribirse. */
   groupUrl?: string | null
   voucher: string | null

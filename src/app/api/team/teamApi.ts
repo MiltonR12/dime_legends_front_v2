@@ -14,6 +14,7 @@ import type {
   ImportTeam,
   JoinPreview,
   OwnedTeam,
+  PlayerLookup,
   PublicTeam,
   Team,
 } from "./team.types";
@@ -41,6 +42,12 @@ export const getPublicTeamApi = async (id: string) => {
 
 export const getMyTeamsApi = async () => {
   const { data } = await axios.get<ApiResponse<OwnedTeam[]>>("/team/mine");
+  return data.data;
+};
+
+export const findPlayerApi = async (player: string) => {
+  // Mobile Legends puede tardar más que el resto de las peticiones.
+  const { data } = await axios.post<ApiResponse<PlayerLookup>>("/team/jugador", { player }, { quiet: true, timeout: 20000 });
   return data.data;
 };
 

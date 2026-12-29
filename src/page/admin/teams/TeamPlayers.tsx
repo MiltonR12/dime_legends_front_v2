@@ -1,8 +1,8 @@
 import { UserRound } from "lucide-react"
 import { isPlayerId, splitPlayerId } from "@/lib/mlbbId"
 
-/** Los jugadores del equipo: con su ID y servidor en Mobile Legends, con su nombre en los demás juegos. */
-function TeamPlayers({ players }: { players: string[] }) {
+/** Los jugadores del equipo: con su nombre del juego, ID y servidor en Mobile Legends, con su nombre en los demás juegos. */
+function TeamPlayers({ players, names }: { players: string[]; names?: Record<string, string> }) {
   return (
     <ul className="grid gap-2 sm:grid-cols-2">
       {players.map((player, index) => {
@@ -13,7 +13,7 @@ function TeamPlayers({ players }: { players: string[] }) {
               <UserRound className="h-4 w-4" />
             </span>
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-admin-text">{account ? `Jugador ${index + 1}` : player}</p>
+              <p className="truncate text-sm font-medium text-admin-text">{account ? (names?.[player] ?? `Jugador ${index + 1}`) : player}</p>
               {account && (
                 <dl className="flex flex-wrap gap-x-3 text-[13px] text-admin-muted">
                   <div className="flex gap-1">
