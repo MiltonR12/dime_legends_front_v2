@@ -2,7 +2,7 @@ import { Share2 } from "lucide-react"
 import { FaWhatsapp } from "react-icons/fa"
 import { CustomToast } from "@/lib/handleToast"
 
-const clase = "inline-flex items-center gap-2 py-2 font-semibold text-noche-100 transition-colors duration-150 hover:text-maiz-500"
+const enlace = "inline-flex items-center gap-2 py-2 font-semibold text-noche-100 transition-colors duration-150 hover:text-maiz-500"
 
 /** El enlace ya trae el afiche y los datos en su vista previa, por eso el mensaje es corto. */
 function CompartirTorneo({ id, nombre }: { id: string; nombre: string }) {
@@ -26,12 +26,12 @@ function CompartirTorneo({ id, nombre }: { id: string; nombre: string }) {
 
   return (
     <>
-      <a href={`https://wa.me/?text=${encodeURIComponent(mensaje)}`} target="_blank" rel="noreferrer" className={clase}>
-        <FaWhatsapp aria-hidden className="h-5 w-5" /> Enviar por WhatsApp
-      </a>
-      <button type="button" onClick={compartir} className={clase}>
+      <button type="button" onClick={compartir} className="btn btn-borde escalon">
         <Share2 aria-hidden className="h-5 w-5" /> Compartir
       </button>
+      <a href={`https://wa.me/?text=${encodeURIComponent(mensaje)}`} target="_blank" rel="noreferrer" className={enlace}>
+        <FaWhatsapp aria-hidden className="h-5 w-5" /> Enviar por WhatsApp
+      </a>
     </>
   )
 }
