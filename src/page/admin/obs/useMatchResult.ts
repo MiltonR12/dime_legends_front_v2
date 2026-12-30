@@ -31,7 +31,7 @@ type Options = {
 export function useMatchResult({ id, desk, wanted, send, onDesk }: Options) {
   const { data: room, dataUpdatedAt, refetch } = useRoom(id, desk)
   const [found, setFound] = useState<GamePreview | null>(null)
-  /** Salas que alguien descartó o ya guardó: no se vuelven a traer solas. */
+  /** Salas que se descartaron o guardaron aquí. El servidor también lo anota, pero tarda un momento en llegar. */
   const [skipped, setSkipped] = useState<readonly string[]>([])
   const shown = useRef("")
   const looked = useRef(dataUpdatedAt)
@@ -54,9 +54,17 @@ export function useMatchResult({ id, desk, wanted, send, onDesk }: Options) {
     },
   })
   const { mutate: look } = search
+  const forget = (matchId: string) => {
+    setSkipped((list) => [...list, matchId])
+    setFound(null)
+  }
   const show = useMutation({
     mutationFn: (payload: { matchId: string; swap: boolean }) => showGameApi(id, payload),
     onSuccess: onDesk,
+    // Otra mesa la quitó o la guardó mientras se leía aquí.
+    onError: (error, { matchId }) => {
+      if (isAxiosError(error) && error.response?.status === 409) forget(matchId)
+    },
     retry: (count, error) => count < 3 && mayPass(error),
     retryDelay: 4000,
   })
@@ -68,6 +76,15 @@ export function useMatchResult({ id, desk, wanted, send, onDesk }: Options) {
     setFound(null)
     shown.current = ""
   }, [pair, saved])
+
+  // Otra mesa la quitó de la pantalla o pasó a la siguiente: aquí tampoco debe volver.
+  const rows = Boolean(desk?.result.rows.length)
+  const before = useRef({ pair, rows, saved })
+  useEffect(() => {
+    const { current: last } = before
+    before.current = { pair, rows, saved }
+    if (last.rows && !rows && !last.saved && last.pair === pair && found) forget(found.matchId)
+  }, [pair, rows, saved, found])
 
   // El reloj de la página se frena cuando OBS la tapa. Este no.
   useEffect(() => {
@@ -82,14 +99,14 @@ export function useMatchResult({ id, desk, wanted, send, onDesk }: Options) {
     return () => stop.abort()
   }, [waiting, refetch])
 
-  const done = room?.status === "result" ? room.id : null
+  const done = room?.status === "result" && !room.dismissed ? room.id : null
   const auto = waiting && !search.isPending && done && !skipped.includes(done) ? done : null
   useEffect(() => {
     if (!auto) return
     const stop = new AbortController()
     void (async () => {
       while (!stop.signal.aborted) {
-        const game = await previewGameApi(id, { matchId: auto, quiet: true }).catch(() => null)
+        const game = await previewGameApi(id, { matchId: auto, auto: true, quiet: true }).catch(() => null)
         if (stop.signal.aborted) return
         if (game) return setFound(game)
         await wait(RETRY_EVERY, stop.signal)
@@ -129,15 +146,10 @@ export function useMatchResult({ id, desk, wanted, send, onDesk }: Options) {
     else look({ matchId: found.matchId, swap, pair })
   }
 
-  const forget = (matchId: string) => {
-    setSkipped((list) => [...list, matchId])
-    setFound(null)
-  }
-
-  /** Quita de la pantalla lo leído, sin guardar nada. */
+  /** Quita de la pantalla lo leído, sin guardar nada. Aunque todavía no se viera: así no sale en otra mesa. */
   const discard = () => {
     if (found) forget(found.matchId)
-    if (desk?.result.rows.length && !saved) void send({ type: "hideResult" })
+    if (!saved) void send({ type: "hideResult" })
   }
 
   return {

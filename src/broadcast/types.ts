@@ -203,8 +203,9 @@ export const resultPending = ({ result }: DeskState) =>
   !result.rows.length &&
   result.kda.every((row) => !row.kills && !row.deaths && !row.assists);
 
-/** Hay un resultado, pero falta saber quién fue el mejor. Una partida guardada sin MVP ya no lo va a tener. */
-export const mvpPending = (desk: DeskState) => !desk.result.gameId && !resultRows(desk).some((row) => row.mvp);
+/** Falta saber quién fue el mejor. Una partida guardada, o leída de la sala, que vino sin MVP ya no lo va a tener. */
+export const mvpPending = (desk: DeskState) =>
+  !desk.result.gameId && !desk.result.rows.length && !resultRows(desk).some((row) => row.mvp);
 
 export const winsNeeded = (bestOf: BestOf) => Math.floor(bestOf / 2) + 1;
 

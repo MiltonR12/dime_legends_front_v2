@@ -29,7 +29,7 @@ export const createRoomApi = async (id: string) => {
 type PMatch = { matchId: string; swap?: boolean }
 
 /** `quiet`: se pidió sola, así que un fallo no muestra un aviso. */
-export const previewGameApi = async (id: string, { quiet = false, ...payload }: PMatch & { quiet?: boolean }) => {
+export const previewGameApi = async (id: string, { quiet = false, ...payload }: PMatch & { auto?: boolean; quiet?: boolean }) => {
   const { data } = await axios.post<ApiResponse<GamePreview>>(`/broadcast/${id}/games/preview`, payload, { ...SLOW, quiet })
   return data.data
 }

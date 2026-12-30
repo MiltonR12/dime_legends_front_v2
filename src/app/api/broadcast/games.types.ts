@@ -71,4 +71,11 @@ export type GameHistory = { games: PublicGame[]; players: PlayerTotals[]; heroes
 export type RoomStatus = "create" | "room" | "battle" | "result" | "closed" | "unknown"
 
 /** Sala de la herramienta oficial para el cruce que está en la mesa. */
-export type MatchRoom = { id: string; name: string; status: RoomStatus; url: string | null }
+export type MatchRoom = {
+  id: string
+  name: string
+  status: RoomStatus
+  url: string | null
+  /** Alguien quitó su resultado de la pantalla: no vuelve a salir solo. */
+  dismissed?: boolean
+}

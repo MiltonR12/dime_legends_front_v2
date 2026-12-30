@@ -46,7 +46,7 @@ function ResultStatus({ desk, screen, result, closing, onClose, send }: Props) {
     text = "Estas estadísticas ya se ven en pantalla. Falta guardar la partida."
     action = toClose("Revisar y guardar")
   } else if (resultPending(desk) || (screen === "mvp" && mvpPending(desk))) {
-    text = reading ? "La partida terminó. Leyendo las estadísticas." : room ? WAITING[room.status] : "No hay una sala activa. Busca la partida por su ID o escribe el resultado en Cierre."
+    text = reading ? "La partida terminó. Leyendo las estadísticas." : room?.dismissed ? "Quitaste el resultado de esta sala. Pídelo de nuevo, o crea otra sala para la siguiente partida." : room ? WAITING[room.status] : "No hay una sala activa. Busca la partida por su ID o escribe el resultado en Cierre."
     action = room && room.status !== "closed" ? (
       <Button type="button" size="sm" variant="outline" disabled={reading} onClick={() => void result.ask()}>
         {reading && <Loader2 className="animate-spin" />}
