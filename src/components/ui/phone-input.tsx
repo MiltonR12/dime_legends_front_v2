@@ -2,6 +2,7 @@ import * as React from "react";
 import { CheckIcon, ChevronsUpDown } from "lucide-react";
 import * as RPNInput from "react-phone-number-input";
 import flags from "react-phone-number-input/flags";
+import es from "react-phone-number-input/locale/es";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -39,6 +40,7 @@ const PhoneInput: React.ForwardRefExoticComponent<PhoneInputProps> =
           flagComponent={FlagComponent}
           countrySelectComponent={CountrySelect}
           inputComponent={InputComponent}
+          labels={es}
           smartCaret={false}
           /**
            * Handles the onChange event.
@@ -62,7 +64,7 @@ const InputComponent = React.forwardRef<
   React.ComponentProps<"input">
 >(({ className, ...props }, ref) => (
   <Input
-    className={cn("h-12 rounded-none border-2 border-noche-700 bg-noche-900 px-4 text-lg text-sal placeholder:text-noche-400 focus:border-aji-500 md:text-lg", className)}
+    className={cn("h-12 min-w-0 rounded-none border-2 border-noche-700 bg-noche-900 px-4 text-xl text-sal placeholder:text-noche-400 hover:border-noche-700 focus:border-aji-500 focus-visible:border-aji-500 focus-visible:ring-0 md:h-12 md:text-xl", className)}
     {...props}
     ref={ref}
   />
@@ -84,19 +86,23 @@ const CountrySelect = ({
   options: countryList,
   onChange,
 }: CountrySelectProps) => {
+  // Sin país (un código que no existe) no hay prefijo que mostrar
+  const callingCode = selectedCountry ? `+${RPNInput.getCountryCallingCode(selectedCountry)}` : "";
+
   return (
     <Popover>
       <PopoverTrigger asChild>
         <Button
           type="button"
-          aria-label="Elegir país"
-          className="h-12 gap-1 rounded-none border-2 border-r-0 border-noche-700 bg-noche-800 px-4 text-sal hover:bg-noche-700 focus:z-10"
+          aria-label={callingCode ? `Elegir país, código ${callingCode}` : "Elegir país"}
+          className="h-12 gap-2 rounded-none border-2 border-r-0 border-noche-700 bg-noche-800 px-3 text-xl text-sal hover:bg-noche-700 focus:z-10 md:h-12 md:px-3"
           disabled={disabled}
         >
           <FlagComponent
             country={selectedCountry}
             countryName={selectedCountry}
           />
+          {callingCode && <span className="tabular-nums">{callingCode}</span>}
           <ChevronsUpDown
             className={cn(
               "size-4 opacity-50",
@@ -105,8 +111,8 @@ const CountrySelect = ({
           />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[300px] p-0">
-        <Command className="flex flex-col gap-2">
+      <PopoverContent align="start" className="w-[300px] rounded-none border-2 border-noche-700 bg-noche-900 p-0">
+        <Command className="flex flex-col rounded-none bg-noche-900">
           <CommandInput
             className="bg-noche-900 text-white"
             placeholder="Buscar país…" />

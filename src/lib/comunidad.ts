@@ -14,6 +14,14 @@ export const WHATSAPP = COMUNIDAD[0].url
 
 const WHATSAPP_ADMIN = "59169795574"
 
+const chatAdmin = (lineas: string[]) => `https://wa.me/${WHATSAPP_ADMIN}?text=${encodeURIComponent(lineas.join("\n"))}`
+
+type Contacto = { nombre: string; correo: string; telefono: string; mensaje: string }
+
+/** Abre un chat con el administrador con el formulario de contacto ya escrito. */
+export const escribirContacto = ({ nombre, correo, telefono, mensaje }: Contacto) =>
+  chatAdmin(["Hola, escribo desde la página de contacto de Dime Legends.", `Nombre: ${nombre}`, `Correo: ${correo}`, `Teléfono: ${telefono}`, "", mensaje])
+
 type Solicitante = { firstName?: string; lastName?: string; email?: string; page?: { name?: string | null } | null }
 
 /** Abre un chat con el administrador y deja escrito el pedido para que habilite la cuenta como organizador. */
@@ -24,6 +32,6 @@ export const pedirOrganizador = (usuario: Solicitante) => {
     nombre && `Nombre: ${nombre}`,
     usuario.email && `Correo: ${usuario.email}`,
     usuario.page?.name && `Página: ${usuario.page.name}`,
-  ].filter(Boolean)
-  return `https://wa.me/${WHATSAPP_ADMIN}?text=${encodeURIComponent(lineas.join("\n"))}`
+  ].filter((linea): linea is string => !!linea)
+  return chatAdmin(lineas)
 }

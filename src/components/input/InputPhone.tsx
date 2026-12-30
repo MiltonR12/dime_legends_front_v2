@@ -56,6 +56,8 @@ function InputPhone({
           onChange={setValue}
           required={required}
           disabled={disabled}
+          autoComplete="tel"
+          aria-invalid={!!(meta.touched && meta.error)}
           className={cn(
             "text-xl w-full outline-none",
             variantClasses[variant],
@@ -63,9 +65,9 @@ function InputPhone({
           )}
         />
       </div>
-      <div className="h-5">
+      <div className="h-3">
         <ErrorMessage name={name}>
-          {msg => <span className="text-red-500">{msg}</span>}
+          {msg => <span className="text-red-500 text-sm">{msg}</span>}
         </ErrorMessage>
       </div>
     </div>

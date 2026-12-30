@@ -4,14 +4,12 @@ import logo from "@/assets/imgs/logos/logomandar.png"
 import { cn } from "@/lib/utils"
 import EscudoEquipo from "../torneo/EscudoEquipo"
 
-export type EstadoMensaje = "escribiendo" | "enviando" | "enviado" | "fallo"
+export type EstadoMensaje = "escribiendo" | "listo"
 
 const SUAVE = [0.16, 1, 0.3, 1] as const
 const PIE: Record<EstadoMensaje, string> = {
   escribiendo: "Así se verá tu mensaje",
-  enviando: "Enviando...",
-  enviado: "Enviado",
-  fallo: "No se envió",
+  listo: "Listo para enviar por WhatsApp",
 }
 
 type Props = { nombre: string; mensaje: string; estado: EstadoMensaje }
@@ -25,8 +23,8 @@ function Conversacion({ nombre, mensaje, estado }: Props) {
       <img src={cabina} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover object-[50%_20%]" />
       <div className="absolute inset-0 bg-gradient-to-t from-noche-800 from-20% via-noche-800/60 via-50% to-transparent to-75%" />
 
-      {/* La señal sale del chat cuando el mensaje se envia */}
-      {estado === "enviado" && [0, 1, 2].map((onda) => (
+      {/* La señal sale del chat cuando el mensaje queda listo */}
+      {estado === "listo" && [0, 1, 2].map((onda) => (
         <motion.span
           key={onda}
           className="chakana absolute bottom-24 left-1/2 h-32 w-32 bg-aji-500"
@@ -58,8 +56,8 @@ function Conversacion({ nombre, mensaje, estado }: Props) {
         >
           <div className="min-w-0 max-w-[82%]">
             <motion.div
-              className={cn("escalon px-5 py-4 text-lg font-medium text-noche-950 transition-colors duration-200", estado === "enviado" ? "bg-maiz-500" : "bg-aji-500")}
-              animate={estado === "enviado" ? { scale: [1, 1.08, 1] } : { scale: 1 }}
+              className={cn("escalon px-5 py-4 text-lg font-medium text-noche-950 transition-colors duration-200", estado === "listo" ? "bg-maiz-500" : "bg-aji-500")}
+              animate={estado === "listo" ? { scale: [1, 1.08, 1] } : { scale: 1 }}
               transition={{ duration: 0.4 }}
             >
               {nombre && <p className="truncate font-bold">{nombre}</p>}
