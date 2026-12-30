@@ -36,7 +36,7 @@ const PhoneInput: React.ForwardRefExoticComponent<PhoneInputProps> =
       return (
         <RPNInput.default
           ref={ref}
-          className={cn("flex outline-none", className)}
+          className={cn("group flex outline-none", className)}
           flagComponent={FlagComponent}
           countrySelectComponent={CountrySelect}
           inputComponent={InputComponent}
@@ -66,6 +66,8 @@ const InputComponent = React.forwardRef<
   <Input
     className={cn("h-12 min-w-0 rounded-none border-2 border-noche-700 bg-noche-900 px-4 text-xl text-sal placeholder:text-noche-400 hover:border-noche-700 focus:border-aji-500 focus-visible:border-aji-500 focus-visible:ring-0 md:h-12 md:text-xl", className)}
     {...props}
+    // Al autocompletar o pegar, el número puede traer su código: el selector no lo repite
+    data-con-codigo={String(props.value ?? "").startsWith("+")}
     ref={ref}
   />
 ));
@@ -102,7 +104,7 @@ const CountrySelect = ({
             country={selectedCountry}
             countryName={selectedCountry}
           />
-          {callingCode && <span className="tabular-nums">{callingCode}</span>}
+          {callingCode && <span className="tabular-nums group-has-[input[data-con-codigo=true]]:hidden">{callingCode}</span>}
           <ChevronsUpDown
             className={cn(
               "size-4 opacity-50",
