@@ -25,6 +25,7 @@ export const SIDES = ["blue", "red"] as const satisfies readonly Side[];
 export const isScreen = (value: string | undefined): value is ScreenId => SCREENS.some((screen) => screen === value);
 
 export const BASES = [
+  "jardin", "glaciar", "vitral", "bosque",
   "dinastia", "abismo", "astral", "forja", "cromo", "tinta",
   "altiplano", "nocturna", "valle", "minimal", "estadio", "templo", "historieta", "carnaval",
 ] as const;
@@ -194,6 +195,17 @@ export const resultRows = ({ result, teams }: DeskState): DeskRow[] => {
   );
 };
 
+/** Todavía no hay resultado: ni llegó de la sala ni se escribió a mano. */
+export const resultPending = ({ result }: DeskState) =>
+  !result.gameId &&
+  !result.winner &&
+  !result.mvp &&
+  !result.rows.length &&
+  result.kda.every((row) => !row.kills && !row.deaths && !row.assists);
+
+/** Hay un resultado, pero falta saber quién fue el mejor. Una partida guardada sin MVP ya no lo va a tener. */
+export const mvpPending = (desk: DeskState) => !desk.result.gameId && !resultRows(desk).some((row) => row.mvp);
+
 export const winsNeeded = (bestOf: BestOf) => Math.floor(bestOf / 2) + 1;
 
 /** Equipo que ya ganó la serie. */
@@ -234,6 +246,7 @@ export type DeskEvent =
   | { type: "match"; blue: string; red: string; battleId?: string }
   | { type: "nick"; side: Side; index: number; nick: string }
   | { type: "nextGame" }
+  | { type: "hideResult" }
   | { type: "score"; side: Side; step: 1 | -1 }
   | { type: "kill"; side: Side; step: 1 | -1 }
   | { type: "mvp"; playerId: string | null }

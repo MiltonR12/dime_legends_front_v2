@@ -1,7 +1,5 @@
 import { useState } from "react"
 import { Loader2, Search, TriangleAlert } from "lucide-react"
-import { useMutation } from "@tanstack/react-query"
-import { previewGameApi } from "@/app/api/broadcast/broadcastApi"
 import type { TBattle } from "@/app/api/battle/battle.types"
 import type { GamePreview, PreviewPlayer, RoomStatus, StaffGame } from "@/app/api/broadcast/games.types"
 import { formatClock, seriesWinner, SIDES, type DeskEvent, type DeskNames, type DeskState, type HeroCard, type Side } from "@/broadcast/types"
@@ -11,13 +9,14 @@ import ModalDelete from "@/components/modals/ModalDelete"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useSetBattleWinner } from "@/hooks/battle"
-import { useGameActions, useGames, useRoom } from "@/hooks/broadcast"
+import { useGameActions, useGames } from "@/hooks/broadcast"
 import { playerLabel } from "@/lib/mlbbId"
 import { canDo, type TournamentRole } from "@/lib/tournamentRoles"
 import { cn } from "@/lib/utils"
 import MatchClose from "./MatchClose"
 import { Stepper } from "./NumberField"
 import { DeskSelect } from "./DeskSelect"
+import type { MatchResult } from "./useMatchResult"
 
 /** Página de Moonton donde se crean las salas que guardan su resultado. */
 const MATCH_TOOL = "https://play.mobilelegends.com/match/#/"
@@ -33,7 +32,7 @@ const isBattleId = (id: string) => /^\d{15,}$/.test(id)
 const ROOM_WAIT: Record<Exclude<RoomStatus, "result">, string> = {
   create: "Tu sala todavía no se abrió en el juego.",
   room: "Tu sala está abierta y espera a los jugadores.",
-  battle: "La partida de tu sala se está jugando. Al terminar, la traes desde aquí.",
+  battle: "La partida de tu sala se está jugando. Al terminar, sus estadísticas llegan solas.",
   closed: "Tu sala se cerró sin partida. Crea otra junto al cruce.",
   unknown: "Mobile Legends no responde ahora. Seguimos intentando.",
 }
@@ -94,7 +93,7 @@ function PlayerLine({ name, note, hero, stats, mvp }: { name: string; note?: str
 }
 
 /** Partida encontrada: se revisa antes de guardarla. */
-function Review({ found, playerNames, desk, heroes, busy, saving, send, onSwap, onSave, onCancel }: {
+function Review({ found, playerNames, desk, heroes, busy, saving, send, onSide, onSave, onCancel }: {
   found: GamePreview
   playerNames: PlayerNames
   desk: DeskState
@@ -102,12 +101,11 @@ function Review({ found, playerNames, desk, heroes, busy, saving, send, onSwap, 
   busy: boolean
   saving: boolean
   send: Props["send"]
-  onSwap: (swap: boolean) => void
+  onSide: (swap: boolean) => void
   onSave: (payload: { assignments: { side: Side; name: string; player: string }[]; score: { blue: number; red: number }; swap: boolean }) => void
   onCancel: () => void
 }) {
   const [names, setNames] = useState<Record<string, string>>({})
-  const [sideSet, setSideSet] = useState(found.sure)
   const { score } = desk.series
   const [next, setNext] = useState({ ...score, [found.winner]: score[found.winner] + 1 })
 
@@ -123,12 +121,12 @@ function Review({ found, playerNames, desk, heroes, busy, saving, send, onSwap, 
     <div className="space-y-5 rounded-lg border border-admin-border bg-admin-surface p-4">
       <div>
         <p className="text-base font-semibold text-admin-text">Ganó {desk.teams[found.winner].name}, {found.kills.blue} a {found.kills.red}</p>
-        <p className="text-[13px] leading-5 text-admin-muted">Duró {formatClock(found.durationSec * 1000)}. Todavía no se guardó nada.</p>
+        <p className="text-[13px] leading-5 text-admin-muted">Duró {formatClock(found.durationSec * 1000)}. {found.sure ? "Ya se ve en Resultado y MVP. Falta guardarla." : "Todavía no se guardó nada."}</p>
       </div>
 
-      <div className={cn("space-y-2", !sideSet && "rounded-md border border-admin-warning/60 p-3")}>
-        <p className={cn("text-sm", sideSet ? "text-admin-muted" : "font-medium text-admin-warning")}>
-          {sideSet
+      <div className={cn("space-y-2", !found.sure && "rounded-md border border-admin-warning/60 p-3")}>
+        <p className={cn("text-sm", found.sure ? "text-admin-muted" : "font-medium text-admin-warning")}>
+          {found.sure
             ? `En el juego, ${desk.teams.blue.name} jugó del lado ${found.swap ? "rojo" : "azul"}.`
             : `No reconocimos los nombres. ¿De qué lado jugó ${desk.teams.blue.name} en el juego?`}
         </p>
@@ -140,12 +138,9 @@ function Review({ found, playerNames, desk, heroes, busy, saving, send, onSwap, 
               size="sm"
               variant="outline"
               disabled={busy}
-              aria-pressed={sideSet && found.swap === swap}
+              aria-pressed={found.sure && found.swap === swap}
               className="aria-pressed:border-admin-accent aria-pressed:bg-admin-accent/10"
-              onClick={() => {
-                setSideSet(true)
-                if (found.swap !== swap) onSwap(swap)
-              }}
+              onClick={() => onSide(swap)}
             >
               {label}
             </Button>
@@ -215,7 +210,7 @@ function Review({ found, playerNames, desk, heroes, busy, saving, send, onSwap, 
       <div className="flex flex-wrap gap-2">
         <Button
           type="button"
-          disabled={!sideSet || busy || saving}
+          disabled={!found.sure || busy || saving}
           onClick={() =>
             onSave({
               swap: found.swap,
@@ -360,27 +355,21 @@ type Props = {
   role: TournamentRole
   rosterOf: (teamId: string) => string[]
   playerNames: PlayerNames
+  result: MatchResult
   send: (event: DeskEvent) => Promise<boolean>
   /** Espera los cambios que todavía se están enviando. */
   settled: () => Promise<boolean[]>
   onDesk: (state: DeskState) => void
 }
 
-function CloseTab({ id, desk, heroes, battles, role, rosterOf, playerNames, send, settled, onDesk }: Props) {
+function CloseTab({ id, desk, heroes, battles, role, rosterOf, playerNames, result, send, settled, onDesk }: Props) {
   const { data: games = [] } = useGames(id)
   const actions = useGameActions(id, onDesk)
   const [matchId, setMatchId] = useState("")
-  const [found, setFound] = useState<GamePreview | null>(null)
   const [image, setImage] = useState<StaffGame | null>(null)
-  const search = useMutation({
-    mutationFn: (payload: { matchId: string; swap?: boolean }) => previewGameApi(id, payload),
-    onSuccess: setFound,
-  })
-  const { data: room } = useRoom(id, desk)
-  const find = (code: string) => {
-    setFound(null)
-    search.mutate({ matchId: code })
-  }
+  const { room, found, find, searching, reading } = result
+  /** Estadísticas de una sala que están en pantalla sin guardar. */
+  const unsaved = desk.result.rows.length > 0
   const ready = Boolean(desk.teams.blue.teamId && desk.teams.red.teamId)
   const saved = desk.result.gameId !== null
   const savedGame = games.find((game) => game.id === desk.result.gameId)
@@ -412,10 +401,10 @@ function CloseTab({ id, desk, heroes, battles, role, rosterOf, playerNames, send
                 <p className="min-w-0 flex-[1_1_14rem] text-sm leading-5 text-admin-text">
                   {room.status === "result" ? "La partida de tu sala terminó." : ROOM_WAIT[room.status]}
                 </p>
-                {room.status === "result" && (
-                  <Button type="button" className="h-11 md:h-9" disabled={search.isPending} onClick={() => find(room.id)}>
-                    {search.isPending && <Loader2 className="animate-spin" />}
-                    Traer resultado
+                {room.status !== "closed" && (
+                  <Button type="button" className="h-11 md:h-9" variant={room.status === "result" ? "default" : "outline"} disabled={reading} onClick={() => void result.ask()}>
+                    {reading && <Loader2 className="animate-spin" />}
+                    {room.status === "result" ? "Traer resultado" : "Pedir ahora"}
                   </Button>
                 )}
               </div>
@@ -438,12 +427,11 @@ function CloseTab({ id, desk, heroes, battles, role, rosterOf, playerNames, send
                   aria-describedby={isBattleId(matchId) ? "battle-id" : undefined}
                   onChange={(event) => {
                     setMatchId(roomIdOf(event.target.value))
-                    setFound(null)
                   }}
                 />
               </label>
-              <Button type="submit" className="h-11 md:h-9" disabled={!ready || matchId.length < 4 || search.isPending}>
-                {search.isPending ? <Loader2 className="animate-spin" /> : <Search />}
+              <Button type="submit" className="h-11 md:h-9" disabled={!ready || matchId.length < 4 || searching}>
+                {searching ? <Loader2 className="animate-spin" /> : <Search />}
                 Buscar partida
               </Button>
             </form>
@@ -473,20 +461,20 @@ function CloseTab({ id, desk, heroes, battles, role, rosterOf, playerNames, send
                 playerNames={playerNames}
                 // Al cambiar de lado cambian el ganador y los nombres: se empieza de nuevo.
                 key={`${found.matchId}-${found.swap}`}
-                found={search.variables?.swap === undefined ? found : { ...found, sure: true }}
+                found={found}
                 desk={desk}
                 heroes={heroes}
-                busy={search.isPending}
+                busy={searching}
                 saving={actions.save.isPending}
                 send={send}
-                onSwap={(swap) => search.mutate({ matchId: found.matchId, swap })}
-                onCancel={() => setFound(null)}
+                onSide={result.confirmSide}
+                onCancel={result.discard}
                 onSave={(payload) =>
                   actions.save.mutate(
                     { matchId: found.matchId, ...payload },
                     {
                       onSuccess: () => {
-                        setFound(null)
+                        result.forget(found.matchId)
                         setMatchId("")
                       },
                     },
@@ -495,7 +483,16 @@ function CloseTab({ id, desk, heroes, battles, role, rosterOf, playerNames, send
               />
             )}
           </section>
-          <section className="space-y-4">
+          {unsaved && !found && !reading && (
+            <section className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-admin-warning/60 bg-admin-surface p-4">
+              <p className="min-w-0 flex-[1_1_14rem] text-sm leading-5 text-admin-text">
+                Hay estadísticas en pantalla sin guardar. Busca la partida para guardarla, o quítalas para escribir el resultado a mano.
+              </p>
+              <Button type="button" variant="outline" className="h-11 md:h-9" onClick={result.discard}>Quitar de la pantalla</Button>
+            </section>
+          )}
+          {/* Con estadísticas de la sala en pantalla, lo escrito a mano no se vería. */}
+          {!unsaved && !found && <section className="space-y-4">
             <div>
               <h2 className="text-sm font-semibold text-admin-text">O escribirlo a mano</h2>
               <p className="text-[13px] leading-5 text-admin-muted">Sale en Resultado y MVP a medida que lo escribes.</p>
@@ -505,7 +502,7 @@ function CloseTab({ id, desk, heroes, battles, role, rosterOf, playerNames, send
               {actions.save.isPending && <Loader2 className="animate-spin" />}
               Guardar partida
             </Button>
-          </section>
+          </section>}
           {over && <BracketStep desk={desk} battles={battles} role={role} />}
         </>
       )}

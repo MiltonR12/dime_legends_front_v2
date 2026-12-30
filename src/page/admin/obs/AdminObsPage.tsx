@@ -21,9 +21,11 @@ import DraftTab from "./DraftTab"
 import LivePanel from "./LivePanel"
 import MatchPicker from "./MatchPicker"
 import ObsTab from "./ObsTab"
+import ResultStatus from "./ResultStatus"
 import WaitTab from "./WaitTab"
 import { useDraftMemory } from "./useDraftMemory"
 import { useLiveDraft } from "./useLiveDraft"
+import { useMatchResult } from "./useMatchResult"
 
 const NO_TEAMS: Team[] = []
 const NO_BATTLES: TBattle[] = []
@@ -40,6 +42,9 @@ const TABS = [
 /** Al entrar a una sección se ve la pantalla que se maneja ahí. No cambia lo que está al aire. */
 const TAB_SCREEN: Record<string, ScreenId> = { control: "marcador", draft: "draft", cierre: "resultado", espera: "espera" }
 
+/** Pantallas que muestran las estadísticas de la partida. */
+const RESULT_SCREENS: ReadonlySet<string> = new Set(["resultado", "mvp"])
+
 function Desk({ id }: { id: string }) {
   const { data: tournament, isLoading } = useTournament(id)
   const mobile = tournament?.game === "Mobile Legends"
@@ -51,6 +56,7 @@ function Desk({ id }: { id: string }) {
   const heroes = useHeroes()
   const screenBattles = useScreenBattles(id, mobile)
   const [screen, setScreen] = useState<ScreenId>("presentacion")
+  const [tab, setTab] = useState("control")
   const sending = useRef(new Set<Promise<boolean>>())
 
   const open = useCallback(() => {
@@ -88,6 +94,18 @@ function Desk({ id }: { id: string }) {
   // Aquí y no en la pestaña Draft: sigue leyendo aunque se cambie de pestaña.
   const memory = useDraftMemory(heroes.list)
   const live = useLiveDraft({ desk, memory, send })
+  // También aquí: las estadísticas llegan aunque se esté en otra pestaña.
+  const result = useMatchResult({
+    id,
+    desk,
+    wanted: RESULT_SCREENS.has(screen) || RESULT_SCREENS.has(desk?.activeOverlay ?? ""),
+    send,
+    onDesk: put,
+  })
+  const goTo = (next: string) => {
+    setTab(next)
+    if (TAB_SCREEN[next]) setScreen(TAB_SCREEN[next])
+  }
 
   if (isLoading) return <PageLoading />
   if (!mobile) return <p className="text-sm text-admin-muted">La transmisión está en los torneos de Mobile Legends.</p>
@@ -121,22 +139,18 @@ function Desk({ id }: { id: string }) {
             screen={screen}
             onScreen={setScreen}
             send={send}
-          />
+          >
+            <ResultStatus desk={desk} screen={screen} result={result} closing={tab === "cierre"} onClose={() => goTo("cierre")} send={send} />
+          </LivePanel>
         </div>
-        <Tabs
-          defaultValue="control"
-          className="min-w-0"
-          onValueChange={(tab) => {
-            if (TAB_SCREEN[tab]) setScreen(TAB_SCREEN[tab])
-          }}
-        >
+        <Tabs value={tab} className="min-w-0" onValueChange={goTo}>
           <TabsList>
             {TABS.map(([value, label]) => <TabsTrigger key={value} value={value}>{label}</TabsTrigger>)}
           </TabsList>
           <TabsContent value="control"><ControlTab desk={desk} send={send} /></TabsContent>
-          <TabsContent value="draft"><DraftTab desk={desk} teams={teams} heroes={heroes} send={send} memory={memory} live={live} /></TabsContent>
+          <TabsContent value="draft"><DraftTab desk={desk} teams={teams} playerNames={playerNames} heroes={heroes} send={send} memory={memory} live={live} /></TabsContent>
           <TabsContent value="cierre">
-            <CloseTab id={id} desk={desk} heroes={heroes.map} battles={battles} role={role} rosterOf={rosterOf} playerNames={playerNames} send={send} settled={settled} onDesk={put} />
+            <CloseTab id={id} desk={desk} heroes={heroes.map} battles={battles} role={role} rosterOf={rosterOf} playerNames={playerNames} result={result} send={send} settled={settled} onDesk={put} />
           </TabsContent>
           <TabsContent value="espera"><WaitTab desk={desk} battles={battles} send={send} /></TabsContent>
           <TabsContent value="diseno">

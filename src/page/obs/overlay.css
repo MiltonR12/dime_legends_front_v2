@@ -34,11 +34,17 @@
 .ov[data-estilo="cromo"] { --letra: "Unbounded", "Saira", sans-serif; --peso: 800; --f: 0.7; --caja: none; }
 .ov[data-estilo="tinta"] { --letra: "Kaushan Script", Georgia, serif; --peso: 400; --f: 0.9; --caja: none; }
 
+.ov[data-estilo="jardin"] { --letra: "Berkshire Swash", Georgia, serif; --peso: 400; --f: 0.9; --caja: none; }
+.ov[data-estilo="glaciar"] { --letra: "Oxanium", "Saira", sans-serif; --peso: 800; --f: 0.86; --caja: none; }
+.ov[data-estilo="vitral"] { --letra: "Grenze", Georgia, serif; --peso: 800; --f: 1.06; --caja: none; }
+.ov[data-estilo="bosque"] { --letra: "Philosopher", Georgia, serif; --peso: 700; --f: 0.94; --caja: none; }
+
 .ov-t { font-size: calc(var(--s) * var(--f) * 1px); }
 /* Las letras inclinadas se salen un poco de su caja: sin esto se corta la última */
 .ov[data-estilo="estadio"] .ov-t,
 .ov[data-estilo="historieta"] .ov-t { padding-right: 0.09em; }
 .ov[data-estilo="tinta"] .ov-t { padding-right: 0.17em; }
+.ov[data-estilo="jardin"] .ov-t { padding-right: 0.06em; }
 /* Baja el fondo del estilo donde hay texto fuera de los paneles */
 .ov-calma { position: absolute; inset: 0; background: var(--su); opacity: 0; }
 [data-estilo="templo"] .ov-calma { opacity: 0.6; }
@@ -46,7 +52,9 @@
 [data-estilo="historieta"] .ov-calma { opacity: 0.4; }
 [data-fino] .ov-calma { opacity: 0.42; }
 [data-estilo="tinta"] .ov-calma,
-[data-estilo="cromo"] .ov-calma { opacity: 0.55; }
+[data-estilo="cromo"] .ov-calma,
+[data-estilo="jardin"] .ov-calma,
+[data-estilo="glaciar"] .ov-calma { opacity: 0.55; }
 .ov-num { font-variant-numeric: lining-nums tabular-nums; }
 .ov-suave { color: var(--mu); }
 .ov-acento { color: var(--ac-tx); }
@@ -205,23 +213,81 @@
 [data-estilo="cromo"] .ov-panel { background-image: linear-gradient(165deg, #fff, var(--su) 70%); box-shadow: 0 16px 40px rgba(70, 40, 160, 0.2); }
 [data-estilo="cromo"] .ov-placa { box-shadow: 0 12px 30px rgba(70, 40, 160, 0.26); }
 
-/* Fondo con vida: se acerca muy lento y lleva algo flotando */
-[data-fino] .ov-deriva { animation: ov-deriva 46s ease-in-out infinite alternate; }
-.ov-polvo { position: absolute; inset: 0; overflow: hidden; }
-.ov-polvo i { position: absolute; left: var(--x); top: var(--y); width: calc(var(--z) * 7px); height: calc(var(--z) * 7px); border-radius: 50%; background: var(--ac-1); opacity: 0; animation: ov-flota var(--t) linear infinite; animation-delay: var(--d); }
-[data-estilo="forja"] .ov-polvo i { background: var(--ac); box-shadow: 0 0 12px 3px var(--ac); animation-name: ov-brasa; animation-duration: calc(var(--t) * 0.6); top: 100%; }
-[data-estilo="abismo"] .ov-polvo i { width: calc(var(--z) * 20px); height: calc(var(--z) * 20px); background: none; border: 2px solid var(--ac-1); animation-name: ov-brasa; top: 100%; }
-[data-estilo="astral"] .ov-polvo i { background: #fff; box-shadow: 0 0 10px 2px var(--ac); animation-name: ov-titila; animation-duration: calc(var(--t) * 0.35); }
-[data-estilo="cromo"] .ov-polvo i { width: calc(var(--z) * 26px); height: calc(var(--z) * 26px); border-radius: 0; background: #fff; -webkit-clip-path: polygon(50% 0, 57% 43%, 100% 50%, 57% 57%, 50% 100%, 43% 57%, 0 50%, 43% 43%); clip-path: polygon(50% 0, 57% 43%, 100% 50%, 57% 57%, 50% 100%, 43% 57%, 0 50%, 43% 43%); animation-name: ov-titila; animation-duration: calc(var(--t) * 0.35); }
-[data-estilo="tinta"] .ov-polvo i { width: calc(var(--z) * 22px); height: calc(var(--z) * 13px); border-radius: 80% 0 80% 0; background: var(--ac); animation-name: ov-petalo; top: -3%; }
+/* Las esquinas de estos marcos ocupan más: necesitan más tamaño para que se vean */
+[data-estilo="jardin"],
+[data-estilo="glaciar"],
+[data-estilo="vitral"],
+[data-estilo="bosque"] { --rad: 0.1; }
+[data-estilo="jardin"] .ov-panel,
+[data-estilo="bosque"] .ov-panel { --mb: 104px; }
+[data-estilo="vitral"] .ov-panel,
+[data-estilo="glaciar"] .ov-panel { --mb: 92px; }
+[data-estilo="jardin"] .ov-placa,
+[data-estilo="glaciar"] .ov-placa,
+[data-estilo="vitral"] .ov-placa,
+[data-estilo="bosque"] .ov-placa { --mb: 74px; }
+[data-estilo="jardin"] .ov-chica,
+[data-estilo="glaciar"] .ov-chica,
+[data-estilo="vitral"] .ov-chica,
+[data-estilo="bosque"] .ov-chica { --mb: 50px; }
+[data-estilo="jardin"] .ov-medio,
+[data-estilo="glaciar"] .ov-medio,
+[data-estilo="vitral"] .ov-medio,
+[data-estilo="bosque"] .ov-medio { --mb: 64px; }
+[data-estilo="jardin"] .ov-tarjeta,
+[data-estilo="glaciar"] .ov-tarjeta,
+[data-estilo="vitral"] .ov-tarjeta,
+[data-estilo="bosque"] .ov-tarjeta { --mb: 84px; }
+[data-estilo="jardin"] .ov-bloque,
+[data-estilo="glaciar"] .ov-bloque,
+[data-estilo="vitral"] .ov-bloque,
+[data-estilo="bosque"] .ov-bloque { --mb: 118px; }
+/* Una placa baja con esquinas grandes tapa su texto */
+[data-estilo="jardin"] .ov-placa.ov-chica,
+[data-estilo="glaciar"] .ov-placa.ov-chica,
+[data-estilo="vitral"] .ov-placa.ov-chica,
+[data-estilo="bosque"] .ov-placa.ov-chica { --mb: 34px; }
+[data-estilo="jardin"] .ov-lista,
+[data-estilo="glaciar"] .ov-lista,
+[data-estilo="vitral"] .ov-lista,
+[data-estilo="bosque"] .ov-lista { padding-left: 64px; padding-right: 64px; }
+[data-estilo="jardin"] .ov-marco { border-radius: 50%; }
+[data-estilo="jardin"] .ov-panel { background-image: linear-gradient(165deg, #fff, var(--su) 70%); box-shadow: 0 14px 34px rgba(160, 50, 100, 0.18); }
+[data-estilo="jardin"] .ov-placa { box-shadow: 0 10px 26px rgba(160, 50, 100, 0.22); }
+[data-estilo="glaciar"] .ov-panel { background-image: linear-gradient(165deg, #fff, var(--su) 70%); box-shadow: 0 14px 34px rgba(20, 80, 130, 0.2); }
+[data-estilo="glaciar"] .ov-placa { box-shadow: 0 10px 26px rgba(20, 80, 130, 0.24); }
+
+/* Fondo con vida: se acerca muy lento. Lo que flota está en ambiente.css */
+.ov-deriva { animation: ov-deriva 46s ease-in-out infinite alternate; }
 
 /* Funde una ilustración con lo que tenga al lado */
 .ov-funde-der { -webkit-mask-image: linear-gradient(90deg, #000 52%, transparent); mask-image: linear-gradient(90deg, #000 52%, transparent); }
 .ov-funde-izq { -webkit-mask-image: linear-gradient(-90deg, #000 52%, transparent); mask-image: linear-gradient(-90deg, #000 52%, transparent); }
 .ov-pie { background: linear-gradient(0deg, var(--su) 34%, transparent); }
+[data-estilo="jardin"] .ov-pie { background: linear-gradient(0deg, var(--su) 58%, transparent); }
 [data-fino] .ov-lleno { border-radius: inherit; }
 .ov-acerca { animation: ov-acerca 9s cubic-bezier(0.16, 1, 0.3, 1) both; transform-origin: 50% 20%; }
 .ov-avance { animation: ov-avance 6s cubic-bezier(0.3, 0.1, 0.3, 1) both; transform-origin: 0 50%; animation-delay: calc(var(--n, 0) * 120ms); }
+
+/* Draft: el puesto sin personaje respira, y al elegirlo pasa un destello */
+.ov-vacio { animation: ov-espera 3.2s ease-in-out infinite; animation-delay: calc(var(--n, 0) * 0.35s); }
+.ov-fija { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: linear-gradient(120deg, transparent 20%, #fff 50%, transparent 80%); animation: ov-fija 0.9s ease-out; }
+.ov-corola { animation: ov-gira 90s linear infinite; animation-delay: calc(var(--n, 0) * -7s); }
+.ov-hoja { display: block; border-radius: 46% 8% 46% 8%; background: var(--su2); }
+/* Sobre las flores, un puesto vacío muy transparente no se lee */
+[data-estilo="jardin"] .ov-vacio { animation-name: ov-espera-leve; }
+.ov-ojiva { clip-path: polygon(0% 27%, 0.5% 23.7%, 2.2% 20.5%, 4.9% 17.4%, 8.6% 14.3%, 13.4% 11.4%, 19.1% 8.7%, 25.7% 6.1%, 33.1% 3.8%, 41.2% 1.8%, 50% 0%, 58.8% 1.8%, 66.9% 3.8%, 74.3% 6.1%, 80.9% 8.7%, 86.6% 11.4%, 91.4% 14.3%, 95.1% 17.4%, 97.8% 20.5%, 99.5% 23.7%, 100% 27%, 100% 100%, 0% 100%); }
+.ov-cristal-izq { clip-path: polygon(34% 4%, 80% 0, 100% 8%, 72% 95%, 36% 100%, 0 92%); }
+.ov-cristal-der { clip-path: polygon(66% 4%, 20% 0, 0 8%, 28% 95%, 64% 100%, 100% 92%); }
+.ov-faceta { background: linear-gradient(112deg, rgba(255, 255, 255, 0.5) 0 9%, transparent 9.4% 62%, rgba(255, 255, 255, 0.16) 62.4% 78%, transparent 78.4%); }
+.ov-vidrio { background: linear-gradient(60deg, transparent 48.6%, var(--su) 48.6% 51.4%, transparent 51.4%) 0 0 / 56px 92px, linear-gradient(-60deg, transparent 48.6%, var(--su) 48.6% 51.4%, transparent 51.4%) 0 0 / 56px 92px, linear-gradient(180deg, var(--ac), var(--v) 42%, var(--v) 70%, var(--ac)); }
+.ov-funde-lados { -webkit-mask-image: linear-gradient(90deg, transparent, #000 24%, #000 76%, transparent); mask-image: linear-gradient(90deg, transparent, #000 24%, #000 76%, transparent); }
+
+/* Espera de las estadísticas */
+.ov-aro { transform-origin: 50% 50%; animation: ov-gira 2.4s linear infinite; }
+.ov-aro-lento { animation-duration: 16s; animation-direction: reverse; }
+.ov-barra { border-radius: 4px; transform-origin: 50% 100%; animation: ov-cuenta 1.5s ease-in-out infinite alternate; animation-delay: calc(var(--n) * -0.37s); }
+.ov-turno { display: block; animation: ov-turno 5s ease-in-out infinite; animation-delay: calc(var(--n) * 0.5s); }
 
 .ov-linea { background-color: var(--li); }
 
@@ -243,6 +309,9 @@
 [data-estilo="dinastia"] .ov-entra,
 [data-estilo="astral"] .ov-entra { animation-name: ov-revela; }
 [data-estilo="tinta"] .ov-entra { animation-name: ov-asoma; animation-duration: 0.9s; }
+[data-estilo="jardin"] .ov-entra { animation-name: ov-florece; animation-duration: 0.85s; }
+[data-estilo="glaciar"] .ov-entra { animation-name: ov-cristaliza; }
+[data-estilo="vitral"] .ov-entra { animation-name: ov-revela; animation-duration: 0.9s; }
 .ov-late { animation: ov-late 0.45s cubic-bezier(0.16, 1, 0.3, 1); }
 [data-quieto] *,
 [data-quieto] *::before,
@@ -261,7 +330,10 @@
 @keyframes ov-avance { from { transform: scaleX(0); } to { transform: none; } }
 @keyframes ov-barre { 0%, 70% { background-position: 130% 0; } 100% { background-position: -30% 0; } }
 @keyframes ov-deriva { from { transform: none; } to { transform: scale(1.06); } }
-@keyframes ov-flota { 0% { opacity: 0; transform: translate(0, 60px); } 30%, 70% { opacity: 0.8; } 100% { opacity: 0; transform: translate(50px, -160px); } }
-@keyframes ov-brasa { 0% { opacity: 0; transform: none; } 12% { opacity: 0.9; } 70% { opacity: 0.7; } 100% { opacity: 0; transform: translate(90px, -1050px); } }
-@keyframes ov-titila { 0%, 100% { opacity: 0; transform: scale(0.4); } 50% { opacity: 0.95; transform: none; } }
-@keyframes ov-petalo { 0% { opacity: 0; transform: none; } 10%, 80% { opacity: 0.75; } 100% { opacity: 0; transform: translate(-240px, 1080px) rotate(420deg); } }
+@keyframes ov-florece { from { opacity: 0; transform: scale(0.82) rotate(-2deg); } to { opacity: 1; transform: none; } }
+@keyframes ov-cristaliza { from { opacity: 0; transform: skewX(-10deg) translateY(36px); } to { opacity: 1; transform: none; } }
+@keyframes ov-espera { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+@keyframes ov-espera-leve { 0%, 100% { opacity: 1; } 50% { opacity: 0.84; } }
+@keyframes ov-fija { 0% { opacity: 0; transform: translateX(-70%); } 30% { opacity: 0.9; } 100% { opacity: 0; transform: translateX(70%); } }
+@keyframes ov-cuenta { from { transform: scaleY(0.25); } to { transform: none; } }
+@keyframes ov-turno { 0%, 24%, 100% { opacity: 0.5; transform: none; } 8% { opacity: 1; transform: translateY(-14px); } }

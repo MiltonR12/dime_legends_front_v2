@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import { Radio } from "lucide-react"
 import {
   SCREEN_LABEL,
@@ -20,10 +21,12 @@ type Props = {
   screen: ScreenId
   onScreen: (screen: ScreenId) => void
   send: (event: DeskEvent) => Promise<boolean>
+  /** Aviso debajo de la vista previa. */
+  children?: ReactNode
 }
 
 /** Vista previa de una pantalla y el botón que la pone al aire. Elegir una no cambia lo que sale en OBS. */
-function LivePanel({ desk, heroes, battles, online, screen, onScreen, send }: Props) {
+function LivePanel({ desk, heroes, battles, online, screen, onScreen, send, children }: Props) {
   const live = desk.activeOverlay
   const onAir = live === screen
   return (
@@ -43,6 +46,7 @@ function LivePanel({ desk, heroes, battles, online, screen, onScreen, send }: Pr
           </Escenario>
         </div>
       </div>
+      {children}
       <div role="group" aria-label="Pantallas" className="grid grid-cols-3 gap-2">
         {SCREENS.map((item) => (
           <button

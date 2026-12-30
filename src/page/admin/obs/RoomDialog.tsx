@@ -22,12 +22,12 @@ const STEP: Record<RoomStatus, { short: string; title: string; text: string }> =
   battle: {
     short: "En juego",
     title: "Se está jugando",
-    text: "Cuando la partida termine, trae el resultado desde Cierre. No hace falta copiar ningún ID.",
+    text: "Al terminar, pon Resultado o MVP: las estadísticas llegan solas. Después guárdalas en Cierre.",
   },
   result: {
     short: "Sala terminada",
     title: "La partida terminó",
-    text: "Trae el resultado desde Cierre para revisarlo y guardarlo.",
+    text: "Revisa las estadísticas en Cierre y guarda la partida.",
   },
   closed: {
     short: "Sala cerrada",

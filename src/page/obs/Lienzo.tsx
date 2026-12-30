@@ -3,11 +3,12 @@ import { BASE_INFO, contrast, knownBase, mix, textOn, type Layout } from "@/broa
 import { isVideoUrl, type DeskTeam, type HeroCard, type Look, type Side } from "@/broadcast/types"
 import { cn } from "@/lib/utils"
 import { keepFitted } from "./ajuste"
+import { Ambiente } from "./Ambiente"
 import { useFrame } from "./marco"
 import "./overlay.css"
 
 const FONTS =
-  "https://fonts.googleapis.com/css2?family=Archivo:wght@500;650;800&family=Chakra+Petch:wght@600;700&family=Zilla+Slab:wght@600;700&family=Barlow+Condensed:ital,wght@1,700;1,800&family=Cinzel:wght@700;900&family=Bangers&family=Lilita+One&family=Playfair+Display+SC:wght@900&family=Big+Shoulders+Display:wght@900&family=Exo+2:wght@800&family=Marcellus+SC&family=Unbounded:wght@800&family=Kaushan+Script&display=swap"
+  "https://fonts.googleapis.com/css2?family=Archivo:wght@500;650;800&family=Chakra+Petch:wght@600;700&family=Zilla+Slab:wght@600;700&family=Barlow+Condensed:ital,wght@1,700;1,800&family=Cinzel:wght@700;900&family=Bangers&family=Lilita+One&family=Playfair+Display+SC:wght@900&family=Big+Shoulders+Display:wght@900&family=Exo+2:wght@800&family=Marcellus+SC&family=Unbounded:wght@800&family=Kaushan+Script&family=Berkshire+Swash&family=Oxanium:wght@800&family=Grenze:wght@800&family=Philosopher:wght@700&display=swap"
 
 /** Letras de la transmisión: solo se piden donde se dibuja una pantalla. */
 const loadFonts = () => {
@@ -48,21 +49,6 @@ const LayoutContext = createContext<Layout>(BASE_INFO.altiplano.layout)
 /** Cómo acomoda sus piezas el estilo de esta pantalla. */
 export const useLayout = () => useContext(LayoutContext)
 
-const SPECKS = Array.from({ length: 18 }, (_, i) => ({
-  "--x": `${(i * 37 + 9) % 100}%`,
-  "--y": `${(i * 53 + 17) % 100}%`,
-  "--z": 0.5 + ((i * 7) % 10) / 10,
-  "--t": `${11 + ((i * 5) % 9)}s`,
-  "--d": `${-((i * 31) % 20)}s`,
-}))
-
-/** Polvo, brasas, burbujas o estrellas, según el estilo. Solo mueve posición y opacidad: OBS lo dibuja sin esfuerzo. */
-const Particulas = () => (
-  <div aria-hidden className="ov-polvo">
-    {SPECKS.map((style, i) => <i key={i} style={style as CSSProperties} />)}
-  </div>
-)
-
 function Fondo({ look, calm, still }: { look: Look; calm: boolean; still: boolean }) {
   if (look.backdrop === "none") return null
   const url = look.backdrop === "custom" ? look.backgroundUrl : BASE_INFO[look.base].image
@@ -76,7 +62,7 @@ function Fondo({ look, calm, still }: { look: Look; calm: boolean; still: boolea
         <img src={url} alt="" className={cn(fill, look.backdrop === "base" && "ov-deriva")} />
       )}
       {calm && look.backdrop === "base" && <div className="ov-calma" />}
-      {!still && look.backdrop === "base" && BASE_INFO[look.base].frame && <Particulas />}
+      {!still && look.backdrop === "base" && <Ambiente base={look.base} />}
     </div>
   )
 }
@@ -190,18 +176,10 @@ export function Escudo({ team, size, className, initial = false }: EscudoProps) 
   )
 }
 
-export function IconoHeroe({ hero, size, off = false }: { hero?: HeroCard; size: number; off?: boolean }) {
+export function IconoHeroe({ hero, size }: { hero?: HeroCard; size: number }) {
   return (
     <span className={cn("relative block shrink-0 overflow-hidden", !hero && "ov-marco")} style={{ width: size, height: size }}>
-      {hero && (
-        <img src={hero.iconUrl} alt="" className="h-full w-full object-cover" style={off ? { filter: "grayscale(1) brightness(0.65)" } : undefined} />
-      )}
-      {hero && off && (
-        <span
-          className="absolute left-1/2 top-1/2 h-[5px] w-[140%]"
-          style={{ background: "#fff", transform: "translate(-50%, -50%) rotate(-45deg)" }}
-        />
-      )}
+      {hero && <img src={hero.iconUrl} alt="" className="h-full w-full object-cover" />}
     </span>
   )
 }

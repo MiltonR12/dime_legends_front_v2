@@ -50,16 +50,18 @@ export function useGameActions(tournamentId: string, onDesk: (state: DeskState) 
 
 const LOOK_EVERY = 5000
 
-const roomKey = (tournamentId: string, { teams: { blue, red } }: DeskState) =>
-  queryKeys.broadcast.room(tournamentId, [blue.teamId ?? "", red.teamId ?? ""].sort().join("-"))
+const roomKey = (tournamentId: string, desk: DeskState | null) =>
+  queryKeys.broadcast.room(tournamentId, [desk?.teams.blue.teamId ?? "", desk?.teams.red.teamId ?? ""].sort().join("-"))
 
 /** Sala del cruce de la mesa. Se vuelve a mirar sola hasta que la partida termina. */
-export function useRoom(tournamentId: string, desk: DeskState) {
+export function useRoom(tournamentId: string, desk: DeskState | null) {
   return useQuery({
     queryKey: roomKey(tournamentId, desk),
     queryFn: () => getRoomApi(tournamentId),
-    enabled: Boolean(desk.teams.blue.teamId && desk.teams.red.teamId),
+    enabled: Boolean(desk?.teams.blue.teamId && desk.teams.red.teamId),
     retry: false,
+    // OBS suele tapar esta ventana, y para el navegador es como si estuviera cerrada.
+    refetchIntervalInBackground: true,
     refetchInterval: ({ state: { data } }) => (data && data.status !== "result" && data.status !== "closed" ? LOOK_EVERY : false),
   })
 }

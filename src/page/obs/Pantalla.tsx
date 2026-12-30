@@ -1,7 +1,8 @@
 import { lazy, Suspense, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode } from "react"
-import type { DeskDesign, ScreenId } from "@/broadcast/types"
+import { mvpPending, resultPending, type DeskDesign, type ScreenId } from "@/broadcast/types"
 import { BASE_INFO, baseLook, knownBase } from "@/broadcast/looks"
 import { Carga } from "./Carga"
+import { Contando } from "./Contando"
 import { Lienzo } from "./Lienzo"
 import { Draft, Espera, LlaveCompleta, Marcador, Mvp, Presentacion, Resultado, Serie } from "./Pantallas"
 import type { ScreenProps } from "./partes"
@@ -42,14 +43,16 @@ export function Pantalla({ screen, design, still, ...props }: Props) {
   // Un servidor sin actualizar todavía no manda el diseño de una pantalla nueva: usa el del draft.
   const { designs } = props.state
   const { base, ...look } = design ?? designs[screen] ?? (designs.draft.base === "clasico" ? baseLook("altiplano") : designs.draft)
+  // Al terminar la partida el juego tarda en dar las estadísticas: mientras tanto va la espera animada.
+  const waiting = (screen === "resultado" && resultPending(props.state)) || (screen === "mvp" && mvpPending(props.state))
   const Classic = CLASSIC[screen]
-  if (base === "clasico" && Classic) return <Suspense fallback={null}><Classic {...props} /></Suspense>
+  if (base === "clasico" && Classic && !waiting) return <Suspense fallback={null}><Classic {...props} /></Suspense>
   const Screen = SCREEN[screen]
   const shown = base === "clasico" ? "altiplano" : knownBase(base)
   const calm = CALM.has(screen) || (CALM_FRAMED.has(screen) && BASE_INFO[shown].frame !== undefined)
   return (
     <Lienzo look={{ ...look, base: shown }} transparent={screen === "marcador"} calm={calm} still={still}>
-      <Screen {...props} />
+      {waiting ? <Contando {...props} mvp={screen === "mvp"} /> : <Screen {...props} />}
     </Lienzo>
   )
 }

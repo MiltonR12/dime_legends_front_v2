@@ -1,21 +1,16 @@
 import { useEffect, useState } from "react"
-import { ChevronsUpDown, Plus } from "lucide-react"
+import { Plus } from "lucide-react"
 import type { Team } from "@/app/api/team/team.types"
 import { LANE_LABEL, SIDES, type DeskEvent, type DeskState, type HeroCard } from "@/broadcast/types"
 import { DRAFT_ORDER, sameSlot, type DraftSlot } from "@/broadcast/steps"
 import ModalDelete from "@/components/modals/ModalDelete"
 import { Button } from "@/components/ui/button"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { Input } from "@/components/ui/input"
-import { isPlayerId } from "@/lib/mlbbId"
 import DetectLab from "./DetectLab"
 import HeroPicker from "./HeroPicker"
 import LiveDraftCard from "./LiveDraftCard"
+import PlayerSelect from "./PlayerSelect"
 import type { DraftMemory } from "./useDraftMemory"
 import type { LiveDraft } from "./useLiveDraft"
-
-/** Largo máximo de un nombre en pantalla: el servidor lo corta igual. */
-const NICK = 24
 
 const slugAt = (desk: DeskState, { side, kind, index }: DraftSlot) =>
   (kind === "ban" ? desk.bans[side][index] : desk.teams[side].players[index]?.heroSlug) ?? null
@@ -30,37 +25,18 @@ const takenHeroes = (desk: DeskState, current: string | null) => {
   return taken
 }
 
-/** Un equipo inscrito con sus ID no trae nombres: el que sale en pantalla se escribe aquí. */
-function NickInput({ nick, label, onSave }: { nick: string; label: string; onSave: (nick: string) => void }) {
-  const [value, setValue] = useState(nick)
-  const save = () => {
-    if (value.trim() !== nick) onSave(value.trim())
-  }
-
-  return (
-    <Input
-      value={value}
-      maxLength={NICK}
-      aria-label={label}
-      placeholder="Nombre"
-      onChange={(event) => setValue(event.target.value)}
-      onBlur={save}
-      onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
-      className="m-2 w-32 shrink-0 self-center"
-    />
-  )
-}
-
 type Props = {
   desk: DeskState
   teams: Team[]
+  /** Nombre del juego de quienes se inscribieron con su ID. */
+  playerNames: Record<string, string>
   heroes: { list: HeroCard[]; map: Map<string, HeroCard> }
   send: (event: DeskEvent) => Promise<boolean>
   memory: DraftMemory
   live: LiveDraft
 }
 
-function DraftTab({ desk, teams, heroes, send, memory, live }: Props) {
+function DraftTab({ desk, teams, playerNames, heroes, send, memory, live }: Props) {
   const [slot, setSlot] = useState<DraftSlot | null>(null)
   const [askClear, setAskClear] = useState(false)
   // Lo recién elegido, hasta que responda el servidor: así no se puede repetir en el lugar siguiente.
@@ -102,8 +78,6 @@ function DraftTab({ desk, teams, heroes, send, memory, live }: Props) {
         {SIDES.map((side) => {
           const team = desk.teams[side]
           const roster = (teams.find((item) => item._id === team.teamId)?.players ?? []).filter(Boolean)
-          const playing = new Set(team.players.map((player) => player.nick))
-          const bench = roster.filter((name) => !playing.has(name.slice(0, NICK)))
           return (
             <section key={side} className="min-w-0 space-y-3">
               <h2 className="truncate text-sm font-semibold text-admin-text">
@@ -140,35 +114,25 @@ function DraftTab({ desk, teams, heroes, send, memory, live }: Props) {
                           {hero ? <img src={hero.iconUrl} alt="" className="h-full w-full object-cover" /> : <Plus className="h-5 w-5" />}
                         </span>
                         <span className="min-w-0">
-                          <span className="block truncate text-sm text-admin-text">{player.nick || "Sin jugador"}</span>
+                          <span className="block truncate text-sm text-admin-text">{LANE_LABEL[player.lane]}</span>
                           <span className="block truncate text-[13px] leading-5 text-admin-muted">
-                            {LANE_LABEL[player.lane]}{hero ? `, ${hero.name}` : ""}
+                            {hero?.name ?? "Elegir personaje"}
                           </span>
                         </span>
                       </button>
-                      {roster.some(isPlayerId) ? (
-                        <NickInput
-                          key={player.nick}
-                          nick={player.nick}
-                          label={`Nombre de ${LANE_LABEL[player.lane]}`}
-                          onSave={(nick) => send({ type: "nick", side, index, nick })}
-                        />
-                      ) : bench.length > 0 && (
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button type="button" variant="ghost" size="icon" className="h-auto w-11 md:h-auto" aria-label={`Cambiar a ${player.nick || LANE_LABEL[player.lane]}`}>
-                              <ChevronsUpDown />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="max-h-72 overflow-y-auto">
-                            {bench.map((name) => (
-                              <DropdownMenuItem key={name} onSelect={() => send({ type: "nick", side, index, nick: name.slice(0, NICK) })}>
-                                {name}
-                              </DropdownMenuItem>
-                            ))}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      )}
+                      <div className="flex w-[46%] shrink-0 items-center p-2 pl-0">
+                        {roster.length > 0 ? (
+                          <PlayerSelect
+                            player={player}
+                            lineup={team.players}
+                            roster={roster}
+                            names={playerNames}
+                            onChange={(nick) => send({ type: "nick", side, index, nick })}
+                          />
+                        ) : (
+                          <span className="truncate px-1 text-sm text-admin-muted">{player.nick || "Sin jugador"}</span>
+                        )}
+                      </div>
                     </li>
                   )
                 })}

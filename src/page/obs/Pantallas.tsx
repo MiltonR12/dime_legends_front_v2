@@ -1,3 +1,5 @@
+import type { ComponentType, CSSProperties } from "react"
+import type { Layout } from "@/broadcast/looks"
 import {
   LANE_LABEL,
   resultRows,
@@ -13,6 +15,8 @@ import {
 } from "@/broadcast/types"
 import { cn } from "@/lib/utils"
 import { Escudo, IconoHeroe, Panel, Placa, Texto, useLayout } from "./Lienzo"
+import { Bans, Destello, DraftCristales, DraftMedallones, DraftProtagonista, DraftVentanales } from "./Drafts"
+import { sideColor, Silueta } from "./formas"
 import { Llave } from "./Llave"
 import {
   BloqueEquipo,
@@ -62,7 +66,7 @@ export function Espera({ state, battles }: ScreenProps) {
         <div className="min-w-0 flex-1 text-center">
           <Texto size={92} align="center">{title}</Texto>
           {left !== null && (
-            <div className="ov-t ov-num ov-acento ov-entra" style={{ "--s": 250, "--n": 1 } as React.CSSProperties}>
+            <div className="ov-t ov-num ov-acento ov-entra" style={{ "--s": 250, "--n": 1 } as CSSProperties}>
               {formatClock(left + (left > 0 ? 999 : 0))}
             </div>
           )}
@@ -71,7 +75,7 @@ export function Espera({ state, battles }: ScreenProps) {
               <Texto size={34} align="center" className="ov-suave mb-4">A continuación, {hourOf(next.date)}</Texto>
               <div className="flex items-center gap-5">
                 <ProximoCruce team={next.one} tone="blue" turn={2} />
-                <span className="ov-t ov-acento" style={{ "--s": 54 } as React.CSSProperties}>VS</span>
+                <span className="ov-t ov-acento" style={{ "--s": 54 } as CSSProperties}>VS</span>
                 <ProximoCruce team={next.two} tone="red" turn={2} />
               </div>
             </div>
@@ -94,7 +98,7 @@ function Columna({ state, side }: { state: DeskState; side: Side }) {
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-4">
       <PlacaEquipo state={state} side={side} size={72} className="h-[168px]" />
-      <Panel turn={2} from={red ? "der" : "izq"} className="flex min-h-0 flex-1 flex-col px-12 py-5">
+      <Panel turn={2} from={red ? "der" : "izq"} className="ov-lista flex min-h-0 flex-1 flex-col px-12 py-5">
         {state.teams[side].players.map((player, index) => (
           <div
             key={player.id}
@@ -126,7 +130,7 @@ function Escuadron({ state, side }: { state: DeskState; side: Side }) {
       <BloqueEquipo state={state} side={side} logo={248} size={66} height={250} className="w-[390px]" />
       <div className="flex min-w-0 flex-1 flex-col gap-4">
         {state.teams[side].players.map((player, index) => (
-          <Panel small key={player.id} turn={index + 2} from={red ? "der" : "izq"} className="flex min-h-0 flex-1 flex-col justify-center px-10">
+          <Panel small key={player.id} turn={index + 2} from={red ? "der" : "izq"} className="ov-lista flex min-h-0 flex-1 flex-col justify-center px-10">
             <Texto size={26} align={red ? "right" : "left"} className="ov-acento">{LANE_LABEL[player.lane]}</Texto>
             <Texto size={52} align={red ? "right" : "left"}>{player.nick || "Por definir"}</Texto>
           </Panel>
@@ -146,7 +150,7 @@ export function Presentacion({ state }: ScreenProps) {
         <div className="mt-8 flex min-h-0 flex-1 items-stretch gap-6">
           <Escuadron state={state} side="blue" />
           <div className="flex w-[210px] shrink-0 flex-col items-center justify-center gap-8">
-            <span className="ov-t ov-acento ov-entra" style={{ "--s": 150, "--n": 2 } as React.CSSProperties}>VS</span>
+            <span className="ov-t ov-acento ov-entra" style={{ "--s": 150, "--n": 2 } as CSSProperties}>VS</span>
             <Formato state={state} className="w-full px-5" />
           </div>
           <Escuadron state={state} side="red" />
@@ -162,7 +166,7 @@ export function Presentacion({ state }: ScreenProps) {
         <div className="mt-10 flex min-h-0 flex-1 items-stretch gap-8">
           <Columna state={state} side="blue" />
           <div className="flex w-[250px] shrink-0 flex-col items-center justify-center gap-10">
-            <span className="ov-t ov-acento ov-entra" style={{ "--s": 170, "--n": 2 } as React.CSSProperties}>VS</span>
+            <span className="ov-t ov-acento ov-entra" style={{ "--s": 170, "--n": 2 } as CSSProperties}>VS</span>
             <Formato state={state} className="w-full px-5" />
           </div>
           <Columna state={state} side="red" />
@@ -176,7 +180,7 @@ export function Presentacion({ state }: ScreenProps) {
       <Cabecera state={state} className="mx-auto w-[900px]" />
       <div className="mt-8 flex items-center gap-8">
         <PlacaEquipo state={state} side="blue" size={76} className="h-[156px] min-w-0 flex-1" />
-        <span className="ov-t ov-acento ov-entra" style={{ "--s": 120, "--n": 2 } as React.CSSProperties}>VS</span>
+        <span className="ov-t ov-acento ov-entra" style={{ "--s": 120, "--n": 2 } as CSSProperties}>VS</span>
         <PlacaEquipo state={state} side="red" size={76} className="h-[156px] min-w-0 flex-1" />
       </div>
       <div className="mx-auto mt-9 flex min-h-0 w-[1420px] flex-1 flex-col gap-3">
@@ -198,20 +202,42 @@ export function Presentacion({ state }: ScreenProps) {
 }
 
 function Eleccion({ state, side, heroes }: { state: DeskState; side: Side; heroes: Map<string, HeroCard> }) {
+  const { framed } = useLayout()
   return (
     <div className={cn("flex min-w-0 flex-1 gap-2", side === "red" && "flex-row-reverse")}>
       {state.teams[side].players.map((player, index) => {
         const hero = heroOf(heroes, player.heroSlug)
+        if (!framed) {
+          return (
+            <div key={player.id} className="ov-entra flex min-w-0 flex-1 flex-col gap-2" style={{ "--n": index } as CSSProperties}>
+              <Silueta side={side} className="min-h-0 flex-1">
+                {hero ? (
+                  <img key={hero.slug} src={hero.portraitUrl} alt="" className="ov-acerca h-full w-full object-cover object-top" />
+                ) : (
+                  <div className="ov-vacio grid h-full place-items-center" style={{ "--n": index } as CSSProperties}>
+                    <Texto size={36} align="center" className="ov-suave w-full px-5">{LANE_LABEL[player.lane]}</Texto>
+                  </div>
+                )}
+                <Destello slug={hero?.slug} />
+              </Silueta>
+              <div className="ov-rotulo h-[112px] px-2 pt-1.5" style={{ "--v": sideColor(side) } as CSSProperties}>
+                <Texto size={25} align="center" className="ov-acento h-[36px]">{hero?.name ?? ""}</Texto>
+                <Texto size={40} lines={2} height={56} align="center">{player.nick || `Jugador ${index + 1}`}</Texto>
+              </div>
+            </div>
+          )
+        }
         return (
           <Panel small key={player.id} className="flex min-w-0 flex-1 flex-col">
             <div className="relative min-h-0 flex-1 overflow-hidden" style={{ background: "var(--su2)" }}>
               {hero ? (
                 <img key={hero.slug} src={hero.portraitUrl} alt="" className="ov-entra absolute inset-0 h-full w-full object-cover object-top" />
               ) : (
-                <div className="grid h-full place-items-center">
+                <div className="ov-vacio grid h-full place-items-center" style={{ "--n": index } as CSSProperties}>
                   <Texto size={36} align="center" className="ov-suave w-full px-2">{LANE_LABEL[player.lane]}</Texto>
                 </div>
               )}
+              <Destello slug={hero?.slug} />
               <span className="absolute inset-x-0 bottom-0 h-2" style={{ background: side === "blue" ? "var(--az)" : "var(--ro)" }} />
             </div>
             <div className="h-[128px] px-3 pt-2">
@@ -238,17 +264,28 @@ function ColumnaDraft({ state, side, heroes }: { state: DeskState; side: Side; h
           <Panel small key={player.id} className="min-h-0 flex-1">
             <div className="ov-lleno absolute inset-0 overflow-hidden">
               {hero && (
-                <img
-                  key={hero.slug}
-                  src={hero.artUrl ?? hero.portraitUrl}
-                  alt=""
-                  className={cn("ov-entra absolute inset-y-0 h-full w-[66%] object-cover", red ? "ov-funde-izq right-0" : "ov-funde-der left-0")}
-                  style={{ objectPosition: "50% 16%" }}
+                <span data-lado={side} className={cn("ov-corte absolute inset-y-0 w-[56%] overflow-hidden", red ? "right-0" : "left-0")}>
+                  <img
+                    key={hero.slug}
+                    src={hero.artUrl ?? hero.portraitUrl}
+                    alt=""
+                    className="ov-acerca h-full w-full object-cover"
+                    style={{ objectPosition: "50% 16%" }}
+                  />
+                </span>
+              )}
+              {!hero && (
+                <span
+                  aria-hidden
+                  data-lado={side}
+                  className={cn("ov-corte ov-vacio absolute inset-y-0 w-[56%]", red ? "right-0" : "left-0")}
+                  style={{ background: `linear-gradient(${red ? -90 : 90}deg, ${sideColor(side)} -40%, var(--su-a) 75%)`, "--n": index } as CSSProperties}
                 />
               )}
+              <Destello slug={hero?.slug} />
               <span className={cn("absolute inset-y-0 w-[10px]", red ? "right-0" : "left-0")} style={{ background: red ? "var(--ro)" : "var(--az)" }} />
             </div>
-            <div className={cn("relative flex h-full w-[58%] flex-col justify-center px-9", !red && "ml-auto")}>
+            <div className={cn("relative flex h-full w-[50%] flex-col justify-center px-9", !red && "ml-auto")}>
               <Texto size={26} align={align} className="ov-acento">{hero?.name ?? LANE_LABEL[player.lane]}</Texto>
               <Texto size={50} align={align}>{player.nick || `Jugador ${index + 1}`}</Texto>
             </div>
@@ -260,26 +297,23 @@ function ColumnaDraft({ state, side, heroes }: { state: DeskState; side: Side; h
 }
 
 function DraftLados({ state, heroes }: ScreenProps) {
+  const { bans } = useLayout()
   return (
     <div className="flex h-full items-stretch gap-7 px-12 py-9">
       <ColumnaDraft state={state} side="blue" heroes={heroes} />
       <div className="flex min-w-0 flex-1 flex-col items-center justify-between">
         <Cabecera state={state} className="w-full" />
         <div className="text-center">
-          <span className="ov-t ov-num ov-acento block" style={{ "--s": 170 } as React.CSSProperties}>{state.series.bestOf === 1 ? "VS" : scoreText(state)}</span>
+          <span className="ov-t ov-num ov-acento block" style={{ "--s": 170 } as CSSProperties}>{state.series.bestOf === 1 ? "VS" : scoreText(state)}</span>
           <Placa small tone="accent" turn={2} className="mt-5 h-[76px] justify-center px-10">
             <Texto size={36} align="center">{gameLabel(state)}</Texto>
           </Placa>
         </div>
-        <Panel turn={3} className="ov-medio w-full px-7 py-8">
+        <Panel turn={3} className="ov-medio w-full px-4 py-8">
           <Texto size={34} align="center" className="ov-acento">Bans</Texto>
           {SIDES.map((side) => (
-            <div key={side} className="mt-5 flex justify-center gap-3">
-              {state.bans[side].slice(0, 5).map((slug, index) => (
-                <span key={index} style={{ borderBottom: `6px solid ${side === "blue" ? "var(--az)" : "var(--ro)"}` }}>
-                  <IconoHeroe hero={heroOf(heroes, slug)} size={88} off />
-                </span>
-              ))}
+            <div key={side} className="mt-5 flex justify-center">
+              <Bans state={state} side={side} heroes={heroes} size={bans ? 82 : 90} className={bans ? "!gap-0" : "!gap-2"} />
             </div>
           ))}
         </Panel>
@@ -290,26 +324,31 @@ function DraftLados({ state, heroes }: ScreenProps) {
   )
 }
 
+const DRAFTS: Partial<Record<Layout["picks"], ComponentType<ScreenProps>>> = {
+  lados: DraftLados,
+  medallones: DraftMedallones,
+  ventanales: DraftVentanales,
+  cristales: DraftCristales,
+  protagonista: DraftProtagonista,
+}
+
 export function Draft({ state, heroes, battles }: ScreenProps) {
   const single = state.series.bestOf === 1
-  const { picks } = useLayout()
-  if (picks === "lados") return <DraftLados state={state} heroes={heroes} battles={battles} />
+  const { picks, bans } = useLayout()
+  const Own = DRAFTS[picks]
+  if (Own) return <Own state={state} heroes={heroes} battles={battles} />
   return (
     <div className={cn("flex h-full gap-6 px-12 pb-10 pt-8", picks === "arriba" ? "flex-col-reverse" : "flex-col")}>
       <div className="flex items-stretch gap-8">
         {SIDES.map((side) => (
           <div key={side} className={cn("flex min-w-0 flex-1 flex-col justify-end gap-5", side === "red" && "order-3")}>
             <PlacaEquipo state={state} side={side} size={66} className="h-[136px]" />
-            <div className={cn("flex gap-3 px-4", side === "red" && "flex-row-reverse")}>
-              {state.bans[side].slice(0, 5).map((slug, index) => (
-                <IconoHeroe key={index} hero={heroOf(heroes, slug)} size={92} off />
-              ))}
-            </div>
+            <Bans state={state} side={side} heroes={heroes} size={bans ? 106 : 116} className={cn("px-4", bans ? "!gap-0" : "!gap-2.5")} />
           </div>
         ))}
         <div className="order-2 flex w-[430px] flex-col items-center gap-4">
           <Cabecera state={state} className="w-full" />
-          {!single && <div className="ov-t ov-num" style={{ "--s": 116 } as React.CSSProperties}>{scoreText(state)}</div>}
+          {!single && <div className="ov-t ov-num" style={{ "--s": 116 } as CSSProperties}>{scoreText(state)}</div>}
           <Placa small tone="accent" turn={2} className="justify-center px-9 py-1">
             <Texto size={32} align="center">{gameLabel(state)}</Texto>
           </Placa>
@@ -344,7 +383,7 @@ export function Marcador({ state }: ScreenProps) {
                 <Ganadas state={state} side={red ? "red" : "blue"} size={18} />
               </div>
               {kills && (
-                <span key={game.kills[side]} className={cn("ov-t ov-num ov-late", red ? "ml-4" : "mr-4")} style={{ "--s": 46 } as React.CSSProperties}>{game.kills[side]}</span>
+                <span key={game.kills[side]} className={cn("ov-t ov-num ov-late", red ? "ml-4" : "mr-4")} style={{ "--s": 46 } as CSSProperties}>{game.kills[side]}</span>
               )}
             </Placa>
           )
@@ -369,7 +408,7 @@ function TablaEquipo({ state, side, rows, heroes, turn }: { state: DeskState; si
     <Panel turn={turn} className="ov-medio ov-tabla flex min-w-0 flex-1 flex-col">
       <Placa tone={side} small className="ov-etiqueta mx-3 mt-3 h-[84px] px-6">
         <div className="w-full" style={grid}>
-          <span className="ov-t ov-num" style={{ "--s": 46 } as React.CSSProperties}>{state.game.kills[side]}</span>
+          <span className="ov-t ov-num" style={{ "--s": 46 } as CSSProperties}>{state.game.kills[side]}</span>
           <Texto size={38} lines={2} height={78}>{state.teams[side].name}</Texto>
           {["K", "D", "A", ...(gold ? ["Oro"] : [])].map((label) => (
             <Texto key={label} size={28} align="center">{label}</Texto>
@@ -424,7 +463,7 @@ export function Resultado({ state, heroes }: ScreenProps) {
             </Texto>
           </Placa>
           <div className="w-[320px] shrink-0 text-center">
-            {state.series.bestOf > 1 && <div className="ov-t ov-num" style={{ "--s": 116 } as React.CSSProperties}>{scoreText(state)}</div>}
+            {state.series.bestOf > 1 && <div className="ov-t ov-num" style={{ "--s": 116 } as CSSProperties}>{scoreText(state)}</div>}
             {durationSec > 0 && <Texto size={34} align="center" className="ov-suave ov-num">Duración {minutes(durationSec)}</Texto>}
           </div>
         </div>
@@ -511,7 +550,7 @@ export function Serie({ state, heroes }: ScreenProps) {
       <Cabecera state={state} className="mx-auto w-[900px]" />
       <div className="mt-8 flex items-center gap-8">
         <PlacaEquipo state={state} side="blue" size={66} className="h-[140px] min-w-0 flex-1" />
-        <div className="ov-t ov-num" style={{ "--s": 150 } as React.CSSProperties}>{scoreText(state)}</div>
+        <div className="ov-t ov-num" style={{ "--s": 150 } as CSSProperties}>{scoreText(state)}</div>
         <PlacaEquipo state={state} side="red" size={66} className="h-[140px] min-w-0 flex-1" />
       </div>
       <Texto size={40} align="center" className="ov-acento mt-6">

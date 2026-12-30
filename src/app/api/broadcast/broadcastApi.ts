@@ -26,8 +26,17 @@ export const createRoomApi = async (id: string) => {
   return data.data
 }
 
-export const previewGameApi = async (id: string, payload: { matchId: string; swap?: boolean }) => {
-  const { data } = await axios.post<ApiResponse<GamePreview>>(`/broadcast/${id}/games/preview`, payload, SLOW)
+type PMatch = { matchId: string; swap?: boolean }
+
+/** `quiet`: se pidió sola, así que un fallo no muestra un aviso. */
+export const previewGameApi = async (id: string, { quiet = false, ...payload }: PMatch & { quiet?: boolean }) => {
+  const { data } = await axios.post<ApiResponse<GamePreview>>(`/broadcast/${id}/games/preview`, payload, { ...SLOW, quiet })
+  return data.data
+}
+
+/** Pone las estadísticas en pantalla sin guardar la partida. Quien la llama avisa si falla. */
+export const showGameApi = async (id: string, payload: PMatch) => {
+  const { data } = await axios.post<ApiResponse<DeskState>>(`/broadcast/${id}/games/show`, payload, { ...SLOW, quiet: true })
   return data.data
 }
 

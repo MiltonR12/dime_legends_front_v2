@@ -18,17 +18,32 @@ import cromo from "@/assets/transmision/cromo.webp"
 import marcoCromo from "@/assets/transmision/marco-cromo.webp"
 import tinta from "@/assets/transmision/tinta.webp"
 import marcoTinta from "@/assets/transmision/marco-tinta.webp"
+import jardin from "@/assets/transmision/jardin.webp"
+import marcoJardin from "@/assets/transmision/marco-jardin.webp"
+import glaciar from "@/assets/transmision/glaciar.webp"
+import marcoGlaciar from "@/assets/transmision/marco-glaciar.webp"
+import vitral from "@/assets/transmision/vitral.webp"
+import marcoVitral from "@/assets/transmision/marco-vitral.webp"
+import bosque from "@/assets/transmision/bosque.webp"
+import marcoBosque from "@/assets/transmision/marco-bosque.webp"
 
 /** Cómo acomoda sus piezas un estilo. */
 export type Layout = {
   /** Jugadores de la presentación: enfrentados fila a fila, una columna por equipo, o junto a un escudo grande. */
   roster: "filas" | "columnas" | "escudos"
-  /** Personajes del draft: debajo de los equipos, encima, o en columnas a los lados. */
-  picks: "abajo" | "arriba" | "lados"
+  /**
+   * Personajes del draft: debajo de los equipos, encima, en columnas a los lados, en un ramo de medallones,
+   * en ventanas ojivales, en cristales inclinados, o con el último elegido en grande.
+   */
+  picks: "abajo" | "arriba" | "lados" | "medallones" | "ventanales" | "cristales" | "protagonista"
   /** Lado del retrato del MVP, y de la llave en la espera. */
   star: "izq" | "der"
   /** Retrato del MVP: en un marco, o a toda altura y fundido con el fondo. */
   mvp: "marco" | "pleno"
+  /** Bans más anchos que altos, para las formas inclinadas. */
+  bans?: "anchos"
+  /** Los elegidos del draft van en el marco tallado en vez de recortados con la forma del estilo. */
+  framed?: boolean
   /** Equipo en la carga: en esquinas opuestas, siempre a la izquierda, o en una cinta sobre su fila. */
   load: "diagonal" | "lado" | "cinta"
 }
@@ -56,6 +71,38 @@ type BaseInfo = {
 const CLASSIC_LAYOUT: Layout = { roster: "filas", picks: "abajo", star: "izq", mvp: "marco", load: "diagonal" }
 
 export const BASE_INFO: Record<Base, BaseInfo> = {
+  jardin: {
+    name: "Jardín",
+    description: "Peonías, glicinas y mariposas en rosa.",
+    colors: { accent: "#CF4C86", blue: "#6673D9", red: "#DB4A66", surface: "#FFF3F8", ink: "#4A1836" },
+    image: jardin,
+    layout: { roster: "escudos", picks: "medallones", star: "der", mvp: "pleno", load: "cinta" },
+    frame: { image: marcoJardin, slice: 32, edge: 0.15, tint: "accent" },
+  },
+  glaciar: {
+    name: "Glaciar",
+    description: "Cristales de hielo, nieve y aurora boreal.",
+    colors: { accent: "#138FB4", blue: "#2358C4", red: "#C4355F", surface: "#EEF7FD", ink: "#0E2A44" },
+    image: glaciar,
+    layout: { bans: "anchos", roster: "columnas", picks: "cristales", star: "izq", mvp: "pleno", load: "diagonal" },
+    frame: { image: marcoGlaciar, slice: 28, edge: 0.1, tint: "accent" },
+  },
+  vitral: {
+    name: "Vitral",
+    description: "Catedral gótica con luz de colores.",
+    colors: { accent: "#C792FF", blue: "#2B50C8", red: "#B51F42", surface: "#150D1E", ink: "#F8F0E0" },
+    image: vitral,
+    layout: { roster: "escudos", picks: "ventanales", star: "izq", mvp: "pleno", load: "lado" },
+    frame: { image: marcoVitral, slice: 31, edge: 0.2, tint: "accent" },
+  },
+  bosque: {
+    name: "Bosque",
+    description: "Raíces antiguas, hongos y luciérnagas.",
+    colors: { accent: "#C3E05A", blue: "#22789A", red: "#B4482C", surface: "#0B1A12", ink: "#F2F6E4" },
+    image: bosque,
+    layout: { roster: "columnas", picks: "protagonista", star: "der", mvp: "pleno", load: "diagonal" },
+    frame: { image: marcoBosque, slice: 33, edge: 0.13, tint: "accent" },
+  },
   dinastia: {
     name: "Dinastía",
     description: "Obsidiana, terciopelo rojo y filigrana de oro.",
@@ -93,7 +140,7 @@ export const BASE_INFO: Record<Base, BaseInfo> = {
     description: "Metal líquido y reflejos de holograma.",
     colors: { accent: "#7A4DFF", blue: "#2B6BFF", red: "#F0317A", surface: "#F3F1FA", ink: "#17142B" },
     image: cromo,
-    layout: { roster: "escudos", picks: "lados", star: "der", mvp: "pleno", load: "cinta" },
+    layout: { bans: "anchos", roster: "escudos", picks: "lados", star: "der", mvp: "pleno", load: "cinta" },
     frame: { image: marcoCromo, slice: 27, edge: 0.11, tint: "accent" },
   },
   tinta: {
@@ -101,7 +148,7 @@ export const BASE_INFO: Record<Base, BaseInfo> = {
     description: "Pincel japonés sobre papel de arroz.",
     colors: { accent: "#C2281E", blue: "#1D3557", red: "#A61E1E", surface: "#F2EBDD", ink: "#17130F" },
     image: tinta,
-    layout: { roster: "columnas", picks: "arriba", star: "izq", mvp: "pleno", load: "lado" },
+    layout: { framed: true, roster: "columnas", picks: "arriba", star: "izq", mvp: "pleno", load: "lado" },
     frame: { image: marcoTinta, slice: 24, edge: 0.22, tint: "ink" },
   },
   altiplano: {
@@ -116,7 +163,7 @@ export const BASE_INFO: Record<Base, BaseInfo> = {
     description: "Cortes en diagonal y colores de neón.",
     colors: { accent: "#C9FF3D", blue: "#5B2BFF", red: "#FF1F7A", surface: "#0D0820", ink: "#FFFFFF" },
     image: nocturna,
-    layout: CLASSIC_LAYOUT,
+    layout: { ...CLASSIC_LAYOUT, bans: "anchos" },
   },
   valle: {
     name: "Valle",
@@ -137,7 +184,7 @@ export const BASE_INFO: Record<Base, BaseInfo> = {
     description: "Reflectores y placas de noche de final.",
     colors: { accent: "#FFD91A", blue: "#1557FF", red: "#E3222F", surface: "#0A1230", ink: "#FFFFFF" },
     image: estadio,
-    layout: { roster: "columnas", picks: "arriba", star: "der", mvp: "marco", load: "lado" },
+    layout: { bans: "anchos", roster: "columnas", picks: "arriba", star: "der", mvp: "marco", load: "lado" },
   },
   templo: {
     name: "Templo",

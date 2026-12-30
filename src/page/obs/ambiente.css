@@ -1,0 +1,144 @@
+/* Lo que se mueve en el fondo de cada estilo. Discreto: va detrás de los paneles y con poca opacidad.
+   Solo se animan transform y opacity. OBS puede traer un Chromium viejo: valen las reglas de overlay.css. */
+
+.ov-ambiente { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.ov-ambiente b { position: absolute; display: none; }
+.ov-ambiente i { position: absolute; left: var(--x); top: var(--y); width: calc(var(--z) * 7px); height: calc(var(--z) * 7px); border-radius: 50%; background: var(--ac-1); opacity: 0; animation: ov-flota var(--t) linear infinite; animation-delay: var(--d); }
+
+/* Jardín: pétalos que caen, mariposas que aletean y luz de la mañana */
+[data-estilo="jardin"] .ov-ambiente i { width: calc(var(--z) * 24px); height: calc(var(--z) * 16px); border-radius: 80% 0 80% 0; background: linear-gradient(135deg, #ffd3e4, #f07fae); animation-name: ov-petalo; animation-duration: calc(var(--t) * 1.4); top: -3%; }
+[data-estilo="jardin"] .ov-ambiente .ov-mariposa { top: calc(18% + var(--y) * 0.7); width: calc(34px + var(--z) * 26px); height: calc(34px + var(--z) * 26px); border-radius: 0; background: none; animation-name: ov-vuela; animation-duration: calc(var(--t) * 2.2); animation-timing-function: ease-in-out; }
+.ov-mariposa em { position: absolute; inset: 0; transform: rotate(18deg); }
+.ov-mariposa em::before,
+.ov-mariposa em::after { content: ""; position: absolute; top: 0; width: 50%; height: 100%; background: linear-gradient(160deg, #ff9cc4 10%, #d052a0 55%, #7b3fae); animation: ov-aletea 0.42s ease-in-out infinite alternate; }
+.ov-mariposa em::before { left: 0; transform-origin: 100% 50%; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 100'%3E%3Cpath d='M49 50C46 22 26 2 8 6-4 10 2 40 18 48c10 5 22 5 31 4zM49 53c-16-1-34 3-36 18-2 16 12 26 22 20 9-6 13-22 14-36z'/%3E%3C/svg%3E") center / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 100'%3E%3Cpath d='M49 50C46 22 26 2 8 6-4 10 2 40 18 48c10 5 22 5 31 4zM49 53c-16-1-34 3-36 18-2 16 12 26 22 20 9-6 13-22 14-36z'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+.ov-mariposa em::after { right: 0; transform-origin: 0 50%; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 100'%3E%3Cpath d='M1 50C4 22 24 2 42 6c12 4 6 34-10 42-10 5-22 5-31 4zM1 53c16-1 34 3 36 18 2 16-12 26-22 20C6 85 2 69 1 55z'/%3E%3C/svg%3E") center / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 100'%3E%3Cpath d='M1 50C4 22 24 2 42 6c12 4 6 34-10 42-10 5-22 5-31 4zM1 53c16-1 34 3 36 18 2 16-12 26-22 20C6 85 2 69 1 55z'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+.ov-mariposa:nth-of-type(8n + 1) em::before,
+.ov-mariposa:nth-of-type(8n + 1) em::after { background: linear-gradient(160deg, #e0c8ff 10%, #a57be0 55%, #5a49b8); animation-duration: 0.34s; }
+[data-estilo="jardin"] .ov-ambiente b:nth-of-type(1) { display: block; inset: -20% 20% 10%; background: radial-gradient(closest-side, rgba(255, 255, 255, 0.85), transparent); animation: ov-respira 11s ease-in-out infinite alternate; }
+
+/* Glaciar: la aurora ondea y cae nieve */
+[data-estilo="glaciar"] .ov-ambiente b { display: block; top: -12%; height: 74%; width: 70%; opacity: 0.5; -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent); mask-image: linear-gradient(180deg, #000 30%, transparent); animation: ov-ondea 17s ease-in-out infinite alternate; }
+[data-estilo="glaciar"] .ov-ambiente b:nth-of-type(1) { left: 4%; background: linear-gradient(100deg, transparent 12%, rgba(90, 240, 200, 0.55) 34%, transparent 52%, rgba(120, 200, 255, 0.45) 68%, transparent 88%); }
+[data-estilo="glaciar"] .ov-ambiente b:nth-of-type(2) { left: 28%; background: linear-gradient(82deg, transparent 14%, rgba(200, 150, 255, 0.5) 40%, transparent 60%, rgba(110, 245, 220, 0.4) 76%, transparent 92%); animation-duration: 23s; animation-direction: alternate-reverse; }
+[data-estilo="glaciar"] .ov-ambiente b:nth-of-type(3) { display: none; }
+[data-estilo="glaciar"] .ov-ambiente i { width: calc(var(--z) * 11px); height: calc(var(--z) * 11px); background: #fff; box-shadow: 0 0 6px 1px rgba(70, 140, 190, 0.35); animation-name: ov-nieva; animation-duration: calc(var(--t) * 1.2); top: -2%; }
+
+/* Vitral: los rayos de color se mecen y flota polvo dorado */
+[data-estilo="vitral"] .ov-ambiente b { display: block; top: -10%; width: 260px; height: 130%; transform-origin: 50% 0; opacity: 0.35; animation: ov-mece 15s ease-in-out infinite alternate; }
+[data-estilo="vitral"] .ov-ambiente b:nth-of-type(1) { left: 9%; --g: -34deg; background: linear-gradient(90deg, transparent, rgba(255, 70, 110, 0.6), transparent); }
+[data-estilo="vitral"] .ov-ambiente b:nth-of-type(2) { left: 24%; --g: -26deg; background: linear-gradient(90deg, transparent, rgba(80, 130, 255, 0.55), transparent); animation-duration: 21s; animation-direction: alternate-reverse; }
+[data-estilo="vitral"] .ov-ambiente b:nth-of-type(3) { left: 74%; --g: 30deg; background: linear-gradient(90deg, transparent, rgba(190, 110, 255, 0.6), transparent); animation-duration: 18s; }
+[data-estilo="vitral"] .ov-ambiente i { background: #ffdf9a; box-shadow: 0 0 8px 1px rgba(255, 200, 110, 0.7); }
+
+/* Bosque: luciérnagas que se encienden y apagan, hojas y niebla baja */
+[data-estilo="bosque"] .ov-ambiente i { background: #f4ff9c; box-shadow: 0 0 16px 6px rgba(214, 255, 90, 0.55); animation: ov-luciernaga var(--t) ease-in-out infinite; animation-delay: var(--d); }
+[data-estilo="bosque"] .ov-ambiente i:nth-of-type(4n) { top: -3%; width: calc(var(--z) * 26px); height: calc(var(--z) * 14px); border-radius: 90% 0 90% 0; background: linear-gradient(135deg, #a9c84a, #4f7a2c); box-shadow: none; animation-name: ov-petalo; animation-timing-function: linear; animation-duration: calc(var(--t) * 1.5); }
+[data-estilo="bosque"] .ov-ambiente b:nth-of-type(-n + 2),
+[data-estilo="tinta"] .ov-ambiente b:nth-of-type(-n + 2) { display: block; width: 90%; height: 46%; bottom: -14%; left: -10%; background: radial-gradient(closest-side, rgba(170, 225, 190, 0.24), transparent); animation: ov-cruza 34s ease-in-out infinite alternate; }
+[data-estilo="bosque"] .ov-ambiente b:nth-of-type(2),
+[data-estilo="tinta"] .ov-ambiente b:nth-of-type(2) { bottom: 4%; left: 20%; animation-duration: 47s; animation-direction: alternate-reverse; }
+
+/* Dinastía: oro en el aire, un sol tallado que gira y luz que baja */
+[data-estilo="dinastia"] .ov-ambiente b:nth-of-type(1) { display: block; left: calc(50% - 620px); top: calc(44% - 620px); width: 1240px; height: 1240px; border-radius: 50%; opacity: 0.1; background: repeating-conic-gradient(var(--ac) 0 5deg, transparent 5deg 15deg); -webkit-mask: radial-gradient(closest-side, transparent 30%, #000 32%, transparent); mask: radial-gradient(closest-side, transparent 30%, #000 32%, transparent); animation: ov-gira 150s linear infinite; }
+[data-estilo="dinastia"] .ov-ambiente b:nth-of-type(2) { display: block; left: 40%; top: -10%; width: 380px; height: 120%; transform-origin: 50% 0; --g: 6deg; background: linear-gradient(90deg, transparent, rgba(255, 214, 130, 0.2), transparent); animation: ov-mece 16s ease-in-out infinite alternate; }
+
+/* Forja: brasas, el resplandor de la lava y humo */
+[data-estilo="forja"] .ov-ambiente i { top: 100%; background: var(--ac); box-shadow: 0 0 12px 3px var(--ac); animation-name: ov-brasa; animation-duration: calc(var(--t) * 0.6); }
+[data-estilo="forja"] .ov-ambiente b:nth-of-type(1) { display: block; inset: 52% -10% -20%; background: radial-gradient(closest-side, rgba(255, 110, 20, 0.5), transparent); animation: ov-respira 4.6s ease-in-out infinite alternate; }
+
+/* Abismo: burbujas y rayos de sol que atraviesan el agua */
+[data-estilo="abismo"] .ov-ambiente i { top: 100%; width: calc(var(--z) * 20px); height: calc(var(--z) * 20px); background: none; border: 2px solid var(--ac-1); animation-name: ov-brasa; }
+[data-estilo="abismo"] .ov-ambiente b { display: block; top: -12%; width: 220px; height: 125%; transform-origin: 50% 0; opacity: 0.4; background: linear-gradient(90deg, transparent, rgba(150, 240, 255, 0.4), transparent); animation: ov-mece 14s ease-in-out infinite alternate; }
+[data-estilo="abismo"] .ov-ambiente b:nth-of-type(1) { left: 20%; --g: 14deg; }
+[data-estilo="abismo"] .ov-ambiente b:nth-of-type(2) { left: 46%; --g: 2deg; animation-duration: 19s; animation-direction: alternate-reverse; }
+[data-estilo="abismo"] .ov-ambiente b:nth-of-type(3) { left: 70%; --g: -12deg; animation-duration: 23s; }
+
+/* Astral: estrellas, dos órbitas con su planeta y una estrella fugaz */
+[data-estilo="astral"] .ov-ambiente i { background: #fff; box-shadow: 0 0 10px 2px var(--ac); animation-name: ov-titila; animation-duration: calc(var(--t) * 0.35); }
+[data-estilo="astral"] .ov-ambiente b { display: block; border: 2px solid var(--ac); border-radius: 50%; opacity: 0.3; animation: ov-gira 110s linear infinite; }
+[data-estilo="astral"] .ov-ambiente b:nth-of-type(1) { left: calc(50% - 480px); top: calc(50% - 480px); width: 960px; height: 960px; }
+[data-estilo="astral"] .ov-ambiente b:nth-of-type(2) { left: calc(50% - 760px); top: calc(50% - 760px); width: 1520px; height: 1520px; animation-duration: 170s; animation-direction: reverse; }
+[data-estilo="astral"] .ov-ambiente b:nth-of-type(-n + 2)::after { content: ""; position: absolute; left: 50%; top: -13px; width: 24px; height: 24px; border-radius: 50%; background: var(--ac); }
+[data-estilo="astral"] .ov-ambiente b:nth-of-type(3) { left: 84%; top: 4%; width: 240px; height: 3px; border: 0; border-radius: 2px; background: linear-gradient(90deg, #fff, transparent); animation: ov-fugaz 13s ease-in infinite; }
+
+/* Cromo: destellos y un reflejo de holograma que cruza */
+[data-estilo="cromo"] .ov-ambiente i { width: calc(var(--z) * 26px); height: calc(var(--z) * 26px); border-radius: 0; background: #fff; -webkit-clip-path: polygon(50% 0, 57% 43%, 100% 50%, 57% 57%, 50% 100%, 43% 57%, 0 50%, 43% 43%); clip-path: polygon(50% 0, 57% 43%, 100% 50%, 57% 57%, 50% 100%, 43% 57%, 0 50%, 43% 43%); animation-name: ov-titila; animation-duration: calc(var(--t) * 0.35); }
+[data-estilo="cromo"] .ov-ambiente b:nth-of-type(1) { display: block; top: -20%; left: 0; width: 46%; height: 140%; opacity: 0.5; background: linear-gradient(90deg, transparent, rgba(255, 150, 220, 0.5), rgba(150, 220, 255, 0.5), rgba(190, 160, 255, 0.5), transparent); animation: ov-barrido 19s ease-in-out infinite; }
+
+/* Tinta: hojas rojas, bruma y tres grullas que pasan */
+[data-estilo="tinta"] .ov-ambiente i { top: -3%; width: calc(var(--z) * 22px); height: calc(var(--z) * 13px); border-radius: 80% 0 80% 0; background: var(--ac); animation-name: ov-petalo; }
+[data-estilo="tinta"] .ov-ambiente b:nth-of-type(-n + 2) { background: radial-gradient(closest-side, rgba(60, 50, 40, 0.2), transparent); }
+[data-estilo="tinta"] .ov-ambiente b:nth-of-type(3) { display: block; top: 9%; left: 0; width: 190px; height: 84px; opacity: 0.5; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 190 84' fill='none' stroke='%23222' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M6 34q14-18 26 0 12-18 26 0M70 18q16-20 30 0 14-20 30 0M130 62q11-14 21 0 10-14 21 0'/%3E%3C/svg%3E") center / contain no-repeat; animation: ov-pasa 58s linear infinite; }
+
+/* Altiplano: estrellas sobre la montaña y chispas de fogata */
+[data-estilo="altiplano"] .ov-ambiente i { background: #fff; animation-name: ov-titila; animation-duration: calc(var(--t) * 0.4); top: calc(var(--y) * 0.32); width: calc(var(--z) * 4px); height: calc(var(--z) * 4px); }
+[data-estilo="altiplano"] .ov-ambiente i:nth-of-type(3n) { top: 100%; border-radius: 0; width: calc(var(--z) * 7px); height: calc(var(--z) * 7px); background: var(--ac); animation-name: ov-brasa; animation-duration: calc(var(--t) * 1.1); }
+[data-estilo="altiplano"] .ov-ambiente b:nth-of-type(1) { display: block; left: -10%; top: 12%; width: 80%; height: 34%; background: radial-gradient(closest-side, rgba(130, 200, 215, 0.2), transparent); animation: ov-cruza 40s ease-in-out infinite alternate; }
+
+/* Nocturna: haces de neón que cruzan y rayas de luz */
+[data-estilo="nocturna"] .ov-ambiente b { display: block; top: -30%; left: 0; width: 24%; height: 160%; opacity: 0.4; animation: ov-barrido 14s linear infinite; }
+[data-estilo="nocturna"] .ov-ambiente b:nth-of-type(1) { background: linear-gradient(90deg, transparent, var(--az), transparent); }
+[data-estilo="nocturna"] .ov-ambiente b:nth-of-type(2) { background: linear-gradient(90deg, transparent, var(--ro), transparent); animation-duration: 21s; animation-direction: reverse; animation-delay: -8s; }
+[data-estilo="nocturna"] .ov-ambiente b:nth-of-type(3) { display: none; }
+[data-estilo="nocturna"] .ov-ambiente i { width: calc(var(--z) * 80px); height: 3px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--ac)); animation-name: ov-raya; animation-duration: calc(var(--t) * 0.5); }
+
+/* Valle: rombos del tejido que flotan y sol que se mueve por la tela */
+[data-estilo="valle"] .ov-ambiente i { width: calc(var(--z) * 26px); height: calc(var(--z) * 26px); border-radius: 0; background: none; border: 4px solid var(--ro); animation-name: ov-rombo; animation-duration: calc(var(--t) * 1.6); }
+[data-estilo="valle"] .ov-ambiente i:nth-of-type(3n) { border-color: var(--az); }
+[data-estilo="valle"] .ov-ambiente i:nth-of-type(3n + 1) { border-color: var(--ac); }
+[data-estilo="valle"] .ov-ambiente b:nth-of-type(1) { display: block; left: -10%; top: -30%; width: 80%; height: 130%; background: radial-gradient(closest-side, rgba(255, 255, 255, 0.6), transparent); animation: ov-cruza 26s ease-in-out infinite alternate; }
+
+/* Minimalista: tres líneas finas que cruzan */
+[data-estilo="minimal"] .ov-ambiente i { display: none; }
+[data-estilo="minimal"] .ov-ambiente b { display: block; left: 0; width: 32%; height: 2px; opacity: 0.4; background: linear-gradient(90deg, transparent, var(--ac), transparent); animation: ov-barrido-recto 15s linear infinite; }
+[data-estilo="minimal"] .ov-ambiente b:nth-of-type(1) { top: 4%; }
+[data-estilo="minimal"] .ov-ambiente b:nth-of-type(2) { top: 96%; animation-duration: 20s; animation-direction: reverse; background: linear-gradient(90deg, transparent, var(--ro), transparent); }
+[data-estilo="minimal"] .ov-ambiente b:nth-of-type(3) { top: 50%; animation-duration: 26s; animation-delay: -11s; background: linear-gradient(90deg, transparent, var(--az), transparent); }
+
+/* Estadio: reflectores que barren y flashes de la tribuna */
+[data-estilo="estadio"] .ov-ambiente b { display: block; top: -4%; width: 620px; height: 124%; transform-origin: 50% 0; opacity: 0.22; background: linear-gradient(180deg, #fff, transparent 78%); -webkit-clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%); clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%); animation: ov-mece 9s ease-in-out infinite alternate; }
+[data-estilo="estadio"] .ov-ambiente b:nth-of-type(1) { left: -8%; --g: -24deg; }
+[data-estilo="estadio"] .ov-ambiente b:nth-of-type(2) { left: 76%; --g: 24deg; animation-duration: 12s; animation-direction: alternate-reverse; }
+[data-estilo="estadio"] .ov-ambiente b:nth-of-type(3) { display: none; }
+[data-estilo="estadio"] .ov-ambiente i { top: calc(6% + var(--y) * 0.3); background: #fff; box-shadow: 0 0 14px 4px #fff; animation-name: ov-flash; animation-duration: calc(var(--t) * 0.5); }
+
+/* Templo: las antorchas parpadean y cae polvo de la piedra */
+[data-estilo="templo"] .ov-ambiente b:nth-of-type(-n + 2) { display: block; top: -26%; left: -14%; width: 900px; height: 900px; background: radial-gradient(closest-side, rgba(255, 165, 60, 0.5), transparent); animation: ov-antorcha 3.4s ease-in-out infinite; }
+[data-estilo="templo"] .ov-ambiente b:nth-of-type(2) { left: auto; right: -14%; animation-duration: 4.1s; animation-delay: -1.3s; }
+[data-estilo="templo"] .ov-ambiente i { background: var(--ac); animation-name: ov-nieva; animation-duration: calc(var(--t) * 1.5); top: -2%; }
+
+/* Historieta: rayos que giran y estrellas de golpe */
+[data-estilo="historieta"] .ov-ambiente b:nth-of-type(1) { display: block; left: calc(50% - 1150px); top: calc(50% - 1150px); width: 2300px; height: 2300px; opacity: 0.16; background: repeating-conic-gradient(var(--ro) 0 7deg, transparent 7deg 20deg); animation: ov-gira 130s linear infinite; }
+[data-estilo="historieta"] .ov-ambiente i { width: calc(var(--z) * 46px); height: calc(var(--z) * 46px); border-radius: 0; background: var(--ro); -webkit-clip-path: polygon(50% 0, 61% 32%, 98% 25%, 70% 52%, 88% 88%, 54% 70%, 28% 100%, 32% 64%, 0 52%, 34% 38%); clip-path: polygon(50% 0, 61% 32%, 98% 25%, 70% 52%, 88% 88%, 54% 70%, 28% 100%, 32% 64%, 0 52%, 34% 38%); animation-name: ov-pum; animation-duration: calc(var(--t) * 0.7); }
+[data-estilo="historieta"] .ov-ambiente i:nth-of-type(2n) { background: var(--az); }
+
+/* Carnaval: papel picado que cae dando vueltas y luces que laten */
+[data-estilo="carnaval"] .ov-ambiente i { top: -4%; width: calc(var(--z) * 15px); height: calc(var(--z) * 24px); border-radius: 2px; background: var(--ac); animation-name: ov-confeti; animation-duration: calc(var(--t) * 0.9); }
+[data-estilo="carnaval"] .ov-ambiente i:nth-of-type(3n) { background: var(--az); }
+[data-estilo="carnaval"] .ov-ambiente i:nth-of-type(3n + 1) { background: var(--ro); }
+[data-estilo="carnaval"] .ov-ambiente b:nth-of-type(1) { display: block; inset: -40% 5% 40%; background: radial-gradient(closest-side, rgba(255, 190, 90, 0.32), transparent); animation: ov-respira 5s ease-in-out infinite alternate; }
+
+@keyframes ov-flota { 0% { opacity: 0; transform: translate(0, 60px); } 30%, 70% { opacity: 0.8; } 100% { opacity: 0; transform: translate(50px, -160px); } }
+@keyframes ov-brasa { 0% { opacity: 0; transform: none; } 12% { opacity: 0.9; } 70% { opacity: 0.7; } 100% { opacity: 0; transform: translate(90px, -1050px); } }
+@keyframes ov-titila { 0%, 100% { opacity: 0; transform: scale(0.4); } 50% { opacity: 0.95; transform: none; } }
+@keyframes ov-petalo { 0% { opacity: 0; transform: none; } 10%, 80% { opacity: 0.75; } 100% { opacity: 0; transform: translate(-240px, 1140px) rotate(420deg); } }
+@keyframes ov-nieva { 0% { opacity: 0; transform: none; } 10%, 85% { opacity: 0.85; } 35% { transform: translate(46px, 385px); } 65% { transform: translate(-20px, 715px); } 100% { opacity: 0; transform: translate(40px, 1110px); } }
+@keyframes ov-vuela { 0% { opacity: 0; transform: translate(-60px, 90px) rotate(20deg); } 8% { opacity: 0.85; } 28% { transform: translate(110px, -70px) rotate(48deg); } 46% { transform: translate(190px, 50px) rotate(96deg); } 64% { transform: translate(330px, -60px) rotate(32deg); } 92% { opacity: 0.85; } 100% { opacity: 0; transform: translate(470px, -210px) rotate(10deg); } }
+@keyframes ov-aletea { from { transform: none; } to { transform: scaleX(0.22); } }
+@keyframes ov-luciernaga { 0%, 100% { opacity: 0; transform: none; } 18% { opacity: 0.9; } 34% { opacity: 0.15; transform: translate(60px, -46px); } 52% { opacity: 0.95; } 70% { opacity: 0.1; transform: translate(-30px, -110px); } 84% { opacity: 0.8; } }
+@keyframes ov-ondea { from { transform: translateX(-9%) skewX(-14deg); opacity: 0.25; } to { transform: translateX(11%) skewX(16deg); opacity: 0.75; } }
+@keyframes ov-mece { from { transform: rotate(calc(var(--g) - 7deg)); opacity: 0.12; } to { transform: rotate(calc(var(--g) + 7deg)); opacity: 0.42; } }
+@keyframes ov-respira { from { opacity: 0.35; transform: scale(0.94); } to { opacity: 0.95; transform: scale(1.06); } }
+@keyframes ov-cruza { from { transform: translateX(-16%); } to { transform: translateX(34%); } }
+@keyframes ov-gira { to { transform: rotate(360deg); } }
+@keyframes ov-fugaz { 0%, 84% { opacity: 0; transform: rotate(-24deg) translateX(0); } 86% { opacity: 0.9; } 97%, 100% { opacity: 0; transform: rotate(-24deg) translateX(-1300px); } }
+@keyframes ov-barrido { from { transform: translateX(-140%) skewX(-18deg); } to { transform: translateX(520%) skewX(-18deg); } }
+@keyframes ov-barrido-recto { from { transform: translateX(-110%); } to { transform: translateX(330%); } }
+@keyframes ov-pasa { from { transform: translate(-260px, 40px); } to { transform: translate(2000px, -50px); } }
+@keyframes ov-raya { 0% { opacity: 0; transform: rotate(-24deg) translateX(-160px); } 40% { opacity: 0.7; } 100% { opacity: 0; transform: rotate(-24deg) translateX(420px); } }
+@keyframes ov-rombo { 0% { opacity: 0; transform: translateY(40px) rotate(45deg); } 30%, 70% { opacity: 0.34; } 100% { opacity: 0; transform: translateY(-110px) rotate(225deg); } }
+@keyframes ov-flash { 0%, 90%, 100% { opacity: 0; transform: scale(0.3); } 94% { opacity: 0.9; transform: none; } }
+@keyframes ov-antorcha { 0%, 100% { opacity: 0.5; } 22% { opacity: 0.8; } 38% { opacity: 0.55; } 64% { opacity: 0.95; } 80% { opacity: 0.65; } }
+@keyframes ov-pum { 0%, 62% { opacity: 0; transform: scale(0.2) rotate(-14deg); } 70% { opacity: 0.55; transform: scale(1.15); } 90% { opacity: 0.4; transform: none; } 100% { opacity: 0; transform: scale(0.9); } }
+@keyframes ov-confeti { 0% { opacity: 0; transform: none; } 8%, 85% { opacity: 0.85; } 100% { opacity: 0; transform: translate(70px, 1150px) rotate3d(1, 0.6, 0.2, 1400deg); } }
