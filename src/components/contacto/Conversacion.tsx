@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from "framer-motion"
 import cabina from "@/assets/imgs/arte/contacto-cabina.webp"
-import logo from "@/assets/imgs/logos/logomandar.png"
+import logo from "@/assets/imgs/logos/logo.webp"
 import { cn } from "@/lib/utils"
 import EscudoEquipo from "../torneo/EscudoEquipo"
 

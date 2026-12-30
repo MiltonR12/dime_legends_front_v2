@@ -2,7 +2,7 @@ import { Link, useLocation, useOutlet } from "react-router-dom"
 import { AnimatePresence, motion } from "framer-motion"
 import { ArrowLeft } from "lucide-react"
 import heroina from "@/assets/imgs/arte/heroina.webp"
-import logo from "@/assets/imgs/logomandar.png"
+import logo from "@/assets/imgs/logos/logo.webp"
 import Brasas from "@/components/motion/Brasas"
 
 function AuthLayout() {

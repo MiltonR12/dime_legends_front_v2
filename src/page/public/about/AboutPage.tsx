@@ -12,7 +12,7 @@ function AboutPage() {
 
   return (
     <main className="min-h-screen overflow-x-clip bg-noche-950">
-      <Portada lineas={["Sobre nosotros"]} texto="La plataforma gaming que está revolucionando los esports en Bolivia" />
+      <Portada lineas={["Sobre nosotros"]} texto="Dime Legends es la plataforma gaming que está revolucionando los esports en Bolivia" />
       <Historia />
       <Cifras />
       <Valores />

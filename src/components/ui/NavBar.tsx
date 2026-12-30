@@ -13,7 +13,7 @@ import {
 } from "./dropdown-menu"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "./sheet"
 import { Avatar, AvatarFallback, AvatarImage } from "./avatar"
-import logo from "@/assets/imgs/logomandar.png"
+import logo from "@/assets/imgs/logos/logo.webp"
 
 const ENLACES = [
   { to: "/torneos", label: "Torneos", rutas: ["/torneos", "/torneo"] },

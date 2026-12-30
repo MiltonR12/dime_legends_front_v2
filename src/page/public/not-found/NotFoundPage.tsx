@@ -1,7 +1,15 @@
+import { useEffect } from "react"
 import { Link } from "react-router-dom"
 import { motion } from "framer-motion"
 
 function NotFoundPage() {
+  // El servidor contesta 200 a cualquier dirección: esto evita que Google guarde las que no existen
+  useEffect(() => {
+    const meta = Object.assign(document.createElement("meta"), { name: "robots", content: "noindex" })
+    document.head.append(meta)
+    return () => meta.remove()
+  }, [])
+
   return (
     <main className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-aji-500 px-4 text-center text-noche-950">
       <motion.p

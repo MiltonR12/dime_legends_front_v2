@@ -1,4 +1,5 @@
 import {
+  DOMINIO,
   RUTAS_FIJAS,
   ponerSeo,
   seoFijo,
@@ -15,10 +16,14 @@ type Contexto = {
   env: { VITE_API_URL?: string; ASSETS: { fetch: (url: URL) => Promise<Response> } }
 }
 
-const DOMINIO = "https://dime-legends.com"
-
 /** La dirección de prueba de Pages muestra lo mismo que el dominio: Google debe quedarse con el dominio. */
 const origenDe = (url: URL) => (/(^|\.)dime-legends\.pages\.dev$/.test(url.hostname) ? DOMINIO : url.origin)
+
+/**
+ * Otra dirección de Pages, con su propia base: sus torneos no existen en el dominio.
+ * Las páginas fijas apuntan al dominio y las demás quedan fuera de Google para no competir con él.
+ */
+const esCopia = (origen: string) => origen.endsWith(".pages.dev")
 
 /** Devuelve `null` si la API dice que no existe. Si la API falla, lanza el error. */
 const leer = async (api: string, ruta: string) => {
@@ -56,13 +61,15 @@ export const onRequestGet = async ({ request, env }: Contexto) => {
   const origen = origenDe(url)
   const api = (env.VITE_API_URL ?? "").replace(/\/$/, "")
   const ruta = url.pathname.replace(/\/+$/, "") || "/"
+  const copia = esCopia(origen)
 
   if (ruta === "/robots.txt") {
-    const texto = `User-agent: *\nDisallow: /admin\nDisallow: /obs/\nDisallow: /invitacion/\nDisallow: /equipo/unirse/\n\nSitemap: ${origen}/sitemap.xml\n`
+    const texto = `User-agent: *\nDisallow: /admin\nDisallow: /obs/\nDisallow: /invitacion/\nDisallow: /equipo/unirse/\n\nSitemap: ${copia ? DOMINIO : origen}/sitemap.xml\n`
     return new Response(texto, { headers: { "content-type": "text/plain; charset=utf-8" } })
   }
 
   if (ruta === "/sitemap.xml") {
+    if (copia) return Response.redirect(`${DOMINIO}/sitemap.xml`, 301)
     try {
       return new Response(await mapa(origen, api), {
         headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=600" },
@@ -79,8 +86,11 @@ export const onRequestGet = async ({ request, env }: Contexto) => {
   for (const nombre of ["etag", "content-length", "content-encoding"]) headers.delete(nombre)
 
   try {
-    const seo = await seoDe(ruta, origen, api)
-    return new Response(ponerSeo(html, seo ?? seoNoEncontrado(origen), origen + ruta), { status: seo ? 200 : 404, headers })
+    const encontrado = await seoDe(ruta, origen, api)
+    const seo = encontrado ?? seoNoEncontrado(origen)
+    const canonica = (copia ? DOMINIO : origen) + ruta
+    if (copia && !RUTAS_FIJAS.includes(ruta)) seo.noIndexar = true
+    return new Response(ponerSeo(html, seo, origen + ruta, canonica), { status: encontrado ? 200 : 404, headers })
   } catch {
     // La API no respondió: la web se abre igual, con las etiquetas generales.
     return new Response(html, { headers })

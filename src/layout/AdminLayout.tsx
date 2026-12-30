@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useRef } from "react"
 import { Link, Navigate, Outlet, useLocation } from "react-router-dom"
 import { Plus } from "lucide-react"
-import logo from "@/assets/imgs/logos/logomandar.png"
+import logo from "@/assets/imgs/logos/logo.webp"
 import { useAuth } from "@/hooks/auth"
 import { useMyInvites } from "@/hooks/staff"
 import { isManager, isOrganizer } from "@/lib/roles"

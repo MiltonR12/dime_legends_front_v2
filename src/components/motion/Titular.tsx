@@ -33,7 +33,7 @@ function Titular({ lineas, as = "h2", className, retraso = 0 }: Props) {
         // El relleno superior deja sitio a las tildes; el margen negativo lo compensa
         <span key={texto} aria-hidden className="-mt-[0.16em] block overflow-hidden pt-[0.16em]">
           <motion.span className="block" variants={linea} custom={retraso + i * 0.09}>
-            {texto}
+            {texto}{" "}
           </motion.span>
         </span>
       ))}

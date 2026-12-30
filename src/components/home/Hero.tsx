@@ -107,7 +107,7 @@ function Hero({ torneo, cargando, usuario }: Props) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.75 }}
           >
-            Inscribe a tu equipo, juega tu llave y sigue cada resultado en los torneos de la comunidad gamer de Bolivia.
+            Dime Legends reúne los torneos de Mobile Legends, Free Fire y más juegos en Bolivia. Inscribe a tu equipo, juega tu llave y sigue cada resultado.
           </motion.p>
           <motion.div
             className="mt-7 flex flex-wrap gap-3"

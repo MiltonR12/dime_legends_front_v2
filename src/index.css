@@ -179,6 +179,12 @@ input.bg-noche-900:-webkit-autofill {
    La esquina escalonada sale de la chakana y tambien se lee como pixel.
    --p es el tamano de cada escalon.
 ------------------------------------------------------------------- */
+@keyframes carga {
+  from {
+    opacity: 0;
+  }
+}
+
 @layer components {
   .escalon {
     --p: 6px;
@@ -238,6 +244,11 @@ input.bg-noche-900:-webkit-autofill {
     @apply cursor-not-allowed bg-noche-800 text-noche-300;
     background-image: none;
     transform: none;
+  }
+
+  /* Texto del servidor antes de que arranque la web: con carga rápida no llega a verse */
+  .carga {
+    animation: carga 0.4s ease-out 0.5s both;
   }
 
   .titular {

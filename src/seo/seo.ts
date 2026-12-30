@@ -3,6 +3,10 @@
  * Lo usa `functions/[[path]].ts` en el servidor: WhatsApp y Facebook no ejecutan JavaScript.
  */
 export const SITIO = "Dime Legends"
+/** La dirección que debe quedar en Google, aunque la web también se abra desde otras. */
+export const DOMINIO = "https://dime-legends.com"
+/** Perfiles oficiales: Google los usa para saber que la web y esas páginas son lo mismo. */
+export const PERFILES = { facebook: "https://www.facebook.com/DimeLegendsBolivia", discord: "https://discord.gg/hKjwBn7m" }
 export const TITULO_INICIO = "Dime Legends | Torneos de Mobile Legends y esports en Bolivia"
 
 export type Seo = {
@@ -13,7 +17,10 @@ export type Seo = {
   medida?: [ancho: number, alto: number]
   alt?: string
   noIndexar?: boolean
-  datos?: Record<string, unknown>
+  /** Bloques de datos para buscadores (schema.org). */
+  datos?: Record<string, unknown>[]
+  /** Texto que se ve mientras carga la web. Los buscadores que no ejecutan JavaScript solo leen esto. */
+  contenido?: { titulo: string; texto: string }
 }
 
 type PaginaPublica = { name?: string; description?: string | null; image?: string | null; banner?: string | null }
@@ -72,10 +79,24 @@ const ARTE: [RegExp, string][] = [
 const imagenPropia = (origen: string, juego = "") =>
   `${origen}/compartir/${ARTE.find(([patron]) => patron.test(juego))?.[1] ?? "general"}.jpg`
 
+const MARCA: Record<string, unknown>[] = [
+  { "@type": "WebSite", name: SITIO, alternateName: ["Dime Legends Bolivia", "DimeLegends"], url: `${DOMINIO}/`, inLanguage: "es-BO" },
+  {
+    "@type": "Organization",
+    name: SITIO,
+    alternateName: "Dime Legends Bolivia",
+    url: `${DOMINIO}/`,
+    logo: `${DOMINIO}/logo.png`,
+    description: "Comunidad boliviana de torneos de Mobile Legends, Free Fire y otros esports.",
+    address: { "@type": "PostalAddress", addressLocality: "El Alto", addressRegion: "La Paz", addressCountry: "BO" },
+    sameAs: Object.values(PERFILES),
+  },
+]
+
 const FIJAS: Record<string, [titulo: string, descripcion: string]> = {
   "/": [
     TITULO_INICIO,
-    "Encuentra torneos de Mobile Legends, Free Fire y más juegos, inscribe a tu equipo y sigue las llaves en vivo. También puedes organizar tu propio torneo.",
+    "Dime Legends reúne los torneos de Mobile Legends, Free Fire y más juegos en Bolivia. Inscribe a tu equipo, sigue las llaves u organiza tu propio torneo.",
   ],
   "/torneos": [
     conSitio("Torneos con inscripciones abiertas"),
@@ -92,9 +113,8 @@ export const seoFijo = (ruta: string, origen: string): Seo => {
     descripcion,
     imagen: imagenPropia(origen),
     medida: MEDIDA,
-    ...(ruta === "/" && {
-      datos: { "@type": "Organization", name: SITIO, url: `${origen}/`, logo: `${origen}/logo.png` },
-    }),
+    contenido: { titulo: ruta === "/" ? SITIO : titulo.replace(` | ${SITIO}`, ""), texto: descripcion },
+    ...(ruta === "/" && { datos: MARCA }),
   }
 }
 
@@ -123,27 +143,33 @@ export const seoTorneo = (torneo: TorneoPublico, origen: string): Seo => {
     medida: afiche ? undefined : MEDIDA,
     alt: `Afiche de ${nombre}`,
     noIndexar: torneo.status === false,
-    datos: {
-      "@type": "Event",
-      name: nombre,
-      startDate: torneo.dateStart,
-      description: recortar(texto || resumen, 300),
-      image: [afiche || imagenPropia(origen, torneo.game)],
-      ...(torneo.organizer?.name && { organizer: { "@type": "Organization", name: textoPlano(torneo.organizer.name) } }),
-    },
+    contenido: { titulo: nombre, texto: recortar(texto ? `${resumen}. ${texto}` : resumen, 600) },
+    // Sin "Event": Google exige un lugar físico y rechaza los torneos en línea.
+    datos: [
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Inicio", item: `${origen}/` },
+          { "@type": "ListItem", position: 2, name: "Torneos", item: `${origen}/torneos` },
+          { "@type": "ListItem", position: 3, name: nombre },
+        ],
+      },
+    ],
   }
 }
 
 export const seoPagina = (pagina: PaginaPublica, origen: string, tipo: "equipo" | "organizador"): Seo => {
   const nombre = textoPlano(pagina.name)
   const imagen = pagina.banner || pagina.image
+  const texto = textoPlano(pagina.description)
   const porDefecto =
     tipo === "equipo"
       ? `Mira el equipo ${nombre} y los torneos que juega en ${SITIO}.`
       : `Torneos organizados por ${nombre} en ${SITIO}.`
   return {
     titulo: conSitio(recortar(nombre, 70)),
-    descripcion: recortar(textoPlano(pagina.description) || porDefecto, 200),
+    descripcion: recortar(texto || porDefecto, 200),
+    contenido: { titulo: nombre, texto: recortar(texto || porDefecto, 600) },
     imagen: imagen || imagenPropia(origen),
     medida: imagen ? undefined : MEDIDA,
     alt: nombre,
@@ -153,18 +179,19 @@ export const seoPagina = (pagina: PaginaPublica, origen: string, tipo: "equipo" 
 export const seoNoEncontrado = (origen: string): Seo => ({
   ...seoFijo("/", origen),
   titulo: conSitio("Página no encontrada"),
+  contenido: { titulo: "Página no encontrada", texto: "La página que buscas no existe o cambió de lugar." },
   datos: undefined,
   noIndexar: true,
 })
 
-const etiquetas = (seo: Seo, url: string) => {
+const etiquetas = (seo: Seo, url: string, canonica: string) => {
   const meta = (clave: "name" | "property", nombre: string, valor: string) =>
     `<meta ${clave}="${nombre}" content="${escapar(valor)}" />`
   return [
     `<title>${escapar(seo.titulo)}</title>`,
     meta("name", "description", seo.descripcion),
     meta("name", "robots", seo.noIndexar ? "noindex, follow" : "index, follow, max-image-preview:large"),
-    ...(seo.noIndexar ? [] : [`<link rel="canonical" href="${escapar(url)}" />`]),
+    ...(seo.noIndexar ? [] : [`<link rel="canonical" href="${escapar(canonica)}" />`]),
     meta("property", "og:site_name", SITIO),
     meta("property", "og:locale", "es_BO"),
     meta("property", "og:type", "website"),
@@ -180,17 +207,39 @@ const etiquetas = (seo: Seo, url: string) => {
     meta("name", "twitter:title", seo.titulo),
     meta("name", "twitter:description", seo.descripcion),
     meta("name", "twitter:image", seo.imagen),
-    ...(seo.datos
-      ? [
-          `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", ...seo.datos }).replace(/</g, "\\u003c")}</script>`,
-        ]
-      : []),
+    ...(seo.datos ?? []).map(
+      (dato) =>
+        `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", ...dato }).replace(/</g, "\\u003c")}</script>`,
+    ),
   ].join("\n    ")
 }
 
-/** Cambia el bloque marcado en `index.html`. Sin las marcas, devuelve la página igual. */
-export const ponerSeo = (html: string, seo: Seo, url: string) =>
-  html.replace(/<!--seo-->[\s\S]*?<!--\/seo-->/, () => etiquetas(seo, url))
+const ENLACES = [
+  ["/", "Inicio"],
+  ["/torneos", "Torneos"],
+  ["/sobre-nosotros", "Sobre nosotros"],
+  ["/contacto", "Contacto"],
+]
+
+/** React borra esto al arrancar. La clase `carga` lo muestra solo si la web tarda. */
+const portada = ({ titulo, texto }: NonNullable<Seo["contenido"]>) =>
+  [
+    `<main class="carga mx-auto flex min-h-screen max-w-3xl flex-col items-center justify-center px-6 text-center">`,
+    `<h1 class="titular break-words text-5xl sm:text-6xl">${escapar(titulo)}</h1>`,
+    `<p class="mt-5 text-lg text-noche-100">${escapar(texto)}</p>`,
+    `<nav class="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-3 font-semibold text-maiz-500">`,
+    ...ENLACES.map(([ruta, nombre]) => `<a href="${ruta}">${nombre}</a>`),
+    `</nav></main>`,
+  ].join("")
+
+/**
+ * Cambia el bloque marcado en `index.html` y pone el texto inicial. Sin las marcas, devuelve la página igual.
+ * `canonica` es la dirección que debe guardar Google cuando no es la misma que se está abriendo.
+ */
+export const ponerSeo = (html: string, seo: Seo, url: string, canonica = url) =>
+  html
+    .replace(/<!--seo-->[\s\S]*?<!--\/seo-->/, () => etiquetas(seo, url, canonica))
+    .replace('<div id="root"></div>', (vacio) => (seo.contenido ? `<div id="root">${portada(seo.contenido)}</div>` : vacio))
 
 export const sitemap = (origen: string, entradas: { ruta: string; fecha?: string }[]) => {
   const urls = entradas.map(
