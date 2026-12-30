@@ -10,6 +10,9 @@ import { Input } from "@/components/ui/input"
 import { isPlayerId } from "@/lib/mlbbId"
 import DetectLab from "./DetectLab"
 import HeroPicker from "./HeroPicker"
+import LiveDraftCard from "./LiveDraftCard"
+import type { DraftMemory } from "./useDraftMemory"
+import type { LiveDraft } from "./useLiveDraft"
 
 /** Largo máximo de un nombre en pantalla: el servidor lo corta igual. */
 const NICK = 24
@@ -53,9 +56,11 @@ type Props = {
   teams: Team[]
   heroes: { list: HeroCard[]; map: Map<string, HeroCard> }
   send: (event: DeskEvent) => Promise<boolean>
+  memory: DraftMemory
+  live: LiveDraft
 }
 
-function DraftTab({ desk, teams, heroes, send }: Props) {
+function DraftTab({ desk, teams, heroes, send, memory, live }: Props) {
   const [slot, setSlot] = useState<DraftSlot | null>(null)
   const [askClear, setAskClear] = useState(false)
   // Lo recién elegido, hasta que responda el servidor: así no se puede repetir en el lugar siguiente.
@@ -92,6 +97,7 @@ function DraftTab({ desk, teams, heroes, send }: Props) {
 
   return (
     <div className="space-y-5">
+      <LiveDraftCard live={live} memory={memory} heroes={heroes} send={send} />
       <div className="grid gap-7 sm:grid-cols-2">
         {SIDES.map((side) => {
           const team = desk.teams[side]
@@ -172,7 +178,7 @@ function DraftTab({ desk, teams, heroes, send }: Props) {
         })}
       </div>
       <Button type="button" variant="outline" onClick={() => setAskClear(true)}>Vaciar draft</Button>
-      <DetectLab heroes={heroes} />
+      <DetectLab heroes={heroes} memory={memory} />
 
       <ModalDelete
         isOpen={askClear}

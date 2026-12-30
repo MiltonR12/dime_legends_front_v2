@@ -58,6 +58,8 @@ const TILTS = [-20, 20]
 /** Parecido desde el que dos recortes son la misma cara: entre una captura y otra solo cambia el ruido. */
 const SAME = 0.985
 const REMEMBERED = 200
+/** Parecido desde el que un lugar sigue igual entre dos lecturas seguidas. */
+const STILL = 0.95
 
 type Slot = { kind: SlotKind; side: Side }
 export type Guess = { slug: string; score: number }
@@ -69,6 +71,8 @@ export type Scan = {
   /** Recorte que se guarda al aprender. */
   pixels: Uint8ClampedArray
   flat: boolean
+  /** Se vio la marca con la que el juego dibuja un lugar vacío: solo existe en la pantalla del draft. */
+  marked: boolean
   windows: Float32Array[]
   /** Parecido con las imágenes de la web, sin nada aprendido. */
   known: Guess[]
@@ -131,6 +135,9 @@ function dot(a: Float32Array, b: Float32Array) {
 }
 
 const closest = (windows: Float32Array[], vector: Float32Array) => windows.reduce((best, window) => Math.max(best, dot(window, vector)), -1)
+
+/** Si dos lecturas del mismo lugar muestran la misma cara, aunque la imagen haya temblado un poco. */
+export const sameFace = (a: Scan, b: Scan) => a.flat === b.flat && closest(a.windows, b.windows[b.windows.length >> 1]) >= STILL
 
 export function loadImage(url: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
@@ -277,7 +284,8 @@ async function scanSlot(image: HTMLImageElement, rect: Rect, { kind, side: team 
   const pixels = pixelsOf(image, ...area, SIZE)
   const windows = windowsOf(image, ...area)
   const around = kind === "ban" ? windowsOf(image, ...area, BAN_EDGE) : windows
-  const flat = textureOf(pixels) < FLAT[kind] || (kind === "pick" && team === "red" && isShade(pixels)) || refs.marks[kind].some((mark) => closest(around, mark) >= MARK[kind])
+  const marked = refs.marks[kind].some((mark) => closest(around, mark) >= MARK[kind])
+  const flat = marked || textureOf(pixels) < FLAT[kind] || (kind === "pick" && team === "red" && isShade(pixels))
 
   let known: Guess[] = []
   if (flat) {
@@ -297,14 +305,25 @@ async function scanSlot(image: HTMLImageElement, rect: Rect, { kind, side: team 
 
   const thumb = canvasOf(Math.max(1, Math.round((w / h) * 96)), 96)
   thumb.context.drawImage(image, x, y, w, h, 0, 0, thumb.canvas.width, 96)
-  return { kind, thumb: thumb.canvas.toDataURL("image/jpeg", 0.85), pixels, flat, windows, known, lane: kind === "pick" && team === "blue" ? laneOf(image, x, y, h, refs.roles) : null }
+  return { kind, thumb: thumb.canvas.toDataURL("image/jpeg", 0.85), pixels, flat, marked, windows, known, lane: kind === "pick" && team === "blue" ? laneOf(image, x, y, h, refs.roles) : null }
 }
+
+/** Suelta el hilo un momento. Con `setTimeout` el navegador lo frena a uno por segundo cuando la página queda tapada por OBS. */
+const breathe = () =>
+  new Promise<void>((resolve) => {
+    const { port1, port2 } = new MessageChannel()
+    port1.onmessage = () => {
+      port1.close()
+      resolve()
+    }
+    port2.postMessage(null)
+  })
 
 /** Lee todos los lugares. Los bans van de a uno y sueltan el hilo; los picks se reparten en segundo plano. */
 export async function scanShot(image: HTMLImageElement, cells: Rect[], slots: Slot[], refs: Refs, signal: AbortSignal): Promise<Scan[] | null> {
   const jobs: Promise<Scan | null>[] = []
   for (const [index, rect] of cells.entries()) {
-    await new Promise((resolve) => setTimeout(resolve))
+    await breathe()
     if (signal.aborted) return null
     jobs.push(scanSlot(image, rect, slots[index], refs, signal))
   }

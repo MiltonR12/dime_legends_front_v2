@@ -1,18 +1,15 @@
 import { useEffect, useRef, useState, type DragEvent } from "react"
 import { ImagePlus, Loader2, X } from "lucide-react"
-import { defaultBoxes, GROUPS, isMeasured, mirrorBox, SLOTS, type Boxes, type GroupKey } from "@/broadcast/boxes"
-import type { HeroCard } from "@/broadcast/types"
-import FilterTabs from "@/components/admin/FilterTabs"
+import { defaultBoxes, GROUPS, isMeasured, SLOTS } from "@/broadcast/boxes"
 import ModalDelete from "@/components/modals/ModalDelete"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
-import DetectBoxes from "./DetectBoxes"
+import BoxesEditor from "./BoxesEditor"
 import DetectSlot from "./DetectSlot"
+import type { Heroes } from "./HeroSearch"
+import type { DraftMemory } from "./useDraftMemory"
 import { tallyOf, useDetectLab, type Shot } from "./useDetectLab"
-
-const GROUP_OPTIONS = GROUPS.map(({ key, label }) => ({ value: key, label }))
 
 /** Con menos lugares reconocidos que esto, lo más probable es que los cuadros no calcen. */
 const FEW = 8
@@ -20,15 +17,14 @@ const FEW = 8
 const count = (amount: number, one: string, many: string) => `${amount} ${amount === 1 ? one : many}`
 
 /** Probar con capturas guardadas si el draft se reconoce bien. No toca la mesa ni lo que está al aire. */
-function DetectLab({ heroes }: { heroes: { list: HeroCard[]; map: Map<string, HeroCard> } }) {
+function DetectLab({ heroes, memory }: { heroes: Heroes; memory: DraftMemory }) {
   const [open, setOpen] = useState(false)
   const [current, setCurrent] = useState("")
   const [editing, setEditing] = useState(false)
-  const [group, setGroup] = useState<GroupKey>("blue-ban")
   const [over, setOver] = useState(false)
   const [askForget, setAskForget] = useState(false)
   const input = useRef<HTMLInputElement>(null)
-  const lab = useDetectLab(heroes.list, open)
+  const lab = useDetectLab(memory)
   const { shots, samples, shared, placed, readings } = lab
   const lessons = [...new Map([...shared, ...samples].map((sample) => [sample.id, sample])).values()]
   const taught = samples.length > 0 || shared.some(({ mine }) => mine)
@@ -36,7 +32,6 @@ function DetectLab({ heroes }: { heroes: { list: HeroCard[]; map: Map<string, He
   const shot = shots.find(({ id }) => id === current) ?? shots[0]
   const reading = shot && readings.now.get(shot.id)
   const boxes = placed[shot?.shape ?? ""] ?? defaultBoxes(shot?.shape ?? "")
-  const place = (next: Partial<Boxes>) => shot && lab.place(shot.shape, { ...boxes, ...next })
   const tally = tallyOf(shots, readings.now)
   const plainTally = tallyOf(shots, readings.now, readings.plain)
   const rest = reading && shot ? SLOTS.flatMap((_, slot) => (shot.truth[slot] === undefined && reading[slot].status !== "unknown" ? [slot] : [])) : []
@@ -82,17 +77,11 @@ function DetectLab({ heroes }: { heroes: { list: HeroCard[]; map: Map<string, He
     },
   }
 
-  const twin = GROUPS.find(({ key }) => key === group)
-  const other = GROUPS.find(({ kind, side }) => kind === twin?.kind && side !== twin?.side)
-
   return (
     <section className="space-y-3 border-t border-admin-border pt-5">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-sm font-semibold text-admin-text">Detección automática</h2>
-        <Badge variant="outline">Opcional, en prueba</Badge>
-      </div>
+      <h2 className="text-sm font-semibold text-admin-text">Probar con imágenes</h2>
       <p className="max-w-prose text-sm leading-6 text-admin-muted">Sube capturas de la selección de personajes y revisa si los reconoce bien. No cambia nada de tu transmisión.</p>
-      <Button type="button" variant="outline" onClick={() => setOpen(true)}><ImagePlus /> Probar con imágenes</Button>
+      <Button type="button" variant="outline" onClick={() => { memory.load(); setOpen(true) }}><ImagePlus /> Elegir capturas</Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="h-[calc(100dvh-2rem)] max-w-6xl">
@@ -151,52 +140,19 @@ function DetectLab({ heroes }: { heroes: { list: HeroCard[]; map: Map<string, He
                   <Button type="button" variant="outline" className="h-14 md:h-14" onClick={() => input.current?.click()}><ImagePlus /> Agregar</Button>
                 </div>
 
-                <div className="space-y-3">
-                  <DetectBoxes
-                    src={shot.url}
-                    width={shot.image.naturalWidth}
-                    height={shot.image.naturalHeight}
-                    boxes={boxes}
-                    editing={editing}
-                    active={group}
-                    onActive={setGroup}
-                    onCommit={(key, box) => place({ [key]: box })}
-                  />
-                  {editing ? (
-                    <div className="space-y-3">
-                      {misfit && <p role="alert" className="text-sm text-admin-warning">Reconoció muy pocos: parece que los cuadros no calzan con esta pantalla.</p>}
-                      <p className="text-sm text-admin-muted">Arrastra cada zona hasta que sus 5 cuadros caigan justo sobre los personajes. Estírala desde las esquinas. Solo se hace una vez por cada tipo de pantalla.</p>
-                      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-                        <FilterTabs label="Zona" value={group} options={GROUP_OPTIONS} onChange={setGroup} />
-                        <label className="flex items-center gap-2 text-[13px] text-admin-muted">
-                          Separación
-                          <input
-                            type="range"
-                            min={0}
-                            max={1}
-                            step={0.02}
-                            value={boxes[group].gap}
-                            onChange={(event) => place({ [group]: { ...boxes[group], gap: Number(event.target.value) } })}
-                            className="w-32 accent-[rgb(var(--admin-accent))]"
-                          />
-                        </label>
-                        {other && <Button type="button" variant="outline" size="sm" onClick={() => place({ [other.key]: mirrorBox(boxes[group]) })}>Copiar a {other.label.toLowerCase()}</Button>}
-                        <Button
-                          type="button"
-                          size="sm"
-                          onClick={() => {
-                            if (!placed[shot.shape]) place({})
-                            setEditing(false)
-                          }}
-                        >
-                          Listo
-                        </Button>
-                      </div>
-                    </div>
-                  ) : (
-                    <Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}>Acomodar los cuadros</Button>
-                  )}
-                </div>
+                <BoxesEditor
+                  src={shot.url}
+                  width={shot.image.naturalWidth}
+                  height={shot.image.naturalHeight}
+                  boxes={boxes}
+                  editing={editing}
+                  misfit={misfit}
+                  onEdit={(next) => {
+                    if (!next && !placed[shot.shape]) lab.place(shot.shape, boxes)
+                    setEditing(next)
+                  }}
+                  onPlace={(next) => lab.place(shot.shape, next)}
+                />
 
                 {reading && shot.scans ? (
                   <div className={cn("space-y-4 transition-opacity duration-150", shot.stale && "opacity-50")}>

@@ -2,10 +2,8 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { DeskSelect } from "./DeskSelect"
-import { SCREEN_LABEL, SCREENS, type HeroCard, type ScreenId } from "@/broadcast/types"
-import { TOURNAMENT_STEPS, defaultRects, guessesToSlots } from "@/broadcast/steps"
-import { captureSource, connectObs, listScenes, listSources, switchScene } from "@/ia/obs"
-import { rankSlots } from "@/ia/detect"
+import { SCREEN_LABEL, SCREENS, type ScreenId } from "@/broadcast/types"
+import { connectObs, listScenes, OBS_URL, switchScene } from "@/ia/obs"
 
 const SCENE_KEY = "dime-obs-scenes"
 const EMPTY = "__empty__"
@@ -27,19 +25,11 @@ function readScenes(): Record<ScreenId, string> {
   return Object.fromEntries(SCREENS.map((screen) => [screen, sceneText(saved, screen)])) as Record<ScreenId, string>
 }
 
-function ObsConnect({
-  heroes,
-  onApply,
-}: {
-  heroes: HeroCard[]
-  onApply: (slots: ReturnType<typeof guessesToSlots>) => void
-}) {
-  const [url, setUrl] = useState("ws://127.0.0.1:4455")
+function ObsConnect() {
+  const [url, setUrl] = useState(OBS_URL)
   const [password, setPassword] = useState("")
   const [connected, setConnected] = useState(false)
   const [scenes, setScenes] = useState<string[]>([])
-  const [sources, setSources] = useState<string[]>([])
-  const [source, setSource] = useState("")
   const [sceneMap, setSceneMap] = useState(readScenes)
   const [note, setNote] = useState("")
   const [error, setError] = useState("")
@@ -48,10 +38,7 @@ function ObsConnect({
     setError("")
     try {
       await connectObs(url, password)
-      const [nextScenes, nextSources] = await Promise.all([listScenes(), listSources()])
-      setScenes(nextScenes)
-      setSources(nextSources)
-      setSource(nextSources[0] ?? "")
+      setScenes(await listScenes())
       setConnected(true)
       setNote("OBS conectado en esta computadora.")
     } catch {
@@ -75,26 +62,6 @@ function ObsConnect({
       setNote(`Escena ${scene}`)
     } catch {
       setError("No se pudo cambiar la escena.")
-    }
-  }
-
-  async function detect() {
-    if (!source) return
-    setError("")
-    setNote("Leyendo la captura…")
-    try {
-      const data = await captureSource(source)
-      const image = await new Promise<HTMLImageElement>((resolve, reject) => {
-        const node = new Image()
-        node.onload = () => resolve(node)
-        node.onerror = () => reject(new Error("captura"))
-        node.src = data
-      })
-      const guesses = await rankSlots(image, defaultRects(TOURNAMENT_STEPS), heroes)
-      onApply(guessesToSlots(guesses.map((options) => options[0]?.slug ?? null)))
-      setNote("Héroes aplicados desde la captura.")
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "No se pudo detectar el draft.")
     }
   }
 
@@ -143,24 +110,6 @@ function ObsConnect({
                 </div>
               )
             })}
-          </div>
-          <div className="flex flex-wrap items-end gap-3">
-            <DeskSelect
-              label="Fuente del emulador"
-              className="min-w-56"
-              value={source || EMPTY}
-              onChange={(next) => {
-                if (next !== EMPTY) setSource(next)
-              }}
-              options={
-                sources.length
-                  ? sources.map((item) => ({ value: item, label: item }))
-                  : [{ value: EMPTY, label: "Sin fuentes" }]
-              }
-            />
-            <Button type="button" variant="outline" onClick={detect}>
-              Detectar héroes
-            </Button>
           </div>
         </div>
       )}

@@ -16,11 +16,14 @@ import { useTournament } from "@/hooks/tournament"
 import CloseTab from "./CloseTab"
 import ControlTab from "./ControlTab"
 import DesignTab from "./DesignTab"
+import DraftAsk from "./DraftAsk"
 import DraftTab from "./DraftTab"
 import LivePanel from "./LivePanel"
 import MatchPicker from "./MatchPicker"
 import ObsTab from "./ObsTab"
 import WaitTab from "./WaitTab"
+import { useDraftMemory } from "./useDraftMemory"
+import { useLiveDraft } from "./useLiveDraft"
 
 const NO_TEAMS: Team[] = []
 const NO_BATTLES: TBattle[] = []
@@ -82,6 +85,9 @@ function Desk({ id }: { id: string }) {
     [id, put],
   )
   const settled = useCallback(() => Promise.all(sending.current), [])
+  // Aquí y no en la pestaña Draft: sigue leyendo aunque se cambie de pestaña.
+  const memory = useDraftMemory(heroes.list)
+  const live = useLiveDraft({ desk, memory, send })
 
   if (isLoading) return <PageLoading />
   if (!mobile) return <p className="text-sm text-admin-muted">La transmisión está en los torneos de Mobile Legends.</p>
@@ -128,7 +134,7 @@ function Desk({ id }: { id: string }) {
             {TABS.map(([value, label]) => <TabsTrigger key={value} value={value}>{label}</TabsTrigger>)}
           </TabsList>
           <TabsContent value="control"><ControlTab desk={desk} send={send} /></TabsContent>
-          <TabsContent value="draft"><DraftTab desk={desk} teams={teams} heroes={heroes} send={send} /></TabsContent>
+          <TabsContent value="draft"><DraftTab desk={desk} teams={teams} heroes={heroes} send={send} memory={memory} live={live} /></TabsContent>
           <TabsContent value="cierre">
             <CloseTab id={id} desk={desk} heroes={heroes.map} battles={battles} role={role} rosterOf={rosterOf} playerNames={playerNames} send={send} settled={settled} onDesk={put} />
           </TabsContent>
@@ -136,9 +142,10 @@ function Desk({ id }: { id: string }) {
           <TabsContent value="diseno">
             <DesignTab desk={desk} send={send} />
           </TabsContent>
-          <TabsContent value="obs"><ObsTab id={id} heroes={heroes.list} send={send} /></TabsContent>
+          <TabsContent value="obs"><ObsTab id={id} /></TabsContent>
         </Tabs>
       </div>
+      <DraftAsk live={live} heroes={heroes} />
     </div>
   )
 }

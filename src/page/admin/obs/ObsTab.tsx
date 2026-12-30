@@ -1,5 +1,5 @@
 import { Copy } from "lucide-react"
-import { SCREEN_LABEL, SCREENS, type DeskEvent, type HeroCard } from "@/broadcast/types"
+import { SCREEN_LABEL, SCREENS } from "@/broadcast/types"
 import { Button } from "@/components/ui/button"
 import { CustomToast } from "@/lib/handleToast"
 import ObsConnect from "./ObsConnect"
@@ -20,7 +20,7 @@ function LinkRow({ label, href }: { label: string; href: string }) {
   )
 }
 
-function ObsTab({ id, heroes, send }: { id: string; heroes: HeroCard[]; send: (event: DeskEvent) => Promise<boolean> }) {
+function ObsTab({ id }: { id: string }) {
   const href = `${window.location.origin}/obs/${id}`
   return (
     <div className="space-y-8">
@@ -44,7 +44,8 @@ function ObsTab({ id, heroes, send }: { id: string; heroes: HeroCard[]; send: (e
           {SCREENS.map((screen) => <LinkRow key={screen} label={SCREEN_LABEL[screen]} href={`${href}/${screen}`} />)}
         </div>
       </details>
-      <ObsConnect heroes={heroes} onApply={(slots) => send({ type: "detected", ...slots })} />
+      <ObsConnect />
+      <p className="text-sm leading-6 text-admin-muted">Para que el draft se llene solo, activa la detección automática en la pestaña Draft.</p>
     </div>
   )
 }

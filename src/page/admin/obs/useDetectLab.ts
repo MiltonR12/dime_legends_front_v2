@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { cellsOf, defaultBoxes, readBoxes, saveBoxes, shapeOf, SLOTS, type Boxes } from "@/broadcast/boxes"
-import type { HeroCard } from "@/broadcast/types"
-import { clearSamplesApi, getSamplesApi, saveSamplesApi, type SharedSample } from "@/app/api/broadcast/samplesApi"
-import { clearSamples, loadSamples, saveSamples, type Sample } from "@/ia/memory"
-import { judgeShot, loadImage, loadRefs, scanShot, type Reading, type Refs, type Scan } from "@/ia/reader"
+import { useEffect, useMemo, useRef, useState } from "react"
+import { cellsOf, defaultBoxes, shapeOf, SLOTS, type Boxes } from "@/broadcast/boxes"
+import type { Sample } from "@/ia/memory"
+import { judgeShot, loadImage, scanShot, type Reading, type Scan } from "@/ia/reader"
 import { CustomToast } from "@/lib/handleToast"
+import type { DraftMemory } from "./useDraftMemory"
 
 const KINDS = SLOTS.map(({ kind }) => kind)
 const MAX_BYTES = 20 * 1024 * 1024
@@ -60,54 +59,10 @@ const samplesOf = (shot: Pick<Shot, "id" | "truth">, scans: Scan[], slots: numbe
     return [{ id: `${shot.id}:${slot}`, shot: shot.id, slot, kind: KINDS[slot], slug, pixels: scans[slot].pixels, crop: 3 }]
   })
 
-export function useDetectLab(heroes: HeroCard[], open: boolean) {
+export function useDetectLab(memory: DraftMemory) {
+  const { refs, samples, shared, known, placed, ready, learn, share } = memory
   const [shots, setShots] = useState<Shot[]>([])
-  const [samples, setSamples] = useState<Sample[]>([])
-  /** Lo enseñado desde otras computadoras. Va aparte: ayuda a reconocer, pero no cuenta como revisado aquí. */
-  const [shared, setShared] = useState<SharedSample[]>([])
-  const [placed, setPlaced] = useState(readBoxes)
-  const [refs, setRefs] = useState<Refs | null>(null)
   const [error, setError] = useState("")
-  const ready = useRef<Promise<Sample[]> | null>(null)
-
-  useEffect(() => {
-    if (!open || refs || !heroes.length) return
-    let alive = true
-    setError("")
-    ready.current ??= loadSamples().catch(() => [])
-    Promise.all([loadRefs(heroes), ready.current])
-      .then(([nextRefs, saved]) => {
-        if (!alive) return nextRefs.close()
-        setRefs(nextRefs)
-        setSamples((current) => (current.length ? current : saved))
-      })
-      .catch((caught) => alive && setError(caught instanceof Error ? caught.message : "No se pudo preparar la detección."))
-    return () => {
-      alive = false
-    }
-  }, [open, heroes, refs])
-
-  useEffect(() => () => refs?.close(), [refs])
-
-  // Llega cuando llega: sin servidor se sigue con lo guardado en este navegador.
-  useEffect(() => {
-    if (!open) return
-    let alive = true
-    getSamplesApi().then(
-      (list) => alive && setShared(list),
-      () => undefined,
-    )
-    return () => {
-      alive = false
-    }
-  }, [open])
-
-  const learn = useCallback((next: Sample[]) => {
-    if (!next.length) return
-    const ids = new Set(next.map(({ id }) => id))
-    setSamples((current) => [...current.filter(({ id }) => !ids.has(id)), ...next])
-    saveSamples(next).catch(() => CustomToast.warning("Lo aprendido vale solo hasta cerrar esta página: el navegador no dejó guardarlo."))
-  }, [])
 
   // Lee de a una las capturas nuevas y las que quedaron con cuadros viejos.
   const pending = shots.find((shot) => shot.stale)
@@ -181,9 +136,7 @@ export function useDetectLab(heroes: HeroCard[], open: boolean) {
 
   /** Solo vuelve a leer las capturas de esa forma: lo aprendido con las demás sigue valiendo. */
   function place(shape: string, boxes: Boxes) {
-    const next = { ...placed, [shape]: boxes }
-    setPlaced(next)
-    saveBoxes(next)
+    memory.place(shape, boxes)
     setShots((list) => list.map((shot) => (shot.shape === shape ? { ...shot, stale: true } : shot)))
   }
 
@@ -201,30 +154,23 @@ export function useDetectLab(heroes: HeroCard[], open: boolean) {
       const changed = shot.truth[slot] !== undefined && shot.truth[slot] !== slug
       return known && !changed ? [] : [slot]
     })
-    const next = samplesOf({ id: shot.id, truth }, shot.scans, lessons)
-    if (next.length) saveSamplesApi(next).catch(() => CustomToast.warning("Lo aprendido quedó solo en este navegador: no se pudo guardar en el servidor."))
+    share(samplesOf({ id: shot.id, truth }, shot.scans, lessons))
   }
 
   function forget() {
-    ready.current = Promise.resolve([])
-    setSamples([])
-    setShared((list) => list.filter(({ mine }) => !mine))
-    clearSamplesApi().catch(() => CustomToast.error("No se pudo borrar lo aprendido en el servidor."))
+    memory.forget()
     setShots((list) => list.map((shot) => ({ ...shot, truth: shot.truth.map(() => undefined) })))
-    clearSamples().catch(() => CustomToast.error("El navegador no dejó borrar lo aprendido."))
   }
 
   // Una captura nunca se compara con sus propios recortes: siempre acertaría y la prueba no diría nada.
   const readings = useMemo(() => {
     const read = (shot: Shot, memory: Sample[]) => (shot.scans ? judgeShot(shot.scans, memory) : [])
     const done = shots.filter(({ scans }) => scans)
-    const own = new Set(samples.map(({ id }) => id))
-    const memory = [...shared.filter(({ id }) => !own.has(id)), ...samples]
     return {
-      now: new Map(done.map((shot) => [shot.id, read(shot, memory.filter((sample) => sample.shot !== shot.id))])),
+      now: new Map(done.map((shot) => [shot.id, read(shot, known.filter((sample) => sample.shot !== shot.id))])),
       plain: new Map(done.map((shot) => [shot.id, read(shot, [])])),
     }
-  }, [shots, samples, shared])
+  }, [shots, known])
 
-  return { shots, samples, shared, placed, readings, error, loading: !refs && !error, add, remove, place, review, forget }
+  return { shots, samples, shared, placed, readings, error: memory.error || error, add, remove, place, review, forget }
 }
