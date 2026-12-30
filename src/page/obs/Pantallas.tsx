@@ -7,6 +7,7 @@ import {
   SIDES,
   clockMs,
   formatClock,
+  winsNeeded,
   type DeskRow,
   type DeskState,
   type HeroCard,
@@ -399,6 +400,14 @@ export function Marcador({ state }: ScreenProps) {
   )
 }
 
+/** Con las estadísticas en pantalla y sin guardar, la serie ya cuenta esta partida: si no, saldría "Gana" con el marcador de antes. */
+const scoreAfter = (state: DeskState) => {
+  const { winner, rows, gameId } = state.result
+  if (gameId || !winner || !rows.length) return scoreText(state)
+  const { score, bestOf } = state.series
+  return scoreText({ ...state, series: { ...state.series, score: { ...score, [winner]: Math.min(winsNeeded(bestOf), score[winner] + 1) } } })
+}
+
 const mvpOf = (rows: DeskRow[]) => rows.find((row) => row.mvp)
 
 function TablaEquipo({ state, side, rows, heroes, turn }: { state: DeskState; side: Side; rows: DeskRow[]; heroes: Map<string, HeroCard>; turn: number }) {
@@ -463,7 +472,7 @@ export function Resultado({ state, heroes }: ScreenProps) {
             </Texto>
           </Placa>
           <div className="w-[320px] shrink-0 text-center">
-            {state.series.bestOf > 1 && <div className="ov-t ov-num" style={{ "--s": 116 } as CSSProperties}>{scoreText(state)}</div>}
+            {state.series.bestOf > 1 && <div className="ov-t ov-num" style={{ "--s": 116 } as CSSProperties}>{scoreAfter(state)}</div>}
             {durationSec > 0 && <Texto size={34} align="center" className="ov-suave ov-num">Duración {minutes(durationSec)}</Texto>}
           </div>
         </div>

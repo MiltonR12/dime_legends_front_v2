@@ -447,7 +447,7 @@ function CloseTab({ id, desk, heroes, battles, role, rosterOf, playerNames, resu
                 ¿De dónde saco el ID de la sala?
               </summary>
               <p className="mt-2">
-                No hace falta si creas la sala aquí: antes de jugar toca Crear sala, junto al cruce, y al terminar trae el resultado con un botón.
+                No hace falta si creas la sala aquí: antes de jugar toca Crear sala, junto al cruce, y al terminar las estadísticas llegan solas.
               </p>
               <p className="mt-2">
                 Si la creaste en la{" "}

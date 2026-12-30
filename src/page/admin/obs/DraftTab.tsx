@@ -116,7 +116,7 @@ function DraftTab({ desk, teams, playerNames, heroes, send, memory, live }: Prop
                         <span className="min-w-0">
                           <span className="block truncate text-sm text-admin-text">{LANE_LABEL[player.lane]}</span>
                           <span className="block truncate text-[13px] leading-5 text-admin-muted">
-                            {hero?.name ?? "Elegir personaje"}
+                            {hero?.name ?? "Elegir"}
                           </span>
                         </span>
                       </button>
