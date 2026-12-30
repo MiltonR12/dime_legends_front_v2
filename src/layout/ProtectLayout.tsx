@@ -1,5 +1,6 @@
 import { useAuth } from '@/hooks/auth'
-import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
+import TelefonoLayout from './TelefonoLayout'
 
 function ProtectLayout() {
 
@@ -20,7 +21,7 @@ function ProtectLayout() {
     return <Navigate to={`/login?next=${encodeURIComponent(next)}`} replace />
   }
 
-  return <Outlet />
+  return <TelefonoLayout />
 }
 
 export default ProtectLayout

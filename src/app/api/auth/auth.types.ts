@@ -6,7 +6,8 @@ export interface User {
   password: string;
   biography: string;
   image: string;
-  contact: string;
+  /** Con el código de país y sin el "+". */
+  contact: number | null;
   page: {
     name: string;
     description: string | null;

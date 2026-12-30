@@ -14,6 +14,7 @@ const ROUTE_TITLES: [pattern: string, title: string][] = [
   ["/contacto", "Contacto"],
   ["/login", "Iniciar sesión"],
   ["/register", "Crear cuenta"],
+  ["/completar-registro", "Completa tu registro"],
   ["/torneo/team/create/:id", "Inscribir equipo"],
   ["/invitacion/:token", "Invitación"],
   ["/admin", "Resumen"],

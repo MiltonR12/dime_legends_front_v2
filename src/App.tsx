@@ -4,7 +4,9 @@ import HomePage from './page/HomePage'
 import AuthLayout from './layout/AuthLayout'
 import LoginPage from './page/auth/LoginPage'
 import RegisterPage from './page/auth/RegisterPage'
+import CompletePage from './page/auth/CompletePage'
 import ProtectLayout from './layout/ProtectLayout'
+import TelefonoLayout from './layout/TelefonoLayout'
 import { useCurrentUser, useSessionExpired } from './hooks/auth'
 import TorneoListPage from './page/TorneoListPage'
 import TorneoPage from './page/TorneoPage'
@@ -56,8 +58,10 @@ function App() {
           <Route path="contacto" element={<ContactPage />} />
           <Route path="torneos" element={<TorneoListPage />} />
           <Route path='torneo/:id' element={<TorneoPage />} />
-          <Route path="invitacion/:token" element={<InvitePage />} />
-          <Route path="equipo/unirse/:code" element={<JoinTeamPage />} />
+          <Route element={<TelefonoLayout />}>
+            <Route path="invitacion/:token" element={<InvitePage />} />
+            <Route path="equipo/unirse/:code" element={<JoinTeamPage />} />
+          </Route>
           <Route path="equipo/:id" element={<TeamPublicPage />} />
           <Route path="organizador/:id" element={<OrganizerPublicPage />} />
         </Route>
@@ -65,8 +69,11 @@ function App() {
         <Route element={<AuthLayout />}>
           <Route path="login" element={<LoginPage />} />
           <Route path="register" element={<RegisterPage />} />
+          <Route path="completar-registro" element={<CompletePage />} />
         </Route>
-        <Route path='torneo/team/create/:id' element={<CreateTeamPage />} />
+        <Route element={<TelefonoLayout />}>
+          <Route path='torneo/team/create/:id' element={<CreateTeamPage />} />
+        </Route>
         <Route element={<ProtectLayout />}>
           <Route path="perfil" element={<Navigate to="/admin/perfil" replace />} />
           <Route path="admin" element={<Suspense fallback={<div className="min-h-svh bg-admin-bg" />}><AdminLayout /></Suspense>}>

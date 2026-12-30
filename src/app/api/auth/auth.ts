@@ -8,7 +8,6 @@ export interface PRegister {
   lastName: string;
   email: string;
   password: string;
-  contact: number
 }
 
 export interface PCreatePage {

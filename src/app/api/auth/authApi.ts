@@ -25,6 +25,12 @@ export const authRegisterApi = async (payload: PRegister) => {
   await axios.post<ApiResponse>("/register", payload);
 };
 
+/** `contact` lleva el código de país: +59171234567 */
+export const saveContactApi = async (contact: string) => {
+  const { data } = await axios.patch<ApiResponse<User>>("/user/contact", { contact });
+  return data.data;
+};
+
 export const validateTokenApi = async () => {
   const { data } = await axios.get<ApiResponse<Session>>("/validate-token");
   return saveSession(data.data);

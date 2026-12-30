@@ -62,7 +62,7 @@ function ProfilePage() {
           <dl className="-my-3 divide-y divide-admin-border">
             <Detail label="Nombre">{name}</Detail>
             <Detail label="Correo">{user.email}</Detail>
-            <Detail label="Teléfono">{user.contact || <span className="text-admin-muted">Sin dato</span>}</Detail>
+            <Detail label="Teléfono">{user.contact ? `+${user.contact}` : <span className="text-admin-muted">Sin dato</span>}</Detail>
           </dl>
         </FormSection>
 

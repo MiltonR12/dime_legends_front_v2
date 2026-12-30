@@ -1,16 +1,17 @@
 import { Form, Formik } from "formik"
 import { Link, useNavigate, useSearchParams } from "react-router-dom"
-import { useLoginGoogle, useRegister } from "@/hooks/auth"
+import { useLogin, useLoginGoogle, useRegister } from "@/hooks/auth"
 import { returnPath } from "@/lib/returnPath"
+import { trasEntrar } from "@/lib/telefono"
 import { registerValidation } from "@/lib/validations"
 import { GoogleLogin } from "@react-oauth/google"
 import { Separator } from "@/components/ui/separator"
-import { User, Phone, Loader2, UserPlus } from "lucide-react"
+import { User, Loader2, UserPlus } from "lucide-react"
 import CustomInput from "./CustomInput"
-import InputPhone from "../input/InputPhone"
 
 function RegisterForm() {
   const { mutateAsync: registerUser } = useRegister()
+  const { mutateAsync: login } = useLogin()
   const { mutateAsync: loginGoogle } = useLoginGoogle()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
@@ -24,13 +25,16 @@ function RegisterForm() {
         lastName: "",
         email: "",
         password: "",
-        contact: 0,
       }}
       onSubmit={(values, { setSubmitting }) => {
         registerUser(values)
-          .then(() => {
-            navigate(loginTo)
-          })
+          .then(() =>
+            // Entra de una vez para que solo le falte dar su número
+            login(values).then(
+              (user) => navigate(trasEntrar(user, next)),
+              () => navigate(loginTo),
+            ),
+          )
           .catch(() => {
             setSubmitting(false)
           })
@@ -79,16 +83,6 @@ function RegisterForm() {
               placeholder="••••••••"
               variant="outline"
             />
-
-            <InputPhone
-              label="Teléfono de contacto"
-              id="contact"
-              name="contact"
-              placeholder="Tu número de teléfono"
-              variant="outline"
-              icon={<Phone className="h-5 w-5 text-aji-400" />}
-            />
-
           </div>
 
           <button
@@ -121,8 +115,8 @@ function RegisterForm() {
                   const token = credentialResponse.credential
                   if (!token) return
                   loginGoogle(token)
-                    .then(() => {
-                      navigate(next)
+                    .then((user) => {
+                      navigate(trasEntrar(user, next))
                     })
                     .catch(() => undefined)
                 }}

@@ -14,7 +14,6 @@ export const registerValidation = Yup.object().shape({
   password: Yup.string()
     .min(8, "Usa al menos 8 caracteres")
     .required("Contraseña requerida"),
-  contact: Yup.number().typeError("Contacto requerido").required("Contacto requerido"),
 });
 
 export const createPageValidation = Yup.object().shape({

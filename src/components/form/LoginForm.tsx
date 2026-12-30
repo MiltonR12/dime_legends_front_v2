@@ -5,6 +5,7 @@ import { loginValidation } from "@/lib/validations"
 import { GoogleLogin } from "@react-oauth/google"
 import { CustomToast } from "@/lib/handleToast"
 import { returnPath } from "@/lib/returnPath"
+import { trasEntrar } from "@/lib/telefono"
 import { Separator } from "@/components/ui/separator"
 import { Mail, Lock, Loader2 } from "lucide-react"
 import CustomInput from "./CustomInput"
@@ -22,8 +23,8 @@ function LoginForm() {
       initialValues={{ email: "", password: "" }}
       onSubmit={(values, { setSubmitting }) => {
         login(values)
-          .then(() => {
-            navigate(next)
+          .then((user) => {
+            navigate(trasEntrar(user, next))
           })
           .catch(() => undefined)
           .finally(() => {
@@ -82,8 +83,8 @@ function LoginForm() {
                   const token = credentialResponse.credential
                   if (!token) return
                   loginGoogle(token)
-                    .then(() => {
-                      navigate(next)
+                    .then((user) => {
+                      navigate(trasEntrar(user, next))
                     })
                     .catch(() => undefined)
                 }}

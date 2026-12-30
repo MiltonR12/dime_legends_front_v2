@@ -8,6 +8,7 @@ import {
   authLoginGoogleApi,
   authRegisterApi,
   createPageApi,
+  saveContactApi,
   updatePageApi,
   validateTokenApi,
 } from "@/app/api/auth/authApi"
@@ -90,6 +91,15 @@ export function useLoginGoogle() {
 export function useRegister() {
   return useMutation({
     mutationFn: (data: PRegister) => authRegisterApi(data),
+  })
+}
+
+// PATCH /user/contact
+export function useSaveContact() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (contact: string) => saveContactApi(contact),
+    onSuccess: (user) => qc.setQueryData(queryKeys.auth.me, user),
   })
 }
 

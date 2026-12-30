@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from "react"
 import { Form, Formik } from "formik"
 import { AnimatePresence, motion } from "framer-motion"
 import { FaWhatsapp } from "react-icons/fa"
-import { isPossiblePhoneNumber } from "react-phone-number-input"
 import * as Yup from "yup"
 import { escribirContacto } from "@/lib/comunidad"
+import { telefonoSchema } from "@/lib/telefono"
 import CustomInput from "../form/CustomInput"
 import InputPhone from "../input/InputPhone"
 import InputTextArea from "../input/InputTextArea"
@@ -18,9 +18,7 @@ const esquema = Yup.object().shape({
   firstName: Yup.string().trim().required("Escribe tu nombre"),
   lastName: Yup.string().trim().required("Escribe tu apellido"),
   email: Yup.string().trim().email("Revisa el correo, le falta algo").required("Escribe tu correo"),
-  phone: Yup.string()
-    .required("Escribe tu teléfono")
-    .test("telefono", "Revisa el teléfono, no parece completo", (valor) => !valor || isPossiblePhoneNumber(valor)),
+  phone: telefonoSchema,
   // Un enlace de WhatsApp demasiado largo puede llegar cortado
   message: Yup.string().trim().required("Escribe tu mensaje").max(1500, "El mensaje es muy largo, resúmelo un poco"),
 })
