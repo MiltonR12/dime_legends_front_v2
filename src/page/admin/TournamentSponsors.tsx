@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { ErrorMessage, FieldArray, Formik, useField, useFormikContext } from "formik"
+import { ErrorMessage, Formik, useFormikContext } from "formik"
 import FormPanel, { PanelForm } from "@/components/admin/FormPanel"
 import { cn } from "@/lib/utils"
 import { useDropzone } from "react-dropzone"
@@ -7,6 +7,9 @@ import { ImagePlus, Pencil, Plus, Trash2 } from "lucide-react"
 import * as Yup from "yup"
 import type { SponsorDraft } from "@/app/api/tournament/tournament"
 import type { TournamentOne } from "@/app/api/tournament/tournament.types"
+import { useUpdateTournament } from "@/hooks/tournament"
+import { CustomToast } from "@/lib/handleToast"
+import ModalDelete from "@/components/modals/ModalDelete"
 import FormSection from "@/components/admin/FormSection"
 import CustomInput from "@/components/form/CustomInput"
 import { Button } from "@/components/ui/button"
@@ -28,8 +31,6 @@ const sponsorSchema = Yup.object({
   }),
   message: Yup.string().trim().max(100, "Usa hasta 100 caracteres"),
 })
-
-export const sponsorsSchema = Yup.array().max(LIMIT).of(sponsorSchema)
 
 function SponsorLogo({ sponsor, className }: { sponsor: SponsorDraft; className: string }) {
   const [preview, setPreview] = useState("")
@@ -75,10 +76,40 @@ function SponsorImage() {
   )
 }
 
-export default function TournamentSponsors({ legacy }: { legacy: TournamentOne["legacySponsors"] }) {
-  const [{ value: sponsors }, , { setValue }] = useField<SponsorDraft[] | undefined>("sponsors")
+export default function TournamentSponsors({ tournament }: { tournament: TournamentOne }) {
+  const { mutateAsync: update, isPending } = useUpdateTournament()
+  const [imported, setImported] = useState<SponsorDraft[]>()
+  const [removing, setRemoving] = useState<number>()
+  const sponsors = imported ?? tournament.sponsors ?? []
+  const previous = tournament.legacySponsors?.filter((item) => item.logoUrl || item.name.trim()) ?? []
   const [editor, setEditor] = useState<{ index?: number; sponsor: SponsorDraft } | null>(null)
-  const previous = legacy?.filter((item) => item.logoUrl || item.name.trim()) ?? []
+
+  async function publish(next: SponsorDraft[]) {
+    try {
+      const saved = await update({ _id: tournament._id, sponsors: next })
+      if (!saved?.sponsors || saved.sponsors.length !== next.length ||
+          next.some((item, i) => saved.sponsors?.[i]?.id !== item.id || !saved.sponsors[i].logoUrl)) {
+        CustomToast.error("No se pudo confirmar la publicación. Vuelve a intentarlo.")
+        return
+      }
+      setImported(undefined)
+      setEditor(null)
+      setRemoving(undefined)
+      CustomToast.success("Patrocinadores actualizados en el torneo y la transmisión")
+    } catch {
+      CustomToast.error("No se pudieron guardar los patrocinadores. Vuelve a intentarlo.")
+    }
+  }
+
+  async function saveSponsor(values: SponsorDraft) {
+    if (!editor) return
+    const next = [...sponsors]
+    next[editor.index ?? next.length] = values
+    if (!imported) return publish(next)
+    setImported(next)
+    setEditor(null)
+  }
+
   const section = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (window.location.hash === "#patrocinadores") section.current?.scrollIntoView()
@@ -86,65 +117,74 @@ export default function TournamentSponsors({ legacy }: { legacy: TournamentOne["
 
   return (
     <div id="patrocinadores" ref={section} className="scroll-mt-6 border-t border-admin-border pt-6">
-      <FormSection title="Patrocinadores" description="Al guardar, aparecerán debajo de los organizadores en la página del torneo y también en la transmisión.">
-        {!sponsors && previous.length > 0 ? (
+      <FormSection title="Patrocinadores" description="Aparecen debajo de los organizadores en la página del torneo y en la transmisión. Se guardan por separado.">
+        {!tournament.sponsors && !imported && previous.length > 0 ? (
           <div className="space-y-3">
             <p className="text-sm">Ya hay patrocinadores en OBS. Puedes recuperar sus logos, nombres y mensajes para revisarlos antes de publicar.</p>
             <div className="flex flex-wrap gap-2">
-              <Button type="button" variant="outline" onClick={() => setValue(previous.map((item) => ({ ...item, url: "", message: item.message ?? "" })))}>
+              <Button type="button" variant="outline" onClick={() => setImported(previous.map((item) => ({ ...item, url: "", message: item.message ?? "" })))}>
                 Usar patrocinadores de OBS
               </Button>
-              <Button type="button" variant="ghost" onClick={() => setValue([])}>Empezar con la lista vacía</Button>
+              <Button type="button" variant="ghost" onClick={() => setImported([])}>Empezar con la lista vacía</Button>
             </div>
           </div>
         ) : (
-          <FieldArray name="sponsors">
-            {({ push, replace, remove }) => (
-              <div className="space-y-3">
-                {sponsors?.map((sponsor, index) => (
-                  <div key={sponsor.id} className="flex items-center gap-2 rounded-lg border border-admin-border bg-admin-surface p-2 sm:gap-3">
-                    <SponsorLogo sponsor={sponsor} className="h-12 w-16 rounded-md bg-admin-row object-contain p-1" />
-                    <div className="min-w-0 flex-1 text-sm">
-                      <p className="truncate font-medium">{sponsor.name || "Patrocinador " + (index + 1)}</p>
-                      <p className="truncate text-admin-muted">{sponsor.url || sponsor.message}</p>
-                      {!sponsorSchema.isValidSync(sponsor) && <p className="text-admin-danger">Revisa los datos antes de guardar.</p>}
-                    </div>
-                    <Button type="button" size="icon" variant="ghost" aria-label={"Editar patrocinador " + sponsor.name}
-                      onClick={() => setEditor({ index, sponsor })}>
-                      <Pencil />
-                    </Button>
-                    <Button type="button" size="icon" variant="ghost" aria-label={"Quitar patrocinador " + sponsor.name}
-                      className="hover:text-admin-danger" onClick={() => remove(index)}>
-                      <Trash2 />
-                    </Button>
-                  </div>
-                ))}
-                <Button type="button" variant="outline" disabled={(sponsors?.length ?? 0) >= LIMIT}
-                  onClick={() => setEditor({ sponsor: { id: crypto.randomUUID(), name: "", logoUrl: "", url: "", message: "" } })}>
-                  <Plus /> Añadir patrocinador
-                </Button>
-                <FormPanel kind="dialog" open={!!editor} onOpenChange={(open) => { if (!open) setEditor(null) }}
-                  title={editor?.index === undefined ? "Añadir patrocinador" : "Editar patrocinador"}
-                  description="Los cambios se publican al guardar el torneo.">
-                  {editor && (
-                    <Formik initialValues={editor.sponsor} validationSchema={sponsorSchema}
-                      onSubmit={(values) => {
-                        if (editor.index === undefined) push(values)
-                        else replace(editor.index, values)
-                        setEditor(null)
-                      }}>
-                      <PanelForm submitLabel={editor.index === undefined ? "Añadir" : "Aplicar cambios"}>
-                        <SponsorImage />
-                        <CustomInput label="Nombre" name="name" variant="dark" required />
-                        <CustomInput label="Enlace (opcional)" name="url" variant="dark" placeholder="https://..." />
-                        <CustomInput label="Mensaje del marcador (opcional)" name="message" variant="dark" placeholder="Conoce nuestras novedades" />
-                      </PanelForm>
-                    </Formik>
-                  )}
-                </FormPanel>
+          <div className="space-y-3">
+            {imported && (
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="w-full text-sm text-admin-muted">Revisa la lista de OBS antes de publicarla.</p>
+                <Button type="button" disabled={isPending || !imported.every((s) => sponsorSchema.isValidSync(s))}
+                  onClick={() => publish(imported)}>Publicar lista</Button>
+                <Button type="button" variant="ghost" disabled={isPending} onClick={() => setImported(undefined)}>Cancelar</Button>
               </div>
             )}
-          </FieldArray>
+            {sponsors.map((sponsor, index) => (
+              <div key={sponsor.id} className="flex items-center gap-2 rounded-lg border border-admin-border bg-admin-surface p-2 sm:gap-3">
+                <SponsorLogo sponsor={sponsor} className="h-12 w-16 rounded-md bg-admin-row object-contain p-1" />
+                <div className="min-w-0 flex-1 text-sm">
+                  <p className="truncate font-medium">{sponsor.name || "Patrocinador " + (index + 1)}</p>
+                  <p className="truncate text-admin-muted">{sponsor.url || sponsor.message}</p>
+                  {!sponsorSchema.isValidSync(sponsor) && <p className="text-admin-danger">Revisa los datos antes de guardar.</p>}
+                </div>
+                <Button type="button" size="icon" variant="ghost" aria-label={"Editar patrocinador " + sponsor.name}
+                  disabled={isPending} onClick={() => setEditor({ index, sponsor })}>
+                  <Pencil />
+                </Button>
+                <Button type="button" size="icon" variant="ghost" aria-label={"Quitar patrocinador " + sponsor.name}
+                  className="hover:text-admin-danger" disabled={isPending} onClick={() => imported ? setImported(imported.filter((_, i) => i !== index)) : setRemoving(index)}>
+                  <Trash2 />
+                </Button>
+              </div>
+            ))}
+            <Button type="button" variant="outline" disabled={isPending || sponsors.length >= LIMIT}
+              onClick={() => setEditor({ sponsor: { id: crypto.randomUUID(), name: "", logoUrl: "", url: "", message: "" } })}>
+              <Plus /> Añadir patrocinador
+            </Button>
+            <FormPanel kind="dialog" open={!!editor} onOpenChange={(open) => { if (!open && !isPending) setEditor(null) }}
+              title={editor?.index === undefined ? "Añadir patrocinador" : "Editar patrocinador"}
+              description={imported ? "Revisa y publica la lista al terminar." : "Se publicará en la página del torneo y en la transmisión."}>
+              {editor && (
+                <Formik initialValues={editor.sponsor} validationSchema={sponsorSchema}
+                  onSubmit={saveSponsor}>
+                  <PanelForm submitLabel={imported ? "Aplicar a la lista" : "Guardar y publicar"}>
+                    <SponsorImage />
+                    <CustomInput label="Nombre" name="name" variant="dark" required />
+                    <CustomInput label="Enlace (opcional)" name="url" variant="dark" placeholder="https://..." />
+                    <CustomInput label="Mensaje del marcador (opcional)" name="message" variant="dark" placeholder="Conoce nuestras novedades" />
+                  </PanelForm>
+                </Formik>
+              )}
+            </FormPanel>
+            <ModalDelete
+              isOpen={removing !== undefined}
+              title="Quitar patrocinador"
+              description={`Se quitará a ${sponsors[removing ?? 0]?.name} de la página del torneo y de la transmisión.`}
+              confirmLabel="Quitar"
+              pending={isPending}
+              onClose={() => setRemoving(undefined)}
+              onSuccess={() => publish(sponsors.filter((_, i) => i !== removing))}
+            />
+          </div>
         )}
       </FormSection>
     </div>

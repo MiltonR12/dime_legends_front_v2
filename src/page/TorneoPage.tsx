@@ -49,7 +49,7 @@ const SIN_PARTIDAS: TBattle[] = []
 
 function TorneoPage() {
   const { id } = useParams()
-  const { data: torneo, isLoading, error, refetch, isRefetching } = useTournament(id)
+  const { data: torneo, isLoading, error, refetch, isRefetching } = useTournament(id, true)
   const { data: torneos = SIN_TORNEOS } = useTournaments()
   const { data: equipos = SIN_EQUIPOS } = useTeamsByTournament(id)
   const { data: partidas = SIN_PARTIDAS } = useBattles(id)

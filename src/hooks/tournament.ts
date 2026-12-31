@@ -13,11 +13,12 @@ import type { PTournament, PUpdateTournament } from "@/app/api/tournament/tourna
 import type { TournamentOne } from "@/app/api/tournament/tournament.types"
 import { queryKeys } from "./queryKeys"
 
-export function useTournament(id?: string) {
+export function useTournament(id?: string, refreshOnFocus = false) {
   return useQuery({
     queryKey: queryKeys.tournaments.detail(id ?? ""),
     queryFn: () => getTournamentByIdApi(id!),
     enabled: !!id,
+    refetchOnWindowFocus: refreshOnFocus ? "always" : false,
     retry: (failureCount, error) => {
       if (axios.isAxiosError(error) && error.response?.status === 404) return false
       return failureCount < 2
