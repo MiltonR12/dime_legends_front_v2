@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from "react"
 import axios from "axios"
 import { Link, useParams } from "react-router-dom"
 import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from "framer-motion"
-import { ArrowLeft, ArrowRight, Maximize2 } from "lucide-react"
+import { ArrowLeft, ArrowRight, ArrowUpRight, Maximize2 } from "lucide-react"
 import type { TBattle } from "@/app/api/battle/battle.types"
 import type { Team } from "@/app/api/team/team.types"
 import type { ListTournament, PublicOrganizer, TournamentOne } from "@/app/api/tournament/tournament.types"
@@ -323,6 +323,34 @@ function Informacion({ torneo }: { torneo: TournamentOne }) {
                   </Link>
                 </li>
               ))}
+            </ul>
+          </section>
+        )}
+        {!!torneo.sponsors?.length && (
+          <section>
+            <h2 className="titular text-4xl">Patrocinadores</h2>
+            <ul className="mt-5 space-y-2">
+              {torneo.sponsors.map((sponsor) => {
+                const content = (
+                  <>
+                    <img src={sponsor.logoUrl} alt="" loading="lazy" className="h-16 w-24 shrink-0 object-contain" />
+                    <span className="min-w-0 flex-1 break-words text-lg font-bold">{sponsor.name}</span>
+                  </>
+                )
+                const row = "escalon flex items-center gap-4 bg-noche-900 p-3"
+                return (
+                  <li key={sponsor.id}>
+                    {sponsor.url && /^https?:\/\//i.test(sponsor.url) ? (
+                      <a href={sponsor.url} target="_blank" rel="noopener noreferrer sponsored" className={cn(row, "foco transition-colors hover:bg-noche-800")}>
+                        {content}
+                        <ArrowUpRight aria-hidden className="mr-2 h-5 w-5 shrink-0 text-maiz-500" />
+                      </a>
+                    ) : (
+                      <div className={row}>{content}</div>
+                    )}
+                  </li>
+                )
+              })}
             </ul>
           </section>
         )}

@@ -68,6 +68,15 @@ export const updateTournamentApi = async (tournament: PUpdateTournament) => {
     : undefined
 
   const banners = uploaded?.filter(Boolean)
+  const sponsors = tournament.sponsors && await Promise.all(
+    tournament.sponsors.map(async ({ file, logoUrl, name, url, message, id }) => ({
+      id,
+      name: name.trim(),
+      logoUrl: file ? await uploadFile(file, "broadcast") : logoUrl,
+      url: url.trim(),
+      message: message.trim(),
+    })),
+  )
 
   const payment = tournament.payment?.qrImage
     ? {
@@ -84,6 +93,7 @@ export const updateTournamentApi = async (tournament: PUpdateTournament) => {
     dateStart: tournament.dateStart,
     formUrl: tournament.formUrl,
     groupUrl: tournament.groupUrl,
+    sponsors,
     status: tournament.status,
     phase: tournament.phase,
     award: tournament.award,

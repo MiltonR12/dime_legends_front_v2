@@ -64,7 +64,7 @@ export function useUpdateTournament() {
       // La respuesta trae al organizador solo como id: se conserva el que ya estaba completo.
       qc.setQueryData<TournamentOne>(queryKeys.tournaments.detail(variables._id), (old) =>
         old && tournament
-          ? { ...tournament, organizer: old.organizer, coorganizers: old.coorganizers }
+          ? { ...tournament, organizer: old.organizer, coorganizers: old.coorganizers, legacySponsors: tournament.sponsors ? undefined : old.legacySponsors }
           : tournament ?? old,
       )
       qc.invalidateQueries({ queryKey: queryKeys.tournaments.list })

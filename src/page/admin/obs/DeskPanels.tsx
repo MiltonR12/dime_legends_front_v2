@@ -1,7 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronsUpDown, Plus, X } from "lucide-react";
 import type { Team } from "@/app/api/team/team.types";
-import { uploadFile } from "@/app/api/upload/uploadApi";
+import { Link, useParams } from "react-router-dom";
+import { useTournamentRole } from "@/hooks/staff";
+import { canDo } from "@/lib/tournamentRoles";
+import { tournamentPath } from "@/layout/admin/navigation";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -10,7 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import type { DeskCaster, DeskEvent, DeskSponsor, DeskState } from "@/broadcast/types";
+import type { DeskCaster, DeskEvent, DeskState } from "@/broadcast/types";
 
 function Mark({ src, label }: { src?: string | null; label: string }) {
   if (src) {
@@ -102,9 +105,8 @@ export function DeskCredits({
   const sponsors = desk.sponsors ?? [];
   const casters = desk.casters ?? [];
 
-  function putSponsors(next: DeskSponsor[]) {
-    send({ type: "sponsors", sponsors: next });
-  }
+  const { id = "" } = useParams();
+  const { role } = useTournamentRole(id);
 
   function putCasters(next: DeskCaster[]) {
     send({ type: "casters", casters: next });
@@ -113,82 +115,26 @@ export function DeskCredits({
   return (
     <div className="grid gap-8 lg:grid-cols-2">
       <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold">Patrocinadores</h2>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={sponsors.length >= 12}
-            onClick={() =>
-              putSponsors([
-                ...sponsors,
-                { id: crypto.randomUUID(), name: "", logoUrl: "" },
-              ])
-            }
-          >
-            <Plus /> Agregar
-          </Button>
-        </div>
-        {sponsors.length === 0 && (
-          <p className="text-[13px] leading-5 text-admin-muted">
-            Salen en espera, presentación, marcador y resultado.
-          </p>
-        )}
+        <h2 className="text-sm font-semibold">Patrocinadores</h2>
+        <p className="text-[13px] leading-5 text-admin-muted">
+          {sponsors.length
+            ? "El marcador muestra una marca durante 10 segundos al inicio de cada minuto."
+            : "Los patrocinadores se agregan en Información del torneo."}
+        </p>
         {sponsors.map((sponsor) => (
-          <div key={sponsor.id} className="space-y-2">
-            <div className="flex items-center gap-2">
-              <Mark src={sponsor.logoUrl} label={sponsor.name || "P"} />
-              <TextBox
-                value={sponsor.name}
-                label="Nombre del patrocinador"
-                max={40}
-                onCommit={(name) =>
-                  putSponsors(
-                    sponsors.map((item) =>
-                      item.id === sponsor.id ? { ...item, name } : item,
-                    ),
-                  )
-                }
-              />
-              <LogoButton
-                label="Logo"
-                onUploaded={(logoUrl) =>
-                  putSponsors(
-                    sponsors.map((item) =>
-                      item.id === sponsor.id ? { ...item, logoUrl } : item,
-                    ),
-                  )
-                }
-              />
-              <button
-                type="button"
-                className="grid h-9 w-9 shrink-0 place-items-center rounded-md text-admin-muted transition-colors duration-150 hover:bg-admin-row hover:text-admin-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-admin-accent"
-                aria-label="Quitar patrocinador"
-                onClick={() =>
-                  putSponsors(sponsors.filter((item) => item.id !== sponsor.id))
-                }
-              >
-                <X className="h-4 w-4" />
-              </button>
+          <div key={sponsor.id} className="flex items-center gap-3">
+            {sponsor.logoUrl && <img src={sponsor.logoUrl} alt="" className="h-10 w-16 shrink-0 object-contain" />}
+            <div className="min-w-0 break-words text-sm">
+              <p>{sponsor.name}</p>
+              {sponsor.message && <p className="text-admin-muted">{sponsor.message}</p>}
             </div>
-            <label className="block space-y-1 text-[13px] text-admin-muted">
-              <span>Mensaje del banner del marcador</span>
-              <TextBox
-                value={sponsor.message ?? ""}
-                label="Mensaje del banner del marcador"
-                placeholder="Ej. Conoce nuestras novedades"
-                max={100}
-                onCommit={(message) =>
-                  putSponsors(
-                    sponsors.map((item) =>
-                      item.id === sponsor.id ? { ...item, message: message.trim() } : item,
-                    ),
-                  )
-                }
-              />
-            </label>
           </div>
         ))}
+        {role && canDo(role, "manage") && (
+          <Button asChild size="sm" variant="outline">
+            <Link to={tournamentPath(id) + "#patrocinadores"}>Gestionar patrocinadores</Link>
+          </Button>
+        )}
       </section>
       <section className="space-y-3">
         <div className="flex items-center justify-between">
@@ -253,39 +199,4 @@ function mapCaster(
   patch: Partial<DeskCaster>,
 ) {
   return casters.map((item) => (item.id === id ? { ...item, ...patch } : item));
-}
-
-function LogoButton({
-  label,
-  onUploaded,
-}: {
-  label: string;
-  onUploaded: (url: string) => void;
-}) {
-  const inputRef = useRef<HTMLInputElement>(null);
-  return (
-    <>
-      <Button
-        type="button"
-        variant="outline"
-        onClick={() => inputRef.current?.click()}
-      >
-        {label}
-      </Button>
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/jpeg,image/png,image/webp,image/gif"
-        className="hidden"
-        onChange={(event) => {
-          const file = event.target.files?.[0];
-          event.target.value = "";
-          if (!file) return;
-          uploadFile(file, "broadcast")
-            .then(onUploaded)
-            .catch(() => undefined);
-        }}
-      />
-    </>
-  );
 }

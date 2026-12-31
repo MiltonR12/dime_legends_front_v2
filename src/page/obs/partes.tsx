@@ -113,26 +113,50 @@ function LogoPatrocinador({ sponsor }: { sponsor: DeskSponsor }) {
   )
 }
 
-/** Publicidad del marcador: una marca y su mensaje por turno. */
+const DURACION_ANUNCIO = 10_000
+const INTERVALO_ANUNCIO = 60_000
+
+/** El ciclo empieza al entrar al marcador o al agregar la primera marca. */
 export function FranjaPatrocinio({ sponsors }: { sponsors: DeskSponsor[] }) {
   const shown = sponsors.filter((sponsor) => sponsor.logoUrl || sponsor.name.trim())
+  return shown.length ? <Anuncio sponsors={shown} /> : null
+}
+
+function Anuncio({ sponsors }: { sponsors: DeskSponsor[] }) {
   const still = useContext(Quieto)
-  const now = useNow(shown.length > 1, 1000)
-  if (!shown.length) return null
-  const sponsor = shown[still ? 0 : Math.floor(now / 8000) % shown.length]
+  const [turn, setTurn] = useState(0)
+  const [visible, setVisible] = useState(true)
+
+  useEffect(() => {
+    if (still) return
+    const hide = () => setVisible(false)
+    let timeout = window.setTimeout(hide, DURACION_ANUNCIO)
+    const interval = window.setInterval(() => {
+      setTurn((current) => current + 1)
+      setVisible(true)
+      timeout = window.setTimeout(hide, DURACION_ANUNCIO)
+    }, INTERVALO_ANUNCIO)
+    return () => {
+      window.clearInterval(interval)
+      window.clearTimeout(timeout)
+    }
+  }, [still])
+
+  if (!still && !visible) return null
+  const sponsor = sponsors[still ? 0 : turn % sponsors.length]
 
   return (
     <aside aria-label="Patrocinio" className="ov-franja" data-quieto={still || undefined}>
       <div key={sponsor.id} className="ov-cambia flex h-full items-center justify-center gap-8 px-12">
         <span className="ov-franja-etiqueta shrink-0">Con el apoyo de</span>
         {sponsor.logoUrl && (
-          <img src={sponsor.logoUrl} alt={sponsor.name ? "" : "Logo del patrocinador"} className="h-12 max-w-[280px] shrink-0 object-contain" />
+          <img src={sponsor.logoUrl} alt={sponsor.name ? "" : "Logo del patrocinador"} className="h-[74px] max-w-[300px] shrink-0 object-contain" />
         )}
         {sponsor.name && (
-          <Texto size={31} className="max-w-[480px]">{sponsor.name}</Texto>
+          <Texto size={36} className="max-w-[480px]">{sponsor.name}</Texto>
         )}
         {sponsor.message?.trim() && (
-          <Texto size={26} className="ov-franja-mensaje max-w-[850px]">{sponsor.message}</Texto>
+          <Texto size={30} lines={2} height={80} className="ov-franja-mensaje max-w-[820px]">{sponsor.message}</Texto>
         )}
       </div>
     </aside>

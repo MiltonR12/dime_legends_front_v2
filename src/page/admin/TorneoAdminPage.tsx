@@ -4,6 +4,7 @@ import { Form, Formik } from "formik"
 import { SearchX, Trash2 } from "lucide-react"
 import { Link, useNavigate, useParams } from "react-router-dom"
 import * as Yup from "yup"
+import type { SponsorDraft } from "@/app/api/tournament/tournament"
 import type { TournamentOne, TournamentPhase } from "@/app/api/tournament/tournament.types"
 import EmptyState from "@/components/admin/EmptyState"
 import FormSection from "@/components/admin/FormSection"
@@ -30,6 +31,7 @@ import { formatDate } from "@/lib/date"
 import { CustomToast } from "@/lib/handleToast"
 import { PHASE, PHASES } from "@/lib/status"
 import { groupUrlSchema } from "@/lib/validationTorneo"
+import TournamentSponsors, { sponsorsSchema } from "./TournamentSponsors"
 import TournamentStaff from "@/page/admin/TournamentStaff"
 import { listGames } from "@/payments/games"
 
@@ -53,6 +55,7 @@ const tournamentSchema = Yup.object({
     .min(Yup.ref("minPlayers"), "Debe ser mayor o igual al mínimo"),
   maxTeams: Yup.number().min(1).required(),
   groupUrl: groupUrlSchema,
+  sponsors: sponsorsSchema,
 })
 
 const formOf = (tournament: TournamentOne) => ({
@@ -68,11 +71,12 @@ const formOf = (tournament: TournamentOne) => ({
   rules: tournament.rules?.length ? tournament.rules : [""],
   award: tournament.award?.length ? tournament.award : [""],
   bannerSlots: savedBannerSlots(tournament),
+  sponsors: tournament.sponsors as SponsorDraft[] | undefined,
 })
 
 type Values = ReturnType<typeof formOf>
 
-function TournamentFields({ values, accepted, paid }: { values: Values; accepted?: number; paid: boolean }) {
+function TournamentFields({ values, accepted, paid, legacy }: { values: Values; accepted?: number; paid: boolean; legacy?: TournamentOne["legacySponsors"] }) {
   const form = useFocusInvalid()
 
   return (
@@ -119,6 +123,7 @@ function TournamentFields({ values, accepted, paid }: { values: Values; accepted
         <ArrayInput label="Premios" name="award" values={values.award} itemLabel="Premio" addLabel="Añadir premio" minPlayers={0} maxPlayers={12} />
       </FormSection>
 
+      <TournamentSponsors legacy={legacy} />
       <SaveBar />
     </Form>
   )
@@ -156,6 +161,7 @@ function TournamentSettings({ tournament }: { tournament: TournamentOne }) {
       dateStart: values.dateStart.toISOString(),
       rules: values.rules,
       award: values.award,
+      sponsors: values.sponsors,
       bannerOrder: values.bannerSlots.map((slot) => (slot.kind === "saved" ? slot.url : BANNER_FILE_TOKEN)),
       bannerFiles: values.bannerSlots.flatMap((slot) => (slot.kind === "new" ? [slot.file] : [])),
       config: {
@@ -236,7 +242,7 @@ function TournamentSettings({ tournament }: { tournament: TournamentOne }) {
         {({ values, dirty }) => (
           <>
             <UnsavedGuard dirty={dirty} />
-            <TournamentFields values={values} accepted={accepted} paid={!!tournament.payment} />
+            <TournamentFields legacy={tournament.legacySponsors} values={values} accepted={accepted} paid={!!tournament.payment} />
           </>
         )}
       </Formik>

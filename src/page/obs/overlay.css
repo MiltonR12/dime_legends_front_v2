@@ -54,7 +54,7 @@
 .ov-franja {
   position: absolute;
   inset: auto 0 0;
-  height: 80px;
+  height: 96px;
   overflow: hidden;
   border-top: 3px solid var(--ac, #ff3ec8);
   background: var(--su, #16121b);
@@ -296,6 +296,73 @@
 [data-estilo="jardin"] .ov-placa { box-shadow: 0 10px 26px rgba(160, 50, 100, 0.22); }
 [data-estilo="glaciar"] .ov-panel { background-image: linear-gradient(165deg, #fff, var(--su) 70%); box-shadow: 0 14px 34px rgba(20, 80, 130, 0.2); }
 [data-estilo="glaciar"] .ov-placa { box-shadow: 0 10px 26px rgba(20, 80, 130, 0.24); }
+
+/* Presentación por filas: retratos en los extremos y duelos por posición. */
+.ov-duelo { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.ov-duelo::before,
+.ov-duelo::after {
+  content: "";
+  position: absolute;
+  top: 32%;
+  bottom: 0;
+  width: 28%;
+  background: center 20% / cover no-repeat;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 10%, #000 65%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 10%, #000 65%, transparent);
+}
+.ov-duelo::before { left: 0; background-image: var(--retrato-azul); }
+.ov-duelo::after { right: 0; background-image: var(--retrato-rojo); }
+[data-presentacion="filas"] .ov-duelo {
+  -webkit-mask-image: linear-gradient(90deg, #000 13%, transparent 26%, transparent 74%, #000 87%);
+  mask-image: linear-gradient(90deg, #000 13%, transparent 26%, transparent 74%, #000 87%);
+}
+.ov-parejas .ov-panel {
+  clip-path: polygon(0 50%, 36px 0, calc(100% - 36px) 0, 100% 50%, calc(100% - 36px) 100%, 36px 100%);
+  background: linear-gradient(90deg, var(--az), var(--su) 12%, var(--su) 88%, var(--ro));
+}
+[data-estilo="salar"] .ov-parejas .ov-panel:nth-child(even) { margin-inline: 36px; }
+[data-estilo="salar"] .ov-parejas .ov-acento {
+  padding: 10px 0;
+  border-radius: 60px;
+  background: var(--su2);
+}
+[data-presentacion="filas"] .ov-marco { border-radius: 50%; }
+
+/* Dos columnas dejan libre el centro para el enfrentamiento. */
+[data-presentacion="columnas"] .ov-duelo { inset: 15% 34% 15%; }
+[data-presentacion="columnas"] .ov-duelo::before,
+[data-presentacion="columnas"] .ov-duelo::after { top: 0; width: 58%; background-position: center top; }
+[data-presentacion="columnas"] .ov-duelo::before { clip-path: polygon(0 0, 100% 0, 72% 100%, 0 100%); }
+[data-presentacion="columnas"] .ov-duelo::after { clip-path: polygon(28% 0, 100% 0, 100% 100%, 0 100%); }
+[data-presentacion="columnas"] .ov-centro { width: 440px; justify-content: flex-end; padding-bottom: 30px; gap: 18px; }
+.ov-centro > .ov-t {
+  display: grid;
+  place-items: center;
+  width: 248px;
+  height: 180px;
+  background-color: var(--su);
+  border-radius: 50%;
+  outline: 4px solid var(--ac);
+}
+[data-fino] .ov-centro > .ov-t { background: var(--su); color: var(--ac-tx); }
+.ov-centro .ov-placa { max-width: 295px; }
+[data-estilo="glaciar"] .ov-plantel { clip-path: polygon(0 0, 100% 0, 96% 92%, 50% 100%, 4% 92%); padding-bottom: 54px; }
+[data-estilo="carnaval"] .ov-plantel { border-radius: 60px; }
+
+/* Escudos sobre el retrato de cada lado y fichas de jugadores redondeadas. */
+[data-presentacion="escudos"] .ov-bloque[data-tono="blue"] { --retrato: var(--retrato-azul); }
+[data-presentacion="escudos"] .ov-bloque[data-tono="red"] { --retrato: var(--retrato-rojo); }
+[data-presentacion="escudos"] .ov-bloque {
+  background-image: linear-gradient(transparent, var(--c) 78%), var(--retrato, none);
+  background-size: cover;
+  background-position: center top;
+  justify-content: flex-end;
+  padding-bottom: 58px;
+}
+[data-presentacion="escudos"] .ov-bloque .ov-marco { border-radius: 50%; box-shadow: 0 0 0 6px var(--ac); }
+[data-presentacion="escudos"] .ov-ficha { border-radius: 70px; box-shadow: inset 0 0 0 3px var(--li); }
+[data-presentacion="escudos"] .ov-ficha::after { display: none; }
+[data-estilo="brasa"] .ov-ficha { border-radius: 0; box-shadow: inset 0 -3px 0 var(--ac); }
 
 /* Fondo con vida: se acerca muy lento. Lo que flota está en ambiente.css */
 .ov-deriva { animation: ov-deriva 46s ease-in-out infinite alternate; }

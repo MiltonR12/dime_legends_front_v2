@@ -67,7 +67,17 @@ export interface PublicOrganizer {
   pageId: string;
 }
 
+export type TournamentSponsor = {
+  id: string
+  name: string
+  logoUrl: string
+  url: string
+  message: string
+}
+
 export interface TournamentOne {
+  sponsors?: TournamentSponsor[];
+  legacySponsors?: Omit<TournamentSponsor, "url">[];
   _id: string;
   createdBy: {
     firstName: string;

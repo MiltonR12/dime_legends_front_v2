@@ -51,7 +51,7 @@ export function Pantalla({ screen, design, still, ...props }: Props) {
   const shown = base === "clasico" ? "altiplano" : knownBase(base)
   const calm = CALM.has(screen) || (CALM_FRAMED.has(screen) && BASE_INFO[shown].frame !== undefined)
   return (
-    <Lienzo look={{ ...look, base: shown }} transparent={screen === "marcador"} calm={calm} still={still}>
+    <Lienzo look={{ ...look, base: shown }} presentation={screen === "presentacion"} transparent={screen === "marcador"} calm={calm} still={still}>
       {waiting ? <Contando {...props} mvp={screen === "mvp"} /> : <Screen {...props} />}
     </Lienzo>
   )

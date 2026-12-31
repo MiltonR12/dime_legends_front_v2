@@ -71,6 +71,7 @@ type LienzoProps = {
   look: Look
   /** El marcador va sobre la partida: nunca lleva fondo. */
   transparent?: boolean
+  presentation?: boolean
   /** Pantalla con texto suelto sobre el fondo: lo suaviza para que se lea. */
   calm?: boolean
   /** Sin animaciones, para miniaturas y capturas. */
@@ -79,23 +80,30 @@ type LienzoProps = {
 }
 
 /** Hoja de 1920 x 1080 con los colores, la letra y el fondo del diseño. */
-export function Lienzo({ look: given, transparent = false, calm = false, still = false, children }: LienzoProps) {
+export function Lienzo({ look: given, presentation = false, transparent = false, calm = false, still = false, children }: LienzoProps) {
   const look = { ...given, base: knownBase(given.base) }
-  const { frame, layout } = BASE_INFO[look.base]
+  const { frame, layout, portraits } = BASE_INFO[look.base]
+  const art = presentation && look.backdrop === "base" ? portraits : undefined
   const border = useFrame(frame, look.colors)
   useLayoutEffect(loadFonts, [])
   return (
     <div
       className="ov"
       data-estilo={look.base}
+      data-presentacion={presentation ? layout.roster : undefined}
       data-fino={frame ? "" : undefined}
       data-quieto={still || undefined}
       style={{
         ...paint(look.colors),
+        ...(art && {
+          "--retrato-azul": `url("/heroes/v1/retrato/${art[0]}.webp")`,
+          "--retrato-rojo": `url("/heroes/v1/retrato/${art[1]}.webp")`,
+        }),
         ...(frame && { "--marco": border ? `url("${border}")` : "none", "--corte": `${frame.slice}%`, "--borde": frame.edge }),
       } as CSSProperties}
     >
       {!transparent && <Fondo look={look} calm={calm} still={still} />}
+      {art && layout.roster !== "escudos" && <div aria-hidden className="ov-duelo" />}
       <LayoutContext.Provider value={layout}>
         <div className="relative h-full w-full">{children}</div>
       </LayoutContext.Provider>

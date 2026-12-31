@@ -1,3 +1,7 @@
+import type { TournamentSponsor } from "./tournament.types";
+
+export type SponsorDraft = TournamentSponsor & { file?: File };
+
 export interface Configuration {
   minPlayers: number;
   maxPlayers: number;
@@ -28,6 +32,7 @@ export interface PTournament {
 }
 
 export interface PUpdateTournament {
+  sponsors?: SponsorDraft[];
   _id: string;
   name?: string;
   formUrl?: string;

@@ -100,7 +100,7 @@ function Columna({ state, side }: { state: DeskState; side: Side }) {
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-4">
       <PlacaEquipo state={state} side={side} size={72} className="h-[168px]" />
-      <Panel turn={2} from={red ? "der" : "izq"} className="ov-lista flex min-h-0 flex-1 flex-col px-12 py-5">
+      <Panel turn={2} from={red ? "der" : "izq"} className="ov-lista ov-plantel flex min-h-0 flex-1 flex-col px-12 py-5">
         {state.teams[side].players.map((player, index) => (
           <div
             key={player.id}
@@ -132,7 +132,7 @@ function Escuadron({ state, side }: { state: DeskState; side: Side }) {
       <BloqueEquipo state={state} side={side} logo={248} size={66} height={250} className="w-[390px]" />
       <div className="flex min-w-0 flex-1 flex-col gap-4">
         {state.teams[side].players.map((player, index) => (
-          <Panel small key={player.id} turn={index + 2} from={red ? "der" : "izq"} className="ov-lista flex min-h-0 flex-1 flex-col justify-center px-10">
+          <Panel small key={player.id} turn={index + 2} from={red ? "der" : "izq"} className="ov-lista ov-ficha flex min-h-0 flex-1 flex-col justify-center px-10">
             <Texto size={26} align={red ? "right" : "left"} className="ov-acento">{LANE_LABEL[player.lane]}</Texto>
             <Texto size={52} align={red ? "right" : "left"}>{player.nick || "Por definir"}</Texto>
           </Panel>
@@ -167,7 +167,7 @@ export function Presentacion({ state }: ScreenProps) {
         <Cabecera state={state} className="mx-auto w-[900px]" />
         <div className="mt-10 flex min-h-0 flex-1 items-stretch gap-8">
           <Columna state={state} side="blue" />
-          <div className="flex w-[250px] shrink-0 flex-col items-center justify-center gap-10">
+          <div className="ov-centro flex w-[250px] shrink-0 flex-col items-center justify-center gap-10">
             <span className="ov-t ov-acento ov-entra" style={{ "--s": 170, "--n": 2 } as CSSProperties}>VS</span>
             <Formato state={state} className="w-full px-5" />
           </div>
@@ -185,7 +185,7 @@ export function Presentacion({ state }: ScreenProps) {
         <span className="ov-t ov-acento ov-entra" style={{ "--s": 120, "--n": 2 } as CSSProperties}>VS</span>
         <PlacaEquipo state={state} side="red" size={76} className="h-[156px] min-w-0 flex-1" />
       </div>
-      <div className="mx-auto mt-9 flex min-h-0 w-[1420px] flex-1 flex-col gap-3">
+      <div className="ov-parejas mx-auto mt-9 flex min-h-0 w-[1120px] flex-1 flex-col gap-3">
         {blue.players.map((player, index) => (
           <Panel small key={player.id} turn={index + 3} className="grid max-h-[104px] flex-1 grid-cols-[1fr_220px_1fr] items-center px-10">
             <Texto size={50} align="center">{player.nick || "Por definir"}</Texto>

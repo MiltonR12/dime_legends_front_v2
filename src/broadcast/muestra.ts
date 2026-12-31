@@ -46,7 +46,11 @@ export const SAMPLE_DESK: DeskState = {
   tournament: { name: "Copa de ejemplo", logoUrl: "", stage: "Semifinal", brandUrl: "" },
   designs: Object.fromEntries(SCREENS.map((screen) => [screen, design])) as Record<ScreenId, DeskDesign>,
   theme: { accent: "#FFBE2E", background: "#07181D", ink: "#F6F1E7", backgroundImageUrl: "" },
-  sponsors: ["Patrocinador uno", "Patrocinador dos", "Patrocinador tres"].map((name, i) => ({ id: String(i), name, logoUrl: "", message: ["Conoce nuestras novedades", "Visita nuestra tienda", "Descubre más en nuestras redes"][i] })),
+  sponsors: [
+    { id: "1", name: "Patrocinador uno", logoUrl: emblem("M32 5 56 19 56 45 32 59 8 45 8 19z M32 17 18 25 18 39 32 47 46 39 46 25z"), message: "Conoce nuestras novedades" },
+    { id: "2", name: "Patrocinador dos", logoUrl: emblem("M36 4 9 37h18l-2 23 30-36H36z"), message: "Visita nuestra tienda" },
+    { id: "3", name: "Patrocinador tres", logoUrl: emblem("M5 48 23 16l8 14 9-19 19 37z"), message: "Descubre más en nuestras redes" },
+  ],
   casters: [{ id: "a", name: "Dani", role: "Narra" }, { id: "b", name: "Vale", role: "Comenta" }],
   teams: { blue, red },
   bans: { blue: ["fanny", "gusion", "nana", "hayabusa", "angela"], red: ["estes", "diggie", "wanwan", "valentina", "aamon"] },
