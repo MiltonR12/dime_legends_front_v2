@@ -10,6 +10,10 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuPortal,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
@@ -27,7 +31,7 @@ import {
 } from "@/components/ui/sidebar"
 import { cn } from "@/lib/utils"
 import { ROLE_INFO } from "@/lib/tournamentRoles"
-import { openTournament, pagesFor, tournamentHome, tournamentPath } from "./navigation"
+import { openTournament, pagesFor, tournamentPath } from "./navigation"
 
 /** A partir de esta cantidad hace falta buscar. */
 const SEARCH_FROM = 7
@@ -76,6 +80,26 @@ type ItemProps = {
   shared: boolean
 }
 
+function CompactLinks({ item, pending }: Pick<ItemProps, "item" | "pending">) {
+  const current = openTournament(useLocation().pathname)
+  return (
+    <>
+      {pagesFor(item.game, item.myRole).map((page) => {
+        const here = current?.id === item._id && current.segment === page.segment
+        return (
+          <DropdownMenuItem key={page.label} asChild className={here ? "bg-admin-row/60" : undefined}>
+            <Link to={tournamentPath(item._id, page.segment)} aria-current={here ? "page" : undefined}>
+              <page.icon />
+              {page.label}
+              <PendingCount value={pending[page.segment] ?? 0} />
+            </Link>
+          </DropdownMenuItem>
+        )
+      })}
+    </>
+  )
+}
+
 /** Menú contraído: el icono abre las secciones del torneo a un lado. */
 function CompactItem({ item, pending }: ItemProps) {
   const total = totalOf(pending)
@@ -99,25 +123,14 @@ function CompactItem({ item, pending }: ItemProps) {
         </DropdownMenuTrigger>
         <DropdownMenuContent side="right" align="start" sideOffset={10} className="w-52">
           <DropdownMenuLabel className="truncate">{item.name}</DropdownMenuLabel>
-          {pagesFor(item.game, item.myRole).map((page) => {
-            const here = current?.id === item._id && current.segment === page.segment
-            return (
-              <DropdownMenuItem key={page.label} asChild className={here ? "bg-admin-row/60" : undefined}>
-                <Link to={tournamentPath(item._id, page.segment)} aria-current={here ? "page" : undefined}>
-                  <page.icon />
-                  {page.label}
-                  <PendingCount value={pending[page.segment] ?? 0} />
-                </Link>
-              </DropdownMenuItem>
-            )
-          })}
+          <CompactLinks item={item} pending={pending} />
         </DropdownMenuContent>
       </DropdownMenu>
     </SidebarMenuItem>
   )
 }
 
-/** Menú abierto: el nombre lleva al torneo y la flecha muestra sus secciones sin salir de la página. */
+/** Menú abierto: la fila muestra u oculta las secciones del torneo. */
 function FullItem({ item, pending, shared }: ItemProps) {
   const current = openTournament(useLocation().pathname)
   const active = current?.id === item._id
@@ -130,8 +143,8 @@ function FullItem({ item, pending, shared }: ItemProps) {
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
       <SidebarMenuItem>
-        <SidebarMenuButton asChild className={cn("pr-9", active && "font-medium text-admin-text")}>
-          <Link to={tournamentHome(item)} title={shared ? `${item.name}. ${sharedAs(item)}` : item.name}>
+        <CollapsibleTrigger asChild>
+          <SidebarMenuButton className={cn(active && "font-medium text-admin-text")} title={shared ? `${item.name}. ${sharedAs(item)}` : item.name}>
             <Thumb item={item} />
             <span className="min-w-0 flex-1 truncate">{item.name}</span>
             {shared && (
@@ -141,13 +154,8 @@ function FullItem({ item, pending, shared }: ItemProps) {
               </>
             )}
             {!open && <PendingCount value={totalOf(pending)} />}
-          </Link>
-        </SidebarMenuButton>
-        <CollapsibleTrigger
-          aria-label={`${open ? "Ocultar" : "Mostrar"} secciones de ${item.name}`}
-          className="absolute right-1 top-1 grid h-8 w-8 place-items-center rounded-md text-admin-muted transition-colors duration-150 hover:bg-admin-border hover:text-admin-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-admin-accent md:h-7 md:w-7"
-        >
-          <ChevronRight className={cn("h-4 w-4 transition-transform duration-150", open && "rotate-90")} />
+            <ChevronRight aria-hidden className={cn("shrink-0 text-admin-muted transition-transform duration-150", open && "rotate-90")} />
+          </SidebarMenuButton>
         </CollapsibleTrigger>
         <CollapsibleContent>
           <SidebarMenuSub className="ml-[17px] mr-0 gap-0.5 pl-2.5 pr-0">
@@ -233,12 +241,17 @@ function TournamentNav({ userId, organizer }: { userId: string; organizer: boole
                 <DropdownMenuContent side="right" align="start" sideOffset={10} className="w-60">
                   <DropdownMenuLabel>Finalizados</DropdownMenuLabel>
                   {finished.map((item) => (
-                    <DropdownMenuItem key={item._id} asChild>
-                      <Link to={tournamentHome(item)}>
-                        <Thumb item={item} />
+                    <DropdownMenuSub key={item._id}>
+                      <DropdownMenuSubTrigger>
+                        <Thumb item={item} className="mr-2" />
                         <span className="truncate">{item.name}</span>
-                      </Link>
-                    </DropdownMenuItem>
+                      </DropdownMenuSubTrigger>
+                      <DropdownMenuPortal>
+                        <DropdownMenuSubContent>
+                          <CompactLinks item={item} pending={pending.get(item._id) ?? NOTHING} />
+                        </DropdownMenuSubContent>
+                      </DropdownMenuPortal>
+                    </DropdownMenuSub>
                   ))}
                 </DropdownMenuContent>
               </DropdownMenu>

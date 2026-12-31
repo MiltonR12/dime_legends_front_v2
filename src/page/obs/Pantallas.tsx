@@ -30,6 +30,7 @@ import {
   Narradores,
   Patrocinador,
   Patrocinadores,
+  FranjaPatrocinio,
   Pie,
   PlacaEquipo,
   thousands,
@@ -396,6 +397,7 @@ export function Marcador({ state }: ScreenProps) {
         </Panel>
       </div>
       <Esquina state={state} />
+      <FranjaPatrocinio sponsors={state.sponsors} />
     </div>
   )
 }

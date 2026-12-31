@@ -1,4 +1,6 @@
 import type { Base, DesignColors, DeskDesign, Look } from "./types"
+import salar from "@/assets/transmision/salar.webp"
+import brasa from "@/assets/transmision/brasa.webp"
 import altiplano from "@/assets/transmision/altiplano.webp"
 import nocturna from "@/assets/transmision/nocturna.webp"
 import valle from "@/assets/transmision/valle.webp"
@@ -71,6 +73,20 @@ type BaseInfo = {
 const CLASSIC_LAYOUT: Layout = { roster: "filas", picks: "abajo", star: "izq", mvp: "marco", load: "diagonal" }
 
 export const BASE_INFO: Record<Base, BaseInfo> = {
+  salar: {
+    name: "Salar Eléctrico",
+    description: "Reflejos cian y lilas sobre el salar azul.",
+    colors: { accent: "#83E8FF", blue: "#125CC2", red: "#A33CB8", surface: "#09182C", ink: "#ECF9FF" },
+    image: salar,
+    layout: { roster: "filas", picks: "cristales", star: "der", mvp: "pleno", load: "diagonal", bans: "anchos" },
+  },
+  brasa: {
+    name: "Brasa Andina",
+    description: "Obsidiana oscura, cobre y brasas en movimiento.",
+    colors: { accent: "#FFB36C", blue: "#136F82", red: "#A83D29", surface: "#1B100D", ink: "#FFF0DF" },
+    image: brasa,
+    layout: { roster: "escudos", picks: "protagonista", star: "izq", mvp: "pleno", load: "cinta" },
+  },
   jardin: {
     name: "Jardín",
     description: "Peonías, glicinas y mariposas en rosa.",

@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { Link, useNavigate, useSearchParams } from "react-router-dom"
-import { LogOut, Pencil, Plus, TriangleAlert, UserPlus, UsersRound } from "lucide-react"
+import { LogOut, Pencil, Plus, Trash2, TriangleAlert, UserPlus, UsersRound } from "lucide-react"
 import type { OwnedTeam } from "@/app/api/team/team.types"
 import EmptyState from "@/components/admin/EmptyState"
 import FormPanel from "@/components/admin/FormPanel"
@@ -12,16 +12,16 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useAuth } from "@/hooks/auth"
-import { useMyTeams, useRemoveMember } from "@/hooks/team"
+import { useDeleteOwnedTeam, useMyTeams, useRemoveMember } from "@/hooks/team"
 import { CustomToast } from "@/lib/handleToast"
 import TeamPeople from "./TeamPeople"
 import TeamPlayers from "./TeamPlayers"
 
 const NO_TEAMS: OwnedTeam[] = []
 
-type ItemProps = { team: OwnedTeam; onEdit: () => void; onPeople: () => void; onLeave: () => void }
+type ItemProps = { team: OwnedTeam; onEdit: () => void; onPeople: () => void; onDelete: () => void; onLeave: () => void }
 
-function TeamItem({ team, onEdit, onPeople, onLeave }: ItemProps) {
+function TeamItem({ team, onEdit, onPeople, onDelete, onLeave }: ItemProps) {
   const owner = team.relation === "owner"
   const playing = (team.inscriptions ?? []).filter(({ tournament }) => tournament.phase !== "finished").length
 
@@ -66,6 +66,9 @@ function TeamItem({ team, onEdit, onPeople, onLeave }: ItemProps) {
                   <Button asChild variant="outline" size="sm">
                     <Link to="/torneos">Inscribir en un torneo</Link>
                   </Button>
+                  <Button type="button" variant="ghost" size="sm" className="text-admin-danger" onClick={onDelete} aria-label={`Eliminar ${team.name}`}>
+                    <Trash2 /> Eliminar
+                  </Button>
                 </>
               ) : (
                 <Button type="button" variant="ghost" size="sm" onClick={onLeave} aria-label={`Salir de ${team.name}`}>
@@ -99,6 +102,8 @@ function MyTeamsPage() {
 
   const { user } = useAuth()
   const { mutate: leave, isPending: leavingNow } = useRemoveMember()
+  const { mutate: deleteTeam, isPending: deleting } = useDeleteOwnedTeam()
+  const [deletingTeam, setDeletingTeam] = useState<OwnedTeam | null>(null)
   const [leaving, setLeaving] = useState<OwnedTeam | null>(null)
   const [peopleOf, setPeopleOf] = useState<string | null>(null)
   const [peopleOpen, setPeopleOpen] = useState(false)
@@ -169,6 +174,7 @@ function MyTeamsPage() {
                       setPeopleOf(team._id)
                       setPeopleOpen(true)
                     }}
+                    onDelete={() => setDeletingTeam(team)}
                     onLeave={() => setLeaving(team)}
                   />
                 ))}
@@ -188,6 +194,23 @@ function MyTeamsPage() {
       </FormPanel>
 
       <TeamPeople key={peopleOf} team={teams.find((team) => team._id === peopleOf) ?? null} open={peopleOpen} onClose={() => setPeopleOpen(false)} />
+      <ModalDelete
+        isOpen={deletingTeam !== null}
+        onClose={() => setDeletingTeam(null)}
+        pending={deleting}
+        title={`¿Eliminar ${deletingTeam?.name}?`}
+        description="El equipo dejará de aparecer en las listas y ya no podrá inscribirse. El historial de los torneos se conserva."
+        confirmLabel="Eliminar equipo"
+        onSuccess={() => {
+          if (!deletingTeam) return
+          deleteTeam(deletingTeam._id, {
+            onSuccess: () => {
+              setDeletingTeam(null)
+              CustomToast.success("Equipo eliminado")
+            },
+          })
+        }}
+      />
       <ModalDelete
         isOpen={leaving !== null}
         onClose={() => setLeaving(null)}

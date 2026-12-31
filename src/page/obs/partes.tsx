@@ -113,6 +113,32 @@ function LogoPatrocinador({ sponsor }: { sponsor: DeskSponsor }) {
   )
 }
 
+/** Publicidad del marcador: una marca y su mensaje por turno. */
+export function FranjaPatrocinio({ sponsors }: { sponsors: DeskSponsor[] }) {
+  const shown = sponsors.filter((sponsor) => sponsor.logoUrl || sponsor.name.trim())
+  const still = useContext(Quieto)
+  const now = useNow(shown.length > 1, 1000)
+  if (!shown.length) return null
+  const sponsor = shown[still ? 0 : Math.floor(now / 8000) % shown.length]
+
+  return (
+    <aside aria-label="Patrocinio" className="ov-franja" data-quieto={still || undefined}>
+      <div key={sponsor.id} className="ov-cambia flex h-full items-center justify-center gap-8 px-12">
+        <span className="ov-franja-etiqueta shrink-0">Con el apoyo de</span>
+        {sponsor.logoUrl && (
+          <img src={sponsor.logoUrl} alt={sponsor.name ? "" : "Logo del patrocinador"} className="h-12 max-w-[280px] shrink-0 object-contain" />
+        )}
+        {sponsor.name && (
+          <Texto size={31} className="max-w-[480px]">{sponsor.name}</Texto>
+        )}
+        {sponsor.message?.trim() && (
+          <Texto size={26} className="ov-franja-mensaje max-w-[850px]">{sponsor.message}</Texto>
+        )}
+      </div>
+    </aside>
+  )
+}
+
 const PER_PAGE = 4
 
 /** Franja de patrocinadores: hasta cuatro a la vez y rota si hay más. */
@@ -166,14 +192,12 @@ export function Pie({ state, className }: { state: DeskState; className?: string
  */
 export function Esquina({ state }: { state: DeskState }) {
   const casters = state.casters.filter((caster) => caster.name).slice(0, 4)
-  const sponsored = state.sponsors.some((sponsor) => sponsor.logoUrl || sponsor.name)
   const { name, brandUrl, logoUrl } = state.tournament
-  // Sin patrocinadores va el torneo: la esquina nunca queda destapada.
-  const shown = sponsored ? state.sponsors : [{ id: "torneo", name, logoUrl: brandUrl || logoUrl }]
+  const tournament = { id: "torneo", name, logoUrl: brandUrl || logoUrl }
   const crowded = casters.length > 2
   return (
     <div className="absolute right-0 top-0 flex h-[340px] w-[420px] flex-col gap-3 p-3.5" style={{ background: "var(--su)" }}>
-      <Patrocinador sponsors={shown} className="min-h-0 w-full flex-1 !p-4" />
+      <Patrocinador sponsors={[tournament]} className="min-h-0 w-full flex-1 !p-4" />
       {casters.length > 0 && (
         <Panel small turn={1} className={cn("grid shrink-0 items-center gap-x-4 px-5 py-2", casters.length > 1 && "grid-cols-2")}>
           {casters.map((caster) => (

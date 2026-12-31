@@ -3,10 +3,10 @@ import {
   clockMs,
   formatClock,
   type DeskClock,
-  type DeskSponsor,
   type DeskState,
   type DeskTeam,
 } from "@/broadcast/types";
+import { FranjaPatrocinio } from "../partes";
 import { Shell } from "./frame";
 
 const PINK = "polygon(24.3% 9.16%, 97.59% 9.16%, 76.76% 95.2%, 4.02% 95.2%)";
@@ -101,43 +101,6 @@ function ScorePlate({ clock, blue, red }: { clock: DeskClock; blue: number; red:
   );
 }
 
-function SponsorCorner({ sponsors }: { sponsors: DeskSponsor[] }) {
-  const visible = sponsors.filter((sponsor) => sponsor.logoUrl || sponsor.name);
-  const [index, setIndex] = useState(0);
-  const ids = visible.map((sponsor) => sponsor.id).join("|");
-
-  useEffect(() => {
-    setIndex(0);
-  }, [ids]);
-
-  useEffect(() => {
-    if (visible.length < 2) return;
-    const id = window.setInterval(() => {
-      setIndex((current) => (current + 1) % visible.length);
-    }, 10_000);
-    return () => window.clearInterval(id);
-  }, [visible.length, ids]);
-
-  const sponsor = visible[index % Math.max(visible.length, 1)];
-  if (!sponsor) return null;
-
-  return (
-    <Plate clip={PINK} border="#ff3ec8" className="h-[120px] w-[220px]">
-      <div className="flex h-full w-full items-center justify-center bg-black px-6">
-        {sponsor.logoUrl ? (
-          <img
-            src={sponsor.logoUrl}
-            alt={sponsor.name}
-            className="max-h-16 max-w-full object-contain"
-          />
-        ) : (
-          <span className="truncate text-2xl text-white">{sponsor.name}</span>
-        )}
-      </div>
-    </Plate>
-  );
-}
-
 export function MarcadorScreen({ state }: { state: DeskState }) {
   const blue = state.teams.blue;
   const red = state.teams.red;
@@ -155,9 +118,7 @@ export function MarcadorScreen({ state }: { state: DeskState }) {
           <NamePlate name={red.name} align="start" />
           <LogoPlate team={red} clip={BLUE} border="#ffffff" />
         </div>
-        <div className="absolute right-8 top-6">
-          <SponsorCorner sponsors={state.sponsors ?? []} />
-        </div>
+        <FranjaPatrocinio sponsors={state.sponsors ?? []} />
       </div>
     </Shell>
   );

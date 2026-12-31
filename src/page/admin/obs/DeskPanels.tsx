@@ -67,11 +67,13 @@ export function TextBox({
   value,
   label,
   max,
+  placeholder,
   onCommit,
 }: {
   value: string;
   label: string;
   max: number;
+  placeholder?: string;
   onCommit: (value: string) => void;
 }) {
   const [text, setText] = useState(value);
@@ -81,6 +83,7 @@ export function TextBox({
       aria-label={label}
       value={text}
       maxLength={max}
+      placeholder={placeholder}
       onChange={(event) => setText(event.target.value)}
       onBlur={() => {
         if (text !== value) onCommit(text.slice(0, max));
@@ -132,40 +135,58 @@ export function DeskCredits({
           </p>
         )}
         {sponsors.map((sponsor) => (
-          <div key={sponsor.id} className="flex items-center gap-2">
-            <Mark src={sponsor.logoUrl} label={sponsor.name || "P"} />
-            <TextBox
-              value={sponsor.name}
-              label="Nombre del patrocinador"
-              max={40}
-              onCommit={(name) =>
-                putSponsors(
-                  sponsors.map((item) =>
-                    item.id === sponsor.id ? { ...item, name } : item,
-                  ),
-                )
-              }
-            />
-            <LogoButton
-              label="Logo"
-              onUploaded={(logoUrl) =>
-                putSponsors(
-                  sponsors.map((item) =>
-                    item.id === sponsor.id ? { ...item, logoUrl } : item,
-                  ),
-                )
-              }
-            />
-            <button
-              type="button"
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-md text-admin-muted transition-colors duration-150 hover:bg-admin-row hover:text-admin-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-admin-accent"
-              aria-label="Quitar patrocinador"
-              onClick={() =>
-                putSponsors(sponsors.filter((item) => item.id !== sponsor.id))
-              }
-            >
-              <X className="h-4 w-4" />
-            </button>
+          <div key={sponsor.id} className="space-y-2">
+            <div className="flex items-center gap-2">
+              <Mark src={sponsor.logoUrl} label={sponsor.name || "P"} />
+              <TextBox
+                value={sponsor.name}
+                label="Nombre del patrocinador"
+                max={40}
+                onCommit={(name) =>
+                  putSponsors(
+                    sponsors.map((item) =>
+                      item.id === sponsor.id ? { ...item, name } : item,
+                    ),
+                  )
+                }
+              />
+              <LogoButton
+                label="Logo"
+                onUploaded={(logoUrl) =>
+                  putSponsors(
+                    sponsors.map((item) =>
+                      item.id === sponsor.id ? { ...item, logoUrl } : item,
+                    ),
+                  )
+                }
+              />
+              <button
+                type="button"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-md text-admin-muted transition-colors duration-150 hover:bg-admin-row hover:text-admin-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-admin-accent"
+                aria-label="Quitar patrocinador"
+                onClick={() =>
+                  putSponsors(sponsors.filter((item) => item.id !== sponsor.id))
+                }
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <label className="block space-y-1 text-[13px] text-admin-muted">
+              <span>Mensaje del banner del marcador</span>
+              <TextBox
+                value={sponsor.message ?? ""}
+                label="Mensaje del banner del marcador"
+                placeholder="Ej. Conoce nuestras novedades"
+                max={100}
+                onCommit={(message) =>
+                  putSponsors(
+                    sponsors.map((item) =>
+                      item.id === sponsor.id ? { ...item, message: message.trim() } : item,
+                    ),
+                  )
+                }
+              />
+            </label>
           </div>
         ))}
       </section>

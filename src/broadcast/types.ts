@@ -25,6 +25,7 @@ export const SIDES = ["blue", "red"] as const satisfies readonly Side[];
 export const isScreen = (value: string | undefined): value is ScreenId => SCREENS.some((screen) => screen === value);
 
 export const BASES = [
+  "salar", "brasa",
   "jardin", "glaciar", "vitral", "bosque",
   "dinastia", "abismo", "astral", "forja", "cromo", "tinta",
   "altiplano", "nocturna", "valle", "minimal", "estadio", "templo", "historieta", "carnaval",
@@ -68,7 +69,7 @@ export type DeskTeam = {
   players: DeskPlayer[];
 };
 
-export type DeskSponsor = { id: string; name: string; logoUrl: string };
+export type DeskSponsor = { id: string; name: string; logoUrl: string; message?: string };
 export type DeskCaster = { id: string; name: string; role: string };
 export type DeskKda = {
   playerId: string;

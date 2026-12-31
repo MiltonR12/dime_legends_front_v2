@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
-import { Navigate } from "react-router-dom"
+import { Link, Navigate } from "react-router-dom"
 import { createColumnHelper, getCoreRowModel, useReactTable } from "@tanstack/react-table"
-import { ChevronLeft, ChevronRight, Trash2, UsersRound, X } from "lucide-react"
+import { ChevronLeft, ChevronRight, ExternalLink, Trash2, UsersRound, X } from "lucide-react"
 import type { AccountRole, AccountUser, UserGroup, UserStatus } from "@/app/api/user/userApi"
 import DataTable from "@/components/admin/DataTable"
 import EmptyState from "@/components/admin/EmptyState"
@@ -75,7 +75,7 @@ const CONFIRM: Record<Action["kind"], { title: (name: string) => string; descrip
     title: (name) => `¿Eliminar a ${name}?`,
     description: ({ tournaments = 0 }) =>
       [
-        "Se borran su cuenta, su página, sus diseños sin aprobar y los equipos que no juegan ningún torneo. No se puede deshacer.",
+        "Se borran su cuenta, su página y sus diseños sin aprobar. Los equipos que no juegan ningún torneo se ocultan.",
         tournaments > 0 && (tournaments === 1 ? "Su torneo no se borra: pasa al superadmin." : `Sus ${tournaments} torneos no se borran: pasan al superadmin.`),
         "Podría registrarse otra vez con el mismo correo. Para impedirlo, deshabilita la cuenta en vez de eliminarla.",
       ]
@@ -151,6 +151,25 @@ function AdminUsersPage() {
     if (current === "Manager") return setAction({ kind: "unmanage", account, role: next })
     if (next === "User") return setAction({ kind: "demote", account })
     setRole.mutate({ id: account._id, role: next }, done(`${fullName(account)} ahora es organizador`))
+  }
+
+  const organizer = (account: AccountUser) => {
+    const page = account.page
+    const canView = page?.name && page.review !== "rejected" && (
+      (page.review === "approved" && page.status) || (account.status !== false && roleValue(account) !== "User")
+    )
+    return (
+      <div className="flex flex-wrap items-center gap-1.5">
+        {page?._id && canView && (
+          <Button asChild size="sm" variant="outline">
+            <Link to={`/organizador/${page._id}`} target="_blank" rel="noopener noreferrer" aria-label={`Ver página de ${fullName(account)}`}>
+              <ExternalLink /> Ver página
+            </Link>
+          </Button>
+        )}
+        {request(account)}
+      </div>
+    )
   }
 
   const request = (account: AccountUser) => {
@@ -241,7 +260,7 @@ function AdminUsersPage() {
           <p className="truncate text-xs text-admin-muted">{original.email}</p>
           {/* En el celular la solicitud y la cuenta van aquí, para no desplazar la tabla de lado. */}
           <div className="mt-2 space-y-2 md:hidden">
-            {(original.page?.review || roleValue(original) === "Creator") && request(original)}
+            {(original.page?.review || roleValue(original) === "Creator") && organizer(original)}
             <div className="flex items-center gap-2">
               {status(original)}
               {erase(original)}
@@ -274,7 +293,7 @@ function AdminUsersPage() {
         )
       },
     }),
-    columnHelper.display({ id: "request", header: "Organizador", cell: ({ row }) => request(row.original) }),
+    columnHelper.display({ id: "request", header: "Organizador", cell: ({ row }) => organizer(row.original) }),
     columnHelper.display({ id: "status", header: "Cuenta", cell: ({ row }) => status(row.original) }),
     columnHelper.display({ id: "delete", header: () => <span className="sr-only">Eliminar</span>, cell: ({ row }) => erase(row.original) }),
   ]

@@ -19,6 +19,7 @@ export type AccountUser = {
   tournaments?: number;
   role: { name: string } | null;
   page: {
+    _id?: string;
     name?: string;
     review?: "pending" | "approved" | "rejected";
     status?: boolean;
@@ -39,6 +40,7 @@ export const listUsersApi = async (
   const { data } = await axios.get<ApiResponse<UserPage>>("/user", {
     params: {
       page,
+      limit: 10,
       search: search || undefined,
       group: group === "all" ? undefined : group,
       status: status === "all" ? undefined : status,

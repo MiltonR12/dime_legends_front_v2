@@ -39,6 +39,46 @@
 .ov[data-estilo="vitral"] { --letra: "Grenze", Georgia, serif; --peso: 800; --f: 1.06; --caja: none; }
 .ov[data-estilo="bosque"] { --letra: "Philosopher", Georgia, serif; --peso: 700; --f: 0.94; --caja: none; }
 
+.ov[data-estilo="salar"] { --letra: "Oxanium", "Saira", sans-serif; --peso: 800; --f: 0.88; --caja: none; }
+.ov[data-estilo="brasa"] { --letra: "Cinzel", Georgia, serif; --peso: 700; --f: 0.84; --caja: none; }
+
+[data-estilo="salar"] .ov-placa { border-radius: 6px 18px; box-shadow: inset 0 -4px 0 var(--ac); }
+[data-estilo="salar"] .ov-panel { border-radius: 6px 18px; box-shadow: inset 0 0 0 2px var(--li); }
+
+[data-estilo="brasa"] .ov-panel,
+[data-estilo="brasa"] .ov-placa {
+  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 14px);
+  box-shadow: inset 0 4px 0 var(--ac);
+}
+
+.ov-franja {
+  position: absolute;
+  inset: auto 0 0;
+  height: 80px;
+  overflow: hidden;
+  border-top: 3px solid var(--ac, #ff3ec8);
+  background: var(--su, #16121b);
+  color: var(--tx, #fff);
+  line-height: 1;
+  text-transform: none;
+}
+.ov-franja .ov-t { font-size: calc(var(--s) * var(--f, 1) * 1px); }
+.ov-franja-etiqueta {
+  border-right: 2px solid var(--li, #ffffff55);
+  padding-right: 32px;
+  color: var(--ac-tx, #ff97de);
+  font: 700 20px/1.25 system-ui, sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.ov-franja-mensaje { color: var(--mu, #f4deed); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ov-franja .ov-cambia,
+  [data-estilo="salar"] .ov-deriva,
+  [data-estilo="brasa"] .ov-deriva { animation: none; }
+}
+
 .ov-t { font-size: calc(var(--s) * var(--f) * 1px); }
 /* Las letras inclinadas se salen un poco de su caja: sin esto se corta la última */
 .ov[data-estilo="estadio"] .ov-t,

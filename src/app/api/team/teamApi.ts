@@ -163,6 +163,10 @@ export const commitImportApi = async (payload: {
   return data.data;
 };
 
+export const deleteOwnedTeamApi = async (id: string) => {
+  await axios.delete<ApiResponse>(`/team/${id}`);
+};
+
 export const deleteTeamApi = async (payload: {
   id: string;
   tournament: string;

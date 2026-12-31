@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import type { ImportTeam } from "@/app/api/team/team.types"
+import type { ImportTeam, OwnedTeam } from "@/app/api/team/team.types"
 import {
   commitImportApi,
   createOwnedTeamApi,
   createTeamApi,
+  deleteOwnedTeamApi,
   deleteTeamApi,
   findPlayerApi,
   getJoinLinkApi,
@@ -146,6 +147,18 @@ export function useCommitImport() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.teams.all })
       qc.invalidateQueries({ queryKey: queryKeys.tournaments.all })
+    },
+  })
+}
+
+export function useDeleteOwnedTeam() {
+  const qc = useQueryClient()
+  const refresh = useRefreshMembership()
+  return useMutation({
+    mutationFn: deleteOwnedTeamApi,
+    onSuccess: (_, id) => {
+      qc.setQueryData<OwnedTeam[]>(queryKeys.teams.mine, (teams) => teams?.filter((team) => team._id !== id))
+      refresh()
     },
   })
 }
