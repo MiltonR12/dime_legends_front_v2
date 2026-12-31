@@ -18,7 +18,7 @@ import BannerGallery, { BANNER_FILE_TOKEN, savedBannerSlots } from "@/components
 import InputComboBox from "@/components/input/InputComboBox"
 import InputDatePicker from "@/components/input/inputDatePicker"
 import InputNumber from "@/components/input/InputNumber"
-import PanelTextArea from "@/components/input/PanelTextArea"
+import RichTextField from "@/components/input/RichTextField"
 import ModalDelete from "@/components/modals/ModalDelete"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -80,7 +80,7 @@ function TournamentFields({ values, accepted, paid }: { values: Values; accepted
       <FormSection title="Presentación" description="Lo primero que ven los equipos en la página del torneo.">
         <BannerGallery />
         <CustomInput label="Nombre del torneo" name="name" variant="dark" required />
-        <PanelTextArea label="Descripción" name="description" required />
+        <RichTextField label="Descripción" name="description" hint="Selecciona un texto para darle formato. Así se verá en la página del torneo." required />
         <InputDatePicker label="Fecha de inicio" name="dateStart" required />
       </FormSection>
 

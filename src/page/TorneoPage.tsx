@@ -12,7 +12,7 @@ import { useGameHistory } from "@/hooks/broadcast"
 import { useTeamsByTournament } from "@/hooks/team"
 import { useTournament, useTournaments } from "@/hooks/tournament"
 import { usePageTitle } from "@/lib/pageTitle"
-import { cleanHtml } from "@/lib/sanitize"
+import { richHtml } from "@/lib/sanitize"
 import { bannerUrls } from "@/components/input/BannerGallery"
 import BracketCanvas from "@/components/bracket/BracketCanvas"
 import {
@@ -267,8 +267,8 @@ function Informacion({ torneo }: { torneo: TournamentOne }) {
         <section>
           <h2 className="titular text-4xl">De qué va</h2>
           <div
-            dangerouslySetInnerHTML={{ __html: cleanHtml(torneo.description ?? "") }}
-            className="midium mt-4 max-w-[68ch] overflow-x-hidden text-lg text-noche-100"
+            dangerouslySetInnerHTML={{ __html: richHtml(torneo.description) }}
+            className="texto-rico mt-5 max-w-[68ch] text-lg text-noche-100"
           />
         </section>
         {reglas.length > 0 && (

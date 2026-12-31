@@ -47,6 +47,8 @@ const ENTIDADES: Record<string, string> = { nbsp: " ", amp: "&", lt: "<", gt: ">
 /** Texto corrido, sin etiquetas HTML ni saltos de línea. */
 export const textoPlano = (html?: string | null) =>
   (html ?? "")
+    // La negrita y los enlaces van dentro de una frase: quitarlos no separa palabras.
+    .replace(/<\/?(strong|b|em|i|u|s|a)(\s[^>]*)?>/gi, "")
     .replace(/<[^>]*>/g, " ")
     .replace(/&(nbsp|amp|lt|gt|quot|#39);/g, (_, nombre: string) => ENTIDADES[nombre])
     .replace(/\s+/g, " ")

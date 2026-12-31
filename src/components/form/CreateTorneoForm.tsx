@@ -15,7 +15,7 @@ import BannerGallery, { type BannerSlot } from "../input/BannerGallery"
 import InputComboBox from "../input/InputComboBox"
 import InputDatePicker from "../input/inputDatePicker"
 import InputNumber from "../input/InputNumber"
-import PanelTextArea from "../input/PanelTextArea"
+import RichTextField from "../input/RichTextField"
 import UploadPhoto from "../input/UploadPhoto"
 import { Button } from "../ui/button"
 import ArrayInput from "./ArrayInput"
@@ -216,7 +216,13 @@ function CreateTorneoForm() {
 
                 {step === "juego" && (
                   <>
-                    <PanelTextArea label="Descripción" name="description" placeholder="Cuéntale a los equipos de qué se trata" required />
+                    <RichTextField
+                      label="Descripción"
+                      name="description"
+                      placeholder="Cuéntale a los equipos de qué se trata"
+                      hint="Selecciona un texto para darle formato. Así se verá en la página del torneo."
+                      required
+                    />
                     <ArrayInput label="Reglas" name="rules" values={values.rules} itemLabel="Regla" addLabel="Añadir regla" maxPlayers={12} />
                     <ArrayInput label="Premios" name="award" values={values.award} itemLabel="Premio" addLabel="Añadir premio" maxPlayers={12} />
                     <CustomInput label="Enlace de inscripción (opcional)" name="formUrl" placeholder="https://forms.gle/..." variant="dark" />

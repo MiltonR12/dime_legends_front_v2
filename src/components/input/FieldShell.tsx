@@ -23,7 +23,7 @@ function FieldShell({ name, label, required, hint, children }: Props) {
 
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <label htmlFor={name} className="text-sm font-medium leading-5 text-admin-text">
+      <label id={`${name}-label`} htmlFor={name} className="text-sm font-medium leading-5 text-admin-text">
         {label}
         {required && <span className="text-admin-muted" aria-hidden> *</span>}
       </label>

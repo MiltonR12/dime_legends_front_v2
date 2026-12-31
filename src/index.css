@@ -152,26 +152,59 @@ input.bg-noche-900:-webkit-autofill {
   background-repeat: no-repeat;
 }
 
-.midium {
-  @apply
-  /* PARRRAFO */
-  prose-p:text-base md:prose-p:text-lg prose-p:text-white prose-p:leading-6
-  /* TITULO */
-  prose-h1:text-xl md:prose-h1:text-3xl prose-h1:text-white prose-h1:dark:text-white prose-h1:font-semibold
-  /* SUBTITULO */
-  prose-h2:text-lg md:prose-h2:text-2xl prose-h2:text-white prose-h2:dark:text-white prose-h2:font-semibold
-  /* LISTAS */
-  prose-ol:text-lg prose-ul:mr-3 prose-ol:leading-6 prose-ul:text-lg prose-li:py-2 prose-li:leading-6 
-  prose-ol:dark:text-white prose-ul:dark:text-white prose-ul:text-white
-  prose-li:text-white prose-li:text-base md:prose-li:text-lg
-  /* IMAGENES */
-  prose-img:my-10 prose-img:w-full
-  /* TEXTO AZUL */
-  prose-strong:font-bold prose-strong:text-white
-  /* BLOCKQUOTE */
-  prose-blockquote:my-10 prose-blockquote:text-base prose-blockquote:bg-gray-100 prose-blockquote:rounded prose-blockquote:dark:bg-gray-800 prose-blockquote:dark:text-white prose-blockquote:min-h-10 prose-blockquote:flex prose-blockquote:items-center
-  /* BASE */
-  text-white
+/* Texto con formato: la descripción del torneo, en su página y en el editor del panel.
+   Cada línea es un párrafo, así que van casi juntos; una línea vacía hace la separación. */
+.texto-rico {
+  overflow-wrap: anywhere;
+}
+.texto-rico > * + * {
+  margin-top: 0.3em;
+}
+.texto-rico p:empty {
+  height: 0.7em;
+}
+.texto-rico :is(h1, h2, h3, h4) {
+  font-size: 1.25em;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.texto-rico * + :is(h1, h2, h3, h4) {
+  margin-top: 0.8em;
+}
+.texto-rico p:empty + :is(h1, h2, h3, h4) {
+  margin-top: 0.3em;
+}
+.texto-rico :is(strong, b) {
+  font-weight: 700;
+}
+.texto-rico :is(ul, ol) {
+  padding-left: 1.5em;
+}
+.texto-rico ul {
+  list-style: disc;
+}
+.texto-rico ol {
+  list-style: decimal;
+}
+.texto-rico li + li {
+  margin-top: 0.2em;
+}
+.texto-rico li::marker {
+  @apply text-aji-500;
+}
+.texto-rico blockquote {
+  @apply border-l-4 border-noche-600 pl-4;
+}
+.texto-rico a {
+  @apply text-maiz-400 underline decoration-maiz-400/40 underline-offset-4 transition-colors duration-150 hover:decoration-maiz-400;
+}
+/* Ayuda del editor vacío. */
+.texto-rico p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: rgb(var(--admin-muted) / 0.8);
 }
 
 /* ------------------------------------------------------------------

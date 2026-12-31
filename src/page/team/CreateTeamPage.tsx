@@ -59,7 +59,16 @@ function CreateTeamPage() {
 
   return (
     <main className="min-h-screen bg-noche-950 pb-24">
-      <div className="mx-auto grid max-w-[1320px] items-start gap-8 px-4 pt-28 sm:px-6 lg:grid-cols-[380px_1fr] lg:gap-12">
+      <div className="mx-auto grid max-w-[1320px] items-start gap-8 px-4 pt-6 sm:px-6 sm:pt-8 lg:grid-cols-[380px_1fr] lg:gap-12">
+        {/* Esta página no lleva el menú del sitio: sin esto no hay cómo salir. */}
+        <nav aria-label="Volver" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 lg:col-span-2">
+          <Link to={`/torneo/${id}`} className="btn btn-borde escalon px-4 sm:px-6">
+            <ArrowLeft className="h-5 w-5" /> Volver al torneo
+          </Link>
+          <Link to="/torneos" className="py-2 font-semibold text-noche-100 transition-colors duration-150 hover:text-maiz-500">
+            Todos los torneos
+          </Link>
+        </nav>
         {!listo && abierto && <VideoInscripcion />}
         <Resumen torneo={torneo} ocupados={ocupados} />
 
@@ -202,10 +211,7 @@ function Resumen({ torneo, ocupados }: { torneo: TournamentOne; ocupados: number
     <aside className="escalon escalon-lg bg-noche-900 lg:sticky lg:top-24">
       <img src={bannerUrls(torneo)[0] || escenaTorneo(torneo)} alt="" className="h-40 w-full object-cover object-[75%_25%]" />
       <div className="p-6">
-        <Link to={`/torneo/${torneo._id}`} className="inline-flex items-center gap-2 font-semibold text-noche-100 transition-colors duration-150 hover:text-maiz-500">
-          <ArrowLeft className="h-5 w-5" /> Volver al torneo
-        </Link>
-        <p className="titular mt-4 break-words text-4xl">{torneo.name}</p>
+        <p className="titular break-words text-4xl">{torneo.name}</p>
         <dl className="mt-5 grid gap-3">
           {datos.map(([nombre, valor]) => (
             <div key={nombre}>
