@@ -17,6 +17,10 @@ const WHATSAPP_ADMIN = "59169795574"
 
 const chatAdmin = (lineas: string[]) => `https://wa.me/${WHATSAPP_ADMIN}?text=${encodeURIComponent(lineas.join("\n"))}`
 
+export const AUSPICIOS = chatAdmin([
+  "¡Hola, Dime Legends! Me gustaría apoyar su próximo torneo. ¿Podemos hablar sobre las opciones de auspicio?",
+])
+
 type Contacto = { nombre: string; correo: string; telefono: string; mensaje: string }
 
 /** Abre un chat con el administrador con el formulario de contacto ya escrito. */

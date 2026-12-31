@@ -15,6 +15,7 @@ import CintaJuegos from "@/components/home/CintaJuegos"
 import Escalera from "@/components/home/Escalera"
 import QuienesOrganizan from "@/components/home/QuienesOrganizan"
 import Organizadores from "@/components/home/Organizadores"
+import Auspicios from "@/components/home/Auspicios"
 import Cierre from "@/components/home/Cierre"
 
 const SIN_TORNEOS: ListTournament[] = []
@@ -79,6 +80,7 @@ function HomePage() {
       <Escalera />
       <QuienesOrganizan />
       <Organizadores usuario={user} />
+      <Auspicios />
       <Cierre autenticado={isAuthenticated} />
     </main>
   )
