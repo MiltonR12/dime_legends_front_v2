@@ -10,6 +10,7 @@ import {
   Trophy,
   UserCog,
   UserRound,
+  UserSearch,
   UsersRound,
   type LucideIcon,
 } from "lucide-react"
@@ -53,14 +54,17 @@ const TOURNAMENT_PAGES: TournamentPage[] = [
 
 const OBS_PAGE: TournamentPage = { segment: "obs", label: "Transmisión", icon: Radio, area: "broadcast" }
 
+/** Buscar equipo solo existe en Mobile Legends. */
+const AGENTS_PAGE: TournamentPage = { segment: "jugadores", label: "Sin equipo", icon: UserSearch, area: "compete" }
+
 /** Secciones del torneo que puede abrir ese rol. */
 export const pagesFor = (game?: string, role?: TournamentRole | null) =>
-  (game === "Mobile Legends" ? [...TOURNAMENT_PAGES, OBS_PAGE] : TOURNAMENT_PAGES).filter((page) =>
+  (game === "Mobile Legends" ? [...TOURNAMENT_PAGES, AGENTS_PAGE, OBS_PAGE] : TOURNAMENT_PAGES).filter((page) =>
     canDo(role ?? "owner", page.area)
   )
 
 export const canOpen = (segment: string, role: TournamentRole) => {
-  const page = [...TOURNAMENT_PAGES, OBS_PAGE].find((item) => item.segment === segment)
+  const page = [...TOURNAMENT_PAGES, AGENTS_PAGE, OBS_PAGE].find((item) => item.segment === segment)
   return !page || canDo(role, page.area)
 }
 

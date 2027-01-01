@@ -10,6 +10,9 @@ import { useAuth } from "@/hooks/auth"
 import { useBattles } from "@/hooks/battle"
 import { useGameHistory } from "@/hooks/broadcast"
 import { useTeamsByTournament } from "@/hooks/team"
+import { useAgentBoard } from "@/hooks/agent"
+import { usesPlayerIds } from "@/lib/mlbbId"
+import { rolesQueFaltan } from "@/lib/agentes"
 import { useTournament, useTournaments } from "@/hooks/tournament"
 import { usePageTitle } from "@/lib/pageTitle"
 import { richHtml } from "@/lib/sanitize"
@@ -111,6 +114,8 @@ function Detalle({ torneo, equipos, partidas, otros }: DetalleProps) {
       </section>
 
       <div className="mx-auto max-w-[1320px] px-4 sm:px-6">
+        {abierta && usesPlayerIds(torneo.game) && <SinEquipo torneo={torneo._id} conSesion={isAuthenticated} />}
+
         {faltaEmpezar && (
           <Aparece className="mt-10 flex flex-wrap items-center gap-5">
             <p className="titular text-3xl">Empieza en</p>
@@ -168,6 +173,35 @@ function Detalle({ torneo, equipos, partidas, otros }: DetalleProps) {
         </motion.div>
       )}
     </main>
+  )
+}
+
+/** Entrada a buscar equipo, con cuántos buscan para que se anime a entrar. Solo Mobile Legends. */
+function SinEquipo({ torneo, conSesion }: { torneo: string; conSesion: boolean }) {
+  const { data } = useAgentBoard(torneo)
+  const ruta = (lado?: "equipo") => {
+    const destino = `/torneo/${torneo}/sin-equipo${lado ? "?lado=equipo" : ""}`
+    return conSesion ? destino : `/login?next=${encodeURIComponent(destino)}`
+  }
+  const post = data?.posts[0]
+  return (
+    <Aparece className="escalon mt-10 flex flex-col gap-5 bg-noche-900 p-6 lg:flex-row lg:items-center lg:justify-between">
+      <div>
+        <p className="titular text-3xl">¿No tienes equipo completo?</p>
+        <p className="mt-2 text-lg text-noche-100">
+          {data && data.total > 0
+            ? `${data.total === 1 ? "1 jugador busca" : `${data.total} jugadores buscan`} equipo${data.posts.length ? ` y ${data.posts.length === 1 ? "1 equipo busca" : `${data.posts.length} equipos buscan`} jugadores` : ""}.`
+            : data?.posts.length
+              ? `${data.posts.length === 1 ? "1 equipo busca" : `${data.posts.length} equipos buscan`} jugadores.`
+              : "Juega solo o completa tu equipo en un minuto."}
+          {post && ` A ${post.team.name} le falta ${rolesQueFaltan(post.roles)}.`}
+        </p>
+      </div>
+      <div className="flex flex-wrap gap-3">
+        <Link to={ruta()} className="btn btn-aji escalon">Busco equipo</Link>
+        <Link to={ruta("equipo")} className="btn btn-borde escalon">Me faltan jugadores</Link>
+      </div>
+    </Aparece>
   )
 }
 

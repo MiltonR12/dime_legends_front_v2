@@ -11,6 +11,7 @@ import { useCurrentUser, useSessionExpired } from './hooks/auth'
 import TorneoListPage from './page/TorneoListPage'
 import TorneoPage from './page/TorneoPage'
 import CreateTeamPage from './page/team/CreateTeamPage'
+import SinEquipoPage from './page/team/SinEquipoPage'
 import ContactPage from './page/ContactPage'
 import AboutPage from './page/public/about/AboutPage'
 import ScrollToTop from './components/ScrollToTop'
@@ -35,6 +36,7 @@ const ProfilePage = lazy(() => import('./page/admin/profile/ProfilePage'))
 const CreateTorneoPage = lazy(() => import('./page/admin/CreateTorneoPage'))
 const TorneoAdminPage = lazy(() => import('./page/admin/TorneoAdminPage'))
 const AdminTeamPage = lazy(() => import('./page/admin/team/AdminTeamPage'))
+const AdminAgentsPage = lazy(() => import('./page/admin/agents/AdminAgentsPage'))
 const AdminBattlePage = lazy(() => import('./page/admin/battle/AdminBattlePage'))
 const AdminBracketPage = lazy(() => import('./page/admin/bracket/AdminBracketPage'))
 const DesignsPage = lazy(() => import('./page/admin/designs/DesignsPage'))
@@ -73,6 +75,7 @@ function App() {
         </Route>
         <Route element={<TelefonoLayout />}>
           <Route path='torneo/team/create/:id' element={<CreateTeamPage />} />
+          <Route path='torneo/:id/sin-equipo' element={<SinEquipoPage />} />
         </Route>
         <Route element={<ProtectLayout />}>
           <Route path="perfil" element={<Navigate to="/admin/perfil" replace />} />
@@ -87,6 +90,7 @@ function App() {
             <Route path="torneo/create" element={<CreateTorneoPage />} />
             <Route path="torneo/:id" element={<TorneoAdminPage />} />
             <Route path='torneo/equipos/:id' element={<AdminTeamPage />} />
+            <Route path='torneo/jugadores/:id' element={<AdminAgentsPage />} />
             <Route path='torneo/versus/:id' element={<AdminBattlePage />} />
             <Route path="torneo/bracket/:id" element={<AdminBracketPage />} />
             <Route path="torneo/resultados/:id" element={<TournamentResultsPage />} />

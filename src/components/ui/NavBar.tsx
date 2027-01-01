@@ -13,6 +13,7 @@ import {
 } from "./dropdown-menu"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "./sheet"
 import { Avatar, AvatarFallback, AvatarImage } from "./avatar"
+import CampanaAvisos from "@/components/torneo/CampanaAvisos"
 import logo from "@/assets/imgs/logos/logo.webp"
 
 const ENLACES = [
@@ -92,6 +93,7 @@ function NavBar() {
           </nav>
 
           <div className="flex items-center gap-2">
+            {isAuthenticated && <CampanaAvisos />}
             {isAuthenticated ? (
               <DropdownMenu>
                 <DropdownMenuTrigger className="foco escalon escalon-sm flex min-h-11 items-center gap-2 bg-noche-800 px-3 hover:bg-noche-700">
