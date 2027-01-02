@@ -7,6 +7,7 @@ import EmptyState from "@/components/admin/EmptyState"
 import Metrics from "@/components/admin/Metrics"
 import PageHeader from "@/components/admin/PageHeader"
 import { Button } from "@/components/ui/button"
+import IconoRol from "@/components/torneo/IconoRol"
 import { useAssignAgent, useCreateMixedTeam, useOrganizerAgents } from "@/hooks/agent"
 import { useTournament } from "@/hooks/tournament"
 import { enlaceWhatsapp, ROLES, rolesQueFaltan, textoRango, textoRol } from "@/lib/agentes"
@@ -108,7 +109,8 @@ function AdminAgentsPage() {
             return (
               <section key={rol.valor} className="rounded-lg border border-admin-border bg-admin-surface">
                 <h2 className="flex items-center justify-between border-b border-admin-border px-3 py-2 text-sm font-semibold text-admin-text">
-                  {rol.texto} <span className="tabular-nums text-admin-muted">{delRol.length}</span>
+                  <span className="flex items-center gap-2"><IconoRol rol={rol.valor} conFondo className="h-7 w-7" /> {rol.texto}</span>
+                  <span className="tabular-nums text-admin-muted">{delRol.length}</span>
                 </h2>
                 <ul className="divide-y divide-admin-border">
                   {delRol.length === 0 && <li className="px-3 py-3 text-[13px] text-admin-muted">Nadie</li>}

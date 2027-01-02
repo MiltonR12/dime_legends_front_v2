@@ -24,6 +24,8 @@ import { usePageTitle } from "@/lib/pageTitle"
 import { cn } from "@/lib/utils"
 import LoadingTournament from "@/components/loader/LoadingTournament"
 import EscudoEquipo from "@/components/torneo/EscudoEquipo"
+import IconoRol from "@/components/torneo/IconoRol"
+import SelectPublico from "@/components/form/SelectPublico"
 import { Selector } from "@/components/torneo/Filtros"
 
 const CAMPO =
@@ -109,8 +111,8 @@ function Conteo({ tablero }: { tablero: AgentBoard }) {
         {tablero.total === 1 ? "1 jugador busca equipo" : `${tablero.total} jugadores buscan equipo`}
       </span>
       {ROLES.map((rol) => (
-        <span key={rol.valor} className="bg-noche-800 px-3 py-1 text-base text-noche-100">
-          {rol.texto} <span className="font-bold tabular-nums text-maiz-500">{tablero.counts[rol.valor] ?? 0}</span>
+        <span key={rol.valor} className="flex items-center gap-1.5 bg-noche-800 px-3 py-1 text-base text-noche-100">
+          <IconoRol rol={rol.valor} className="h-4 w-4" /> {rol.texto} <span className="font-bold tabular-nums text-maiz-500">{tablero.counts[rol.valor] ?? 0}</span>
         </span>
       ))}
     </div>
@@ -195,10 +197,7 @@ function Ficha({ torneo, ficha, abierto, onListo }: { torneo: string; ficha: MyC
           <Pildoras valor={respaldo} quitar={rol} opcional onCambio={setRespaldo} />
         </Pregunta>
         <Pregunta titulo="¿En qué rango estás?">
-          <select value={rango} onChange={(event) => setRango(event.target.value as Rango)} className={cn(CAMPO, "max-w-sm")} aria-label="Rango">
-            <option value="">Elige tu rango</option>
-            {RANGOS.map((item) => <option key={item.valor} value={item.valor}>{item.texto}</option>)}
-          </select>
+          <SelectPublico valor={rango} onCambio={(valor) => setRango(valor as Rango)} opciones={RANGOS} placeholder="Elige tu rango" etiqueta="Rango" className="max-w-sm" />
         </Pregunta>
         <Pregunta titulo="Tu ID de Mobile Legends" ayuda="Está en tu perfil del juego: el número largo y, entre paréntesis, el servidor.">
           <div className="flex max-w-md gap-3">
@@ -295,7 +294,14 @@ function Posts({ torneo, posts, ficha, abierto }: { torneo: string; posts: TeamP
             return (
               <li key={post._id} className={cn("escalon flex flex-col gap-3 bg-noche-900 p-4", mios(post) && "outline outline-2 -outline-offset-2 outline-maiz-500")}>
                 <EquipoMini nombre={post.team.name} imagen={post.team.image} detalle={`Capitán: ${post.team.captain} · ${post.team.players} jugadores`} />
-                <p className="text-lg text-sal">Les falta: <span className="font-bold text-maiz-500">{rolesQueFaltan(post.roles)}</span></p>
+                <div className="flex flex-wrap items-center gap-2 text-lg text-sal">
+                  Les falta:
+                  {post.roles.map((rol, i) => (
+                    <span key={`${rol}-${i}`} className="flex items-center gap-1.5 bg-noche-800 px-2.5 py-1 font-semibold">
+                      <IconoRol rol={rol} className="h-4 w-4" /> {textoRol(rol)}
+                    </span>
+                  ))}
+                </div>
                 {post.note && <p className="text-base text-noche-200">{post.note}</p>}
                 <button
                   type="button"
@@ -392,9 +398,12 @@ function Post({ torneo, equipo, roles, nota, abierto, jugadores }: { torneo: str
       <ul className="grid max-w-xl gap-2">
         {PUESTOS.map((rol) => (
           <li key={rol.valor} className="flex items-center justify-between bg-noche-900 px-4 py-2">
-            <span className="text-lg text-sal">
+            <span className="flex items-center gap-3 text-lg text-sal">
+              <IconoRol rol={rol.valor} conFondo />
+              <span>
               {rol.texto}
               {rol.valor === "sub" && <span className="block text-sm text-noche-200">Sexto jugador, de cualquier rol</span>}
+              </span>
             </span>
             <span className="flex items-center gap-3">
               <button type="button" aria-label={`Uno menos de ${rol.texto}`} onClick={() => restar(rol.valor)} disabled={!cuantos(rol.valor)} className="grid h-10 w-10 place-items-center bg-noche-800 text-sal disabled:opacity-40"><Minus className="h-5 w-5" /></button>
@@ -468,11 +477,14 @@ function Disponibles({ torneo, equipo, agentes, solicitudes, buscados, abierto }
 
   return (
     <Seccion titulo="Jugadores sin equipo" texto="Invita con un toque. Cuando acepte, ves su WhatsApp y su ID.">
-      <select value={filtro} onChange={(event) => setFiltro(event.target.value as typeof filtro)} className={cn(CAMPO, "max-w-xs")} aria-label="Filtrar por rol">
-        {buscados.length > 0 && <option value="buscados">Los que me faltan</option>}
-        <option value="todos">Todos los roles</option>
-        {ROLES.map((rol) => <option key={rol.valor} value={rol.valor}>{rol.texto}</option>)}
-      </select>
+      <SelectPublico
+        valor={filtro}
+        onCambio={(valor) => setFiltro(valor as typeof filtro)}
+        opciones={[...(buscados.length ? [{ valor: "buscados", texto: "Los que me faltan" }] : []), { valor: "todos", texto: "Todos los roles" }, ...ROLES]}
+        placeholder="Filtrar por rol"
+        etiqueta="Filtrar por rol"
+        className="max-w-xs"
+      />
       {lista.length === 0 ? (
         <p className="text-lg text-noche-200">{agentes.length ? "Nadie de ese rol busca equipo por ahora." : "Todavía nadie busca equipo en este torneo."}</p>
       ) : (
@@ -503,13 +515,15 @@ function Disponibles({ torneo, equipo, agentes, solicitudes, buscados, abierto }
 
 function Jugador({ agente }: { agente: PublicAgent }) {
   return (
-    <div>
+    <div className="flex gap-3">
+      <div className="min-w-0">
       <p className="text-xl font-bold text-sal">{agente.name}</p>
       <p className="text-base text-noche-100">
-        <span className="font-semibold text-maiz-500">{textoRol(agente.role)}</span>
+        <span className="inline-flex items-center gap-1 font-semibold text-maiz-500"><IconoRol rol={agente.role} className="h-4 w-4" /> {textoRol(agente.role)}</span>
         {agente.secondaryRole && ` · también ${textoRol(agente.secondaryRole)}`} · {textoRango(agente.rank)}
       </p>
       {agente.note && <p className="mt-1 text-base text-noche-200">{agente.note}</p>}
+      </div>
     </div>
   )
 }
@@ -543,8 +557,9 @@ function Pildoras({ valor, onCambio, quitar, opcional }: { valor: Rol | null; on
           type="button"
           aria-pressed={valor === rol.valor}
           onClick={() => onCambio(opcional && valor === rol.valor ? null : rol.valor)}
-          className={cn("escalon px-4 py-2 text-lg font-semibold transition-colors duration-150", valor === rol.valor ? "bg-maiz-500 text-noche-950" : "bg-noche-800 text-sal hover:bg-noche-700")}
+          className={cn("escalon flex items-center gap-2 px-4 py-2 text-lg font-semibold transition-colors duration-150", valor === rol.valor ? "bg-maiz-500 text-noche-950" : "bg-noche-800 text-sal hover:bg-noche-700")}
         >
+          <IconoRol rol={rol.valor} className={valor === rol.valor ? "text-noche-950" : undefined} />
           {rol.texto}
         </button>
       ))}
