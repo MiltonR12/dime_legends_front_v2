@@ -1,14 +1,38 @@
+/**
+ * Juegos que salen al crear un torneo. Si el juego no está, el organizador escribe su nombre.
+ * No cambies los nombres que ya estaban: los torneos guardados usan ese texto.
+ */
 export const listGames = [
   "Mobile Legends",
-  "Left 4 Dead 2",
+  "Free Fire",
+  "PUBG Mobile",
+  "Call of Duty Mobile",
+  "Honor of Kings",
+  "League of Legends: Wild Rift",
+  "Clash Royale",
+  "Brawl Stars",
+  "Clash of Clans",
+  "Pokémon Unite",
+  "Arena of Valor",
+  "Valorant",
+  "League of Legends",
+  "Teamfight Tactics",
   "Dota 2",
   "Counter Strike",
-  "League of Legends",
   "Fortnite",
   "PUBG",
   "Apex Legends",
   "Overwatch",
-  "Valorant",
+  "Marvel Rivals",
+  "Rainbow Six Siege",
+  "Rocket League",
+  "EA Sports FC",
+  "eFootball",
+  "Street Fighter 6",
+  "Tekken 8",
+  "Super Smash Bros. Ultimate",
+  "Hearthstone",
+  "Left 4 Dead 2",
 ];
 
 export const ListaGamesImage = [

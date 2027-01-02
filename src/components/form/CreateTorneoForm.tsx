@@ -207,7 +207,7 @@ function CreateTorneoForm() {
                   <>
                     <CustomInput label="Nombre del torneo" name="name" placeholder="Ej: Copa de invierno" required variant="dark" />
                     <div className="grid gap-5 sm:grid-cols-2">
-                      <InputComboBox list={GAMES} label="Juego" name="game" placeholder="Selecciona un juego" required />
+                      <InputComboBox list={GAMES} label="Juego" name="game" placeholder="Selecciona un juego" required allowCustom />
                       <InputDatePicker label="Fecha de inicio" name="dateStart" required />
                     </div>
                     <BannerGallery required />

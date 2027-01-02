@@ -87,7 +87,7 @@ function TournamentFields({ values, accepted, paid }: { values: Values; accepted
 
       <FormSection title="Juego" description="El juego publicado y el formato de la llave.">
         <div className="grid gap-5 sm:grid-cols-2">
-          <InputComboBox label="Juego" name="game" required list={GAMES} />
+          <InputComboBox label="Juego" name="game" required list={GAMES} allowCustom />
           <InputComboBox label="Formato" name="tipo" list={FORMATS} />
         </div>
       </FormSection>
