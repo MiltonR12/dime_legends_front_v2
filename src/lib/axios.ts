@@ -53,7 +53,13 @@ instance.interceptors.response.use(
         CustomToast.error(message && !TECHNICAL.test(message) ? message : "El servidor no pudo completar la acción. Inténtalo de nuevo");
       }
     } else if (!error.config?.quiet) {
-      CustomToast.error(error.message || "No se pudo conectar con el servidor");
+      // Axios da "Network Error" o "timeout of …ms exceeded" en inglés: se explica en palabras simples.
+      const slow = error.code === "ECONNABORTED" || error.code === "ETIMEDOUT";
+      CustomToast.error(
+        slow
+          ? "El servidor tardó demasiado en responder. Inténtalo de nuevo"
+          : "No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo",
+      );
     }
     return Promise.reject(error);
   }

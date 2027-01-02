@@ -3,6 +3,7 @@ import { useDropzone } from "react-dropzone"
 import { ImagePlus, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import { CustomToast } from "@/lib/handleToast"
 import { useFieldError } from "./FieldShell"
 import { useFilePreview } from "./useFilePreview"
 
@@ -14,16 +15,24 @@ type Props = {
   round?: boolean
 }
 
-function InputUploadImage({ name, label = "Logo", hint = "PNG o JPG. Se recorta en cuadrado.", round = false }: Props) {
+function InputUploadImage({ name, label = "Logo", hint = "JPG, PNG o WEBP. Se recorta en cuadrado.", round = false }: Props) {
   const [{ value }, , { setValue }] = useField<File | string | null>(name)
   const error = useFieldError(name)
   const src = useFilePreview(value)
   const { getRootProps, getInputProps, open, isDragActive } = useDropzone({
-    accept: { "image/png": [".png", ".jpg", ".jpeg"] },
+    // Los mismos formatos que acepta el servidor.
+    accept: {
+      "image/jpeg": [".jpg", ".jpeg"],
+      "image/png": [".png"],
+      "image/webp": [".webp"],
+      "image/gif": [".gif"],
+    },
     multiple: false,
     noClick: true,
     noKeyboard: true,
     onDropAccepted: (files) => setValue(files[0]),
+    // Antes el archivo se ignoraba sin avisar (por ejemplo, HEIC del iPhone).
+    onDropRejected: () => CustomToast.error("Imagen no soportada. Usa una imagen JPG, PNG o WEBP"),
   })
 
   return (
